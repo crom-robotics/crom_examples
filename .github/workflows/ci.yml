@@ -15,9 +15,11 @@ concurrency:
 
 # Every job runs in the official ROS 2 Rolling image, with CROM main cloned next to the examples
 # (src/CROM and src/crom_examples, as in a workspace) and dependencies from the package.xml files.
+# Packages are installed as root; builds and tests run as the unprivileged user `ci`, as a
+# user would run them (root has no limits on real time or locked memory and owns everything).
 defaults:
   run:
-    shell: bash -c "source /opt/ros/rolling/setup.bash && bash -eo pipefail {0}"
+    shell: runuser -u ci -- bash -c "export HOME=/home/ci PATH=/home/ci/.cargo/bin:$PATH && source /opt/ros/rolling/setup.bash && bash -eo pipefail {0}"
 
 jobs:
   colcon:
@@ -31,6 +33,7 @@ jobs:
     steps:
       - &apt
         name: System packages
+        shell: bash
         run: apt-get update && apt-get install -y --no-install-recommends curl git gnat gprbuild python3-vcstool
       - &checkout
         uses: actions/checkout@v4
@@ -38,12 +41,25 @@ jobs:
           path: src/crom_examples
       - &crom
         name: CROM
+        shell: bash
         run: vcs import src < src/crom_examples/crom.repos && git -C src/CROM log -1 --format='CROM %h %s'
       - &rosdep
         name: ROS dependencies
+        shell: bash
         run: |
           rosdep update --rosdistro rolling
           rosdep install --from-paths src --ignore-src -y --rosdistro rolling
+      - &user
+        name: Unprivileged user, with Rust if the job asks for it
+        shell: bash
+        run: |
+          useradd --create-home --uid 1001 ci
+          chown -R ci:ci "$GITHUB_WORKSPACE"
+          if [ -n "${RUST_TOOLCHAIN:-}" ]; then
+            components=(); for c in ${RUST_COMPONENTS:-}; do components+=(-c "$c"); done
+            runuser -u ci -- env HOME=/home/ci bash -c 'curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain "$@"' \
+              rustup "$RUST_TOOLCHAIN" "${components[@]}"
+          fi
       - name: Build
         env:
           # Here Ada must be built: without this, a missing compiler only skips it.
@@ -60,14 +76,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     container: *container
+    env:
+      RUST_TOOLCHAIN: stable
+      RUST_COMPONENTS: rustfmt clippy
     steps:
       - *apt
       - *checkout
       - *crom
       - *rosdep
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+      - *user
       - name: Format
         working-directory: src/crom_examples
         run: cargo fmt --check
@@ -76,20 +93,22 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
       - name: Test
         working-directory: src/crom_examples
-        run: cargo test
+        run: cargo test --no-fail-fast
 
   msrv:
     name: Rust 1.75, offline
     runs-on: ubuntu-latest
     timeout-minutes: 45
     container: *container
+    env:
+      RUST_TOOLCHAIN: "1.75"
     steps:
       - *apt
       - *checkout
       - *crom
       - *rosdep
-      - uses: dtolnay/rust-toolchain@1.75
+      - *user
       # What the ROS buildfarm does: pinned versions, no network, vendored crates only
       - name: Build and test
         working-directory: src/crom_examples
-        run: cargo test --locked --offline
+        run: cargo test --no-fail-fast --locked --offline
