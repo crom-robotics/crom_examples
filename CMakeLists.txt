@@ -22,6 +22,8 @@ find_package(crom_example_interfaces REQUIRED)
 
 crom_cargo_args(CROM_EXAMPLES_CARGO_ARGS)
 set(CROM_EXAMPLES_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargo")
+# Where the programs are: another directory when built for another platform.
+crom_cargo_output(CROM_EXAMPLES_OUT "${CROM_EXAMPLES_TARGET_DIR}")
 
 add_custom_target(crom_examples_cargo_build ALL
   COMMAND ${CARGO_EXECUTABLE} build --quiet --release --bins ${CROM_EXAMPLES_CARGO_ARGS}
@@ -33,21 +35,21 @@ add_custom_target(crom_examples_cargo_build ALL
 
 # `ros2 run crom_examples talker`, `ros2 run crom_examples listener`
 install(PROGRAMS
-  ${CROM_EXAMPLES_TARGET_DIR}/release/talker
-  ${CROM_EXAMPLES_TARGET_DIR}/release/listener
-  ${CROM_EXAMPLES_TARGET_DIR}/release/relay
-  ${CROM_EXAMPLES_TARGET_DIR}/release/metronome
-  ${CROM_EXAMPLES_TARGET_DIR}/release/pipeline
-  ${CROM_EXAMPLES_TARGET_DIR}/release/two_rates
-  ${CROM_EXAMPLES_TARGET_DIR}/release/heater
-  ${CROM_EXAMPLES_TARGET_DIR}/release/group
-  ${CROM_EXAMPLES_TARGET_DIR}/release/add_two_ints_server
-  ${CROM_EXAMPLES_TARGET_DIR}/release/add_two_ints_client
-  ${CROM_EXAMPLES_TARGET_DIR}/release/cruise
-  ${CROM_EXAMPLES_TARGET_DIR}/release/fibonacci_action_server
-  ${CROM_EXAMPLES_TARGET_DIR}/release/fibonacci_action_client
-  ${CROM_EXAMPLES_TARGET_DIR}/release/tf_broadcaster
-  ${CROM_EXAMPLES_TARGET_DIR}/release/tf_listener
+  ${CROM_EXAMPLES_OUT}/talker
+  ${CROM_EXAMPLES_OUT}/listener
+  ${CROM_EXAMPLES_OUT}/relay
+  ${CROM_EXAMPLES_OUT}/metronome
+  ${CROM_EXAMPLES_OUT}/pipeline
+  ${CROM_EXAMPLES_OUT}/two_rates
+  ${CROM_EXAMPLES_OUT}/heater
+  ${CROM_EXAMPLES_OUT}/group
+  ${CROM_EXAMPLES_OUT}/add_two_ints_server
+  ${CROM_EXAMPLES_OUT}/add_two_ints_client
+  ${CROM_EXAMPLES_OUT}/cruise
+  ${CROM_EXAMPLES_OUT}/fibonacci_action_server
+  ${CROM_EXAMPLES_OUT}/fibonacci_action_client
+  ${CROM_EXAMPLES_OUT}/tf_broadcaster
+  ${CROM_EXAMPLES_OUT}/tf_listener
   DESTINATION lib/${PROJECT_NAME}
 )
 
