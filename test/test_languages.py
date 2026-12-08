@@ -1398,7 +1398,12 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
             f'connect/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false')
         router = processes.start('router', [required('rmw_zenoh_cpp', 'rmw_zenohd')], router_env)
         time.sleep(2.0)
-        cromd = processes.start('cromd', [required('crom', 'cromd')], dict(env, CROM_CLOCK='sim'))
+        cromd = processes.start('cromd', [required('crom', 'cromd')], env)
+        # Nobody publishes /clock yet: pinned to it, the clock waits for whoever will.
+        wait_until(
+            lambda: subprocess.run(
+                [crom, 'clock', 'pin', 'sim'], env=env, capture_output=True, timeout=TIMEOUT
+            ).returncode == 0, 'the daemon to be there', [cromd, router])
         wait_until(
             lambda: clock_says(crom, env).startswith('Source: sim\n'),
             'the daemon to take the clock', [cromd, router])
