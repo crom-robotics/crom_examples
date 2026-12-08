@@ -15,7 +15,7 @@
 //! A component that tells where frames are: `ros2 run crom_examples tf_broadcaster`.
 //!
 //! A planet goes round the origin of `world`, once every twelve seconds or so, and a
-//! moon hangs half a metre from it. Twenty times per second the step tells where the
+//! moon hangs half a metre from it. Fifty times per second the step tells where the
 //! planet is, on `/tf`; where the moon is with respect to the planet never changes, and
 //! is told once, on `/tf_static`. `tf_listener` asks where the moon is, and so can
 //! `ros2 run tf2_ros tf2_echo world moon`.
@@ -29,7 +29,7 @@ fn main() -> Result<(), crom::Error> {
     let mut log = component.logger();
     log.info("Telling where the planet and its moon are");
 
-    let schedule = Schedule::hz(20.0).expect("a valid rate");
+    let schedule = Schedule::hz(50.0).expect("a valid rate");
     let start = crom::monotonic_now_ns();
     component.run(schedule, (), |ctx, _| {
         // Half a radian per second, two metres from the origin, looking where it goes.

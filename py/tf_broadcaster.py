@@ -15,7 +15,7 @@
 """A component that tells where frames are: ``ros2 run crom_examples tf_broadcaster_py``.
 
 A planet goes round the origin of ``world``, once every twelve seconds or so, and a moon
-hangs half a metre from it. Twenty times per second the step tells where the planet is,
+hangs half a metre from it. Fifty times per second the step tells where the planet is,
 on /tf; where the moon is with respect to the planet never changes, and is told once, on
 /tf_static. ``tf_listener_py`` asks where the moon is, and so can
 ``ros2 run tf2_ros tf2_echo world moon``.
@@ -41,7 +41,7 @@ def main():
         tf.send('world', 'planet', cycle.now_ns, crom.Transform.from_xy_yaw(
             2.0 * math.cos(angle), 2.0 * math.sin(angle), angle + math.pi / 2))
 
-    component.run(step, hz=20.0)
+    component.run(step, hz=50.0)
 
 
 if __name__ == '__main__':

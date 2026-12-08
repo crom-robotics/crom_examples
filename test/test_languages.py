@@ -686,7 +686,7 @@ def record_the_moon(processes, crom, env, file):
     time.sleep(0.5)
     made = run_to_the_end([crom, 'bag', 'record', '-o', file, '-a', '--duration', '3'], env, [told])
     assert made.returncode == 0, made.stderr
-    assert recorded(made.stdout, '/tf') >= 40 and recorded(made.stdout, '/tf_static') == 1, made.stdout
+    assert recorded(made.stdout, '/tf') >= 100 and recorded(made.stdout, '/tf_static') == 1, made.stdout
     processes.kill('broadcaster')
 
 
