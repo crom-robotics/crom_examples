@@ -1,0 +1,46 @@
+# CROM examples
+
+[![CI](https://github.com/crom-robotics/crom_examples/actions/workflows/ci.yml/badge.svg)](https://github.com/crom-robotics/crom_examples/actions/workflows/ci.yml)
+
+Small programs that show [CROM](https://github.com/crom-robotics/CROM): components that talk
+to each other and to ROS 2 nodes. Each one is written in Rust, C++ and Python, and some also in
+Ada; any version talks to any other. The [getting started guide](https://github.com/crom-robotics/CROM/blob/main/docs/getting-started.md)
+walks through them.
+
+| Program | What it shows |
+| --- | --- |
+| `talker`, `listener` | Publishing and reading a topic, also with ROS 2 nodes |
+| `relay` | A component that runs at a rate: cycles, deadlines, `crom ps` |
+| `metronome` | Real time: `metronome rt` |
+| `pipeline` | Components that run in a declared order in one process |
+| `two_rates` | A component with a fast loop and a slow one |
+| `heater` | Life cycle, driven with `crom lifecycle` or `ros2 lifecycle` |
+| `add_two_ints_server`, `add_two_ints_client` | Services |
+| `cruise` | Parameters, also from a parameter file (`params/`) |
+| `fibonacci_action_server`, `fibonacci_action_client` | Actions |
+| `tf_broadcaster`, `tf_listener` | Transforms |
+
+The Rust programs are in `src/bin`, and the others in `cpp/`, `py/` and `ada/`. Run them with
+`ros2 run crom_examples <program>`, adding `_cpp`, `_py` or `_ada` for the other languages.
+
+## Build
+
+In a ROS 2 Rolling workspace, next to CROM:
+
+```bash
+mkdir -p crom_ws/src && cd crom_ws
+git clone https://github.com/crom-robotics/crom_examples.git src/crom_examples
+vcs import src < src/crom_examples/crom.repos
+rosdep install --from-paths src --ignore-src -y
+colcon build --symlink-install
+source install/setup.bash
+```
+
+The Ada examples are built only where there is an Ada compiler (`gnat` and `gprbuild`).
+
+`colcon test --packages-select crom_examples` runs every pair of languages against each other
+and against the ROS 2 demo nodes.
+
+## License
+
+Apache 2.0

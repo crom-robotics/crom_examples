@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # CROM main moves on its own: a daily run finds what it breaks here
+  schedule:
+    - cron: "17 4 * * *"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Every job runs in the official ROS 2 Rolling image, with CROM main cloned next to the examples
+# (src/CROM and src/crom_examples, as in a workspace) and dependencies from the package.xml files.
+defaults:
+  run:
+    shell: bash -c "source /opt/ros/rolling/setup.bash && bash -eo pipefail {0}"
+
+jobs:
+  colcon:
+    name: colcon build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: &container
+      image: ros:rolling
+      # The CROM store lives in /dev/shm; Docker gives only 64 MB by default
+      options: --shm-size=2g
+    steps:
+      - &apt
+        name: System packages
+        run: apt-get update && apt-get install -y --no-install-recommends curl git gnat gprbuild python3-vcstool
+      - &checkout
+        uses: actions/checkout@v4
+        with:
+          path: src/crom_examples
+      - &crom
+        name: CROM
+        run: vcs import src < src/crom_examples/crom.repos && git -C src/CROM log -1 --format='CROM %h %s'
+      - &rosdep
+        name: ROS dependencies
+        run: |
+          rosdep update --rosdistro rolling
+          rosdep install --from-paths src --ignore-src -y --rosdistro rolling
+      - name: Build
+        env:
+          # Here Ada must be built: without this, a missing compiler only skips it.
+          CROM_REQUIRE_ADA: "1"
+        # cargo from Ubuntu, as on the ROS buildfarm
+        run: colcon build --packages-up-to crom_examples --event-handlers console_direct+
+      - name: Test
+        run: |
+          colcon test --packages-select crom_examples --event-handlers console_direct+
+          colcon test-result --verbose
+
+  lint:
+    name: Format, lint and Rust tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container: *container
+    steps:
+      - *apt
+      - *checkout
+      - *crom
+      - *rosdep
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format
+        working-directory: src/crom_examples
+        run: cargo fmt --check
+      - name: Lint
+        working-directory: src/crom_examples
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test
+        working-directory: src/crom_examples
+        run: cargo test
+
+  msrv:
+    name: Rust 1.75, offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container: *container
+    steps:
+      - *apt
+      - *checkout
+      - *crom
+      - *rosdep
+      - uses: dtolnay/rust-toolchain@1.75
+      # What the ROS buildfarm does: pinned versions, no network, vendored crates only
+      - name: Build and test
+        working-directory: src/crom_examples
+        run: cargo test --locked --offline
