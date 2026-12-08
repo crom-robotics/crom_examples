@@ -40,6 +40,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_TARGET_DIR}/release/pipeline
   ${CROM_EXAMPLES_TARGET_DIR}/release/two_rates
   ${CROM_EXAMPLES_TARGET_DIR}/release/heater
+  ${CROM_EXAMPLES_TARGET_DIR}/release/group
   ${CROM_EXAMPLES_TARGET_DIR}/release/add_two_ints_server
   ${CROM_EXAMPLES_TARGET_DIR}/release/add_two_ints_client
   ${CROM_EXAMPLES_TARGET_DIR}/release/cruise
@@ -72,7 +73,7 @@ foreach(program fibonacci_action_server fibonacci_action_client)
 endforeach()
 
 # Transforms need no message type of their own, and neither does a program that only counts.
-foreach(program tf_broadcaster tf_listener two_rates)
+foreach(program tf_broadcaster tf_listener two_rates group)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -80,7 +81,7 @@ endforeach()
 
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
 foreach(program talker listener relay metronome pipeline heater add_two_ints_server add_two_ints_client
-    cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates)
+    cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -95,6 +96,9 @@ if(crom_ada_AVAILABLE)
     crom_ada_add_executable(${program}_ada ada/${program}.adb TYPES example_interfaces/msg/String)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()
+  # Without messages: components that live as one.
+  crom_ada_add_executable(group_ada ada/group.adb)
+  install(PROGRAMS ${group_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   string(APPEND test_languages ":ada")
 else()
   message(STATUS "CROM for Ada is not available: the Ada examples are not built")

@@ -404,6 +404,54 @@ def test_a_heater_in_every_language_is_taken_through_its_life_from_outside(proce
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_group_in_every_language_lives_as_one_and_in_order(processes):
+    # A robot that leads its base and its arm: their code runs in order, all or none going
+    # up, and the group is taken through its life from outside by asking the leader.
+    for language, suffix in LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-group-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 33)
+
+        def crom_command(*arguments, env=env):
+            done = subprocess.run(
+                [required('bin', 'crom'), 'lifecycle', *arguments], env=env,
+                capture_output=True, text=True, timeout=TIMEOUT)
+            return done.returncode, (done.stdout + done.stderr).strip()
+
+        try:
+            log = processes.start(
+                f'group-{language}', [required('crom_examples', 'group' + suffix)], env)
+            # The cycles tried to activate it and the arm said no: all of it stays inactive.
+            wait_until(
+                lambda: 'refused (calibrated now)' in log.read_text() and
+                crom_command('get', '/robot') == (0, 'inactive'),
+                f'the {language} group to be inactive', [log])
+            # Its members are not asked: the life cycle is the leader's.
+            assert crom_command('set', '/arm', 'activate')[0] == 1
+            assert crom_command('set', '/robot', 'activate') == (0, '/robot: inactive -> active')
+            wait_until(
+                lambda: len(lines_with(log, 'robot: cycle')) >= 2, f'the {language} robot to work', [log])
+            assert crom_command('set', '/robot', 'shutdown') == (0, '/robot: active -> finalized')
+            assert processes.by_tag[f'group-{language}'].wait(timeout=10) == 0
+            members = [
+                line.strip() for line in log.read_text().splitlines()
+                if line.startswith(('base: ', 'arm: '))]
+            assert members == [
+                'base: configure', 'arm: configure',
+                'base: activate', 'arm: activate', 'arm: not calibrated yet: refused (calibrated now)',
+                'base: deactivate',
+                'base: activate', 'arm: activate',
+                'arm: shutdown', 'base: shutdown'], f'{language}: {members}'
+            text = log.read_text()
+            positions = [text.find(piece) for piece in (
+                'robot: configure', 'Waiting to be activated', 'robot: cycle 1', 'Stopped: ')]
+            assert all(p >= 0 for p in positions) and positions == sorted(positions), (
+                f'{language}:\n{text}')
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_cruise_in_every_language_takes_and_changes_its_parameters(processes):
     # A component with parameters, given a value when it starts and told others with
     # `crom param` while it runs: no daemon, no network.
