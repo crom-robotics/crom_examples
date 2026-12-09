@@ -1662,3 +1662,55 @@ def test_a_switchboard_in_every_language_rewires_a_listener_while_it_runs(proces
         finally:
             processes.stop()
             shutil.rmtree(shm, ignore_errors=True)
+
+
+@pytest.mark.skipif(executable('rmw_zenoh_cpp', 'rmw_zenohd') is None, reason='needs rmw_zenoh_cpp (its router)')
+def test_a_switchboard_in_every_language_rewires_a_listener_of_another_machine(processes):
+    # Two machines: two shared memory directories, each with its cromd, joined by a router.
+    # The listener and the talker run on B; the switchboard runs on A, unchanged.
+    port = free_port()
+    a, b = (pathlib.Path(f'/dev/shm/crom-rewire-{os.getpid()}-{m}') for m in 'ab')
+    for d in (a, b):
+        shutil.rmtree(d, ignore_errors=True)
+    env_a, env_b = domain_env(a, 154), domain_env(b, 154)
+    for env in (env_a, env_b):
+        env.update(CROM_ZENOH_ROUTER=f'tcp/127.0.0.1:{port}', ROS_LOG_DIR=str(processes.tmp_path / 'ros_log'))
+    router_env = dict(env_a, ZENOH_CONFIG_OVERRIDE=(
+        f'listen/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false'))
+    try:
+        processes.start('router', [required('rmw_zenoh_cpp', 'rmw_zenohd')], router_env)
+        time.sleep(2.0)
+        for name, env in (('cromd-a', env_a), ('cromd-b', env_b)):
+            processes.start(name, [required('crom', 'cromd')], env)
+        log = processes.start('listener', [required('crom_examples', 'listener')], env_b)
+        talker = processes.start(
+            'talker', [required('crom_examples', 'talker'), '--ros-args', '-r', 'chatter:=/chatter2'], env_b)
+        wait_until(lambda: 'Hello World: 3' in talker.read_text(errors='replace'), 'the talker', [talker])
+        crom = required('bin', 'crom')
+        # A sees B's listener: its daemon asks the other.
+        wait_until(lambda: '/listener on ' in subprocess.run(
+            [crom, 'remap'], env=env_a, capture_output=True, text=True, timeout=TIMEOUT).stdout,
+            'A to see the listener of B', [log])
+        for language, suffix in LANGUAGES.items():
+            before = len(heard(log))
+            done = subprocess.run(
+                [required('crom_examples', 'switchboard' + suffix), '/listener', '/chatter', '/chatter2', '/chatter'],
+                env=env_a, capture_output=True, text=True, timeout=TIMEOUT)
+            assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+            assert done.stdout.splitlines() == [
+                '/listener: in /chatter -> /chatter',
+                '/listener: /chatter /chatter -> /chatter2',
+                '/listener: /chatter /chatter2 -> /chatter',
+            ], f'{language}: {done.stdout}'
+            during = len(heard(log))
+            assert during >= before + 2, f'{language}: heard {during - before} while pointed at /chatter2'
+            time.sleep(1.0)
+            assert len(heard(log)) <= during + 1, f'{language}: still hearing /chatter2'
+        # A machine that is not there: said by the daemon.
+        failed = subprocess.run([crom, 'remap', '/listener', '/chatter:=/x', '--machine', 'nowhere'],
+                                env=env_a, capture_output=True, text=True, timeout=TIMEOUT)
+        assert failed.returncode == 1 and 'no machine called nowhere in the domain' in failed.stderr, failed.stderr
+    finally:
+        processes.stop()
+        for d in (a, b):
+            shutil.rmtree(d, ignore_errors=True)
