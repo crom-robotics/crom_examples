@@ -10,6 +10,7 @@ walks through them.
 | Program | What it shows |
 | --- | --- |
 | `talker`, `listener` | Publishing and reading a topic, also with ROS 2 nodes |
+| `local_talker` | A topic that never leaves this machine (`Options::local`) |
 | `relay` | A component that runs at a rate: cycles, deadlines, `crom ps` |
 | `metronome` | Real time: `metronome rt` |
 | `pipeline` | Components that run in a declared order in one process |

@@ -36,6 +36,7 @@ add_custom_target(crom_examples_cargo_build ALL
 # `ros2 run crom_examples talker`, `ros2 run crom_examples listener`
 install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/talker
+  ${CROM_EXAMPLES_OUT}/local_talker
   ${CROM_EXAMPLES_OUT}/listener
   ${CROM_EXAMPLES_OUT}/relay
   ${CROM_EXAMPLES_OUT}/metronome
@@ -54,7 +55,7 @@ install(PROGRAMS
 )
 
 # The same programs in C++: `ros2 run crom_examples talker_cpp`, `listener_cpp`...
-foreach(program talker listener relay metronome pipeline heater cruise)
+foreach(program talker local_talker listener relay metronome pipeline heater cruise)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -82,7 +83,7 @@ foreach(program tf_broadcaster tf_listener two_rates group)
 endforeach()
 
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
-foreach(program talker listener relay metronome pipeline heater add_two_ints_server add_two_ints_client
+foreach(program talker local_talker listener relay metronome pipeline heater add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
@@ -94,7 +95,7 @@ install(DIRECTORY params DESTINATION share/${PROJECT_NAME})
 find_package(crom_ada QUIET)
 set(test_languages "rust:cpp:python")
 if(crom_ada_AVAILABLE)
-  foreach(program talker listener relay metronome)
+  foreach(program talker local_talker listener relay metronome)
     crom_ada_add_executable(${program}_ada ada/${program}.adb TYPES example_interfaces/msg/String)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()

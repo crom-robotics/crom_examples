@@ -948,6 +948,46 @@ def test_every_language_talks_with_ros_2_nodes(processes):
 
 
 @pytest.mark.skipif(
+    executable('rmw_zenoh_cpp', 'rmw_zenohd') is None or executable('demo_nodes_cpp', 'listener') is None,
+    reason='needs rmw_zenoh_cpp and demo_nodes_cpp')
+def test_a_local_topic_is_heard_here_and_never_by_ros_2(processes):
+    # The local talker of every language, with a listener of this machine and a ROS 2 one
+    # on the same topic: the first hears it, the second never does, though cromd is there.
+    port = free_port()
+    shm = pathlib.Path(f'/dev/shm/crom-local-{os.getpid()}')
+    env = domain_env(shm, 22)
+    env.update(
+        RMW_IMPLEMENTATION='rmw_zenoh_cpp', ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST',
+        CROM_ZENOH_ROUTER=f'tcp/127.0.0.1:{port}', ROS_LOG_DIR=str(processes.tmp_path / 'ros_log'))
+    router_env = dict(env, ZENOH_CONFIG_OVERRIDE=(
+        f'listen/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false'))
+    env['ZENOH_CONFIG_OVERRIDE'] = (
+        f'connect/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false')
+    try:
+        for language, suffix in LANGUAGES.items():
+            shutil.rmtree(shm, ignore_errors=True)
+            router = processes.start('router', [required('rmw_zenoh_cpp', 'rmw_zenohd')], router_env)
+            time.sleep(2.0)
+            cromd = processes.start('cromd', [required('crom', 'cromd')], env)
+            ros_listener = processes.start(
+                f'ros_listener_{language}', [required('demo_nodes_cpp', 'listener')], env)
+            here = processes.start(f'listener_{language}', [required('crom_examples', 'listener')], env)
+            talker = processes.start(
+                f'local_talker_{language}', [required('crom_examples', 'local_talker' + suffix)], env)
+            wait_until(
+                lambda: len(heard(here)) >= 3, f'a listener here to hear the {language} local talker',
+                [here, talker, cromd])
+            # Long enough for cromd to have bridged it, had it been allowed to.
+            time.sleep(3.0)
+            assert heard(ros_listener) == [], f'the {language} local talker was heard by ROS 2'
+            assert '/chatter of /local_talker stays on this machine' in cromd.read_text(errors='replace')
+            processes.stop()
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
+
+
+@pytest.mark.skipif(
     executable('rmw_zenoh_cpp', 'rmw_zenohd') is None
     or executable('demo_nodes_cpp', 'add_two_ints_server') is None
     or executable('demo_nodes_cpp', 'add_two_ints_client') is None,
