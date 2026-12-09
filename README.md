@@ -28,6 +28,10 @@ Any of them says what it declares, as YAML, without running:
 `CROM_DESCRIBE=1 ros2 run crom_examples relay`. The same program says the same in every
 language.
 
+[`crom.system.yaml`](crom.system.yaml) puts some of them together as one system, in three
+languages, with a chain that must be quick enough. `crom check --file crom.system.yaml`
+asks each process what it declares and says whether they fit together.
+
 ## Build
 
 In a ROS 2 Rolling workspace, next to CROM:

@@ -1517,6 +1517,13 @@ def test_every_example_describes_itself_the_same_in_every_language(tmp_path):
                  if not pathlib.Path(f'/proc/{p.name.split("-")[2]}').exists()]
     assert not leftovers, leftovers
 
+    # What runs each one is its own; all the rest, the same.
+    for (example, language), d in descriptions.items():
+        program = d['crom__describe'].pop('program')
+        if language == 'python':
+            assert program.startswith('python'), (example, program)
+        else:
+            assert program == example + LANGUAGES[language], (example, language, program)
     for example in DESCRIBED:
         rust = descriptions[(example, 'rust')]
         assert rust['crom__describe']['version'] == 1
@@ -1539,3 +1546,44 @@ def test_every_example_describes_itself_the_same_in_every_language(tmp_path):
     action = descriptions[('fibonacci_action_server', 'rust')]['/fibonacci_action_server']['crom']
     assert action['actions']['/fibonacci']['type'] == 'example_interfaces/action/Fibonacci'
     assert descriptions[('cruise', 'rust')]['/cruise']['ros__parameters']
+
+
+SYSTEM = pathlib.Path(__file__).resolve().parent.parent / 'crom.system.yaml'
+
+
+def crom_check(file, cwd):
+    return subprocess.run(
+        [required('bin', 'crom'), 'check', '--file', str(file)], cwd=cwd,
+        capture_output=True, text=True, timeout=120)
+
+
+@pytest.mark.skipif(shutil.which('ros2') is None, reason='the system runs its programs with ros2 run')
+def test_the_examples_fit_together_as_a_system_and_a_broken_one_is_said(tmp_path):
+    # crom check: every process says what it declares, and they are checked together.
+    done = crom_check(SYSTEM, tmp_path)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert done.stdout == (
+        'crom check: 4 components in 4 processes\n'
+        '    chain chatter_to_relay (/chatter \u2192 /relay \u2192 /relay): at most 1s (limit 1500ms)\n'
+        'fine: 0 errors, 0 warnings\n'), done.stdout
+
+    # Nobody writes what they read, two writers of one topic, Python in a chain.
+    broken = SYSTEM.read_text()
+    broken = broken.replace('      talker:\n        run: ros2 run crom_examples talker_cpp\n', '')
+    broken = broken.replace('crom_examples relay\n', 'crom_examples relay_py\n')
+    broken = broken.replace(
+        '      cruise:\n',
+        '      cruise2:\n        run: ros2 run crom_examples cruise_cpp --ros-args -r __node:=cruise2\n'
+        '      cruise:\n')
+    (tmp_path / 'params').mkdir()
+    shutil.copy(SYSTEM.parent / 'params' / 'cruise.params.yaml', tmp_path / 'params')
+    (tmp_path / 'crom.system.yaml').write_text(broken)
+    done = crom_check(tmp_path / 'crom.system.yaml', tmp_path)
+    assert done.returncode == 1, done.stdout + done.stderr
+    said = done.stdout
+    assert said.startswith('crom check: 4 components in 4 processes\n'), said
+    assert '! /listener, /relay read /chatter (example_interfaces/msg/String): nobody writes it' in said, said
+    assert '! /cruise has 2 writers (/cruise, /cruise2): add it to multi: if that is meant' in said, said
+    assert '/relay runs in Python' in said, said
+    assert said.endswith('3 errors, 0 warnings\n'), said
+    assert 'the system does not fit together' in done.stderr

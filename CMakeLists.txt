@@ -91,6 +91,9 @@ endforeach()
 # The parameters of `cruise` in a file: `--ros-args --params-file <this>`
 install(DIRECTORY params DESTINATION share/${PROJECT_NAME})
 
+# Some of the examples as one system: `crom check --file <this>`
+install(FILES crom.system.yaml DESTINATION share/${PROJECT_NAME})
+
 # And in Ada, where there is a compiler for it: `ros2 run crom_examples talker_ada`, `listener_ada`
 find_package(crom_ada QUIET)
 set(test_languages "rust:cpp:python")

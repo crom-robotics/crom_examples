@@ -1,0 +1,38 @@
+# Copyright 2026 Intelligent Robotics Lab
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Some of the examples as one system, in three languages. Whether they fit together:
+#
+#     crom check --file $(ros2 pkg prefix crom_examples)/share/crom_examples/crom.system.yaml
+#
+# Each process is asked what it declares (CROM_DESCRIBE): none of them runs.
+system: examples
+machines:
+  this_computer:
+    ssh: localhost
+    processes:
+      talker:
+        run: ros2 run crom_examples talker_cpp
+      relay:
+        run: ros2 run crom_examples relay
+      listener:
+        run: ros2 run crom_examples listener_py
+      cruise:
+        run: ros2 run crom_examples cruise --ros-args --params-file params/cruise.params.yaml
+
+# From /chatter to /relay through the relay: at most its period and its deadline.
+chains:
+  chatter_to_relay:
+    path: [/chatter, /relay, /relay]
+    max_latency: 1500ms
