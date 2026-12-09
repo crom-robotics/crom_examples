@@ -51,6 +51,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/fibonacci_action_client
   ${CROM_EXAMPLES_OUT}/tf_broadcaster
   ${CROM_EXAMPLES_OUT}/tf_listener
+  ${CROM_EXAMPLES_OUT}/switchboard
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -76,7 +77,7 @@ foreach(program fibonacci_action_server fibonacci_action_client)
 endforeach()
 
 # Transforms need no message type of their own, and neither does a program that only counts.
-foreach(program tf_broadcaster tf_listener two_rates group)
+foreach(program tf_broadcaster tf_listener two_rates group switchboard)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -84,7 +85,7 @@ endforeach()
 
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
 foreach(program talker local_talker listener relay metronome pipeline heater add_two_ints_server add_two_ints_client
-    cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group)
+    cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -105,6 +106,9 @@ if(crom_ada_AVAILABLE)
   # Without messages: components that live as one.
   crom_ada_add_executable(group_ada ada/group.adb)
   install(PROGRAMS ${group_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  # Without messages either: it rewires others from outside.
+  crom_ada_add_executable(switchboard_ada ada/switchboard.adb)
+  install(PROGRAMS ${switchboard_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   string(APPEND test_languages ":ada")
 else()
   message(STATUS "CROM for Ada is not available: the Ada examples are not built")

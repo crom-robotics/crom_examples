@@ -1622,3 +1622,43 @@ def test_every_language_remaps_names_from_the_command_line_as_ros_2_does(tmp_pat
         said = done.stdout + done.stderr
         # (A Rust main prints the error as Rust writes it for programmers.)
         assert 'chatter' in said and 'expected from:=to' in said, f'{language}: {said[-600:]}'
+
+
+def test_a_switchboard_in_every_language_rewires_a_listener_while_it_runs(processes):
+    # From outside, while they run: the listener reads /chatter, the talker writes
+    # /chatter2; the switchboard points the listener at /chatter2 for a second, then back.
+    for language, suffix in LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-switchboard-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 153)
+        try:
+            log = processes.start(f'listener-{language}', [required('crom_examples', 'listener' + suffix)], env)
+            talker = processes.start(
+                f'talker-{language}',
+                [required('crom_examples', 'talker' + suffix), '--ros-args', '-r', 'chatter:=/chatter2'], env)
+            wait_until(lambda talker=talker: 'Hello World: 3' in talker.read_text(errors='replace'),
+                       f'the {language} talker', [talker])
+            assert heard(log) == [], f'{language}: the listener heard /chatter2 before the switch'
+            done = subprocess.run(
+                [required('crom_examples', 'switchboard' + suffix), '/listener', '/chatter', '/chatter2',
+                 '/chatter'], env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+            assert done.stdout.splitlines() == [
+                '/listener: in /chatter -> /chatter',
+                '/listener: /chatter /chatter -> /chatter2',
+                '/listener: /chatter /chatter2 -> /chatter',
+            ], f'{language}: {done.stdout}'
+            during = len(heard(log))
+            assert during >= 2, f'{language}: heard {during} while pointed at /chatter2'
+            # Back on /chatter, where nobody writes: nothing more is heard.
+            time.sleep(1.0)
+            assert len(heard(log)) <= during + 1, f'{language}: still hearing /chatter2'
+            # A component that is not there, or a port it does not have: said, and a failure.
+            for words, part in [(['/ghost', '/chatter', '/x'], 'no component called /ghost'),
+                                (['/listener', '/nothing', '/x'], '/listener has no port /nothing')]:
+                failed = subprocess.run([required('crom_examples', 'switchboard' + suffix), *words], env=env,
+                                        capture_output=True, text=True, timeout=TIMEOUT)
+                assert failed.returncode == 1 and part in failed.stderr, f'{language}: {failed.stderr}'
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
