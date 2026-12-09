@@ -1587,3 +1587,38 @@ def test_the_examples_fit_together_as_a_system_and_a_broken_one_is_said(tmp_path
     assert '/relay runs in Python' in said, said
     assert said.endswith('3 errors, 0 warnings\n'), said
     assert 'the system does not fit together' in done.stderr
+
+
+def test_every_language_remaps_names_from_the_command_line_as_ros_2_does(tmp_path):
+    # --ros-args -r from:=to: topics, services and actions; a rule that cannot be read stops it.
+    import yaml
+    cases = [
+        ('listener', ['-r', 'chatter:=chater'], '/listener', 'inputs', '/chater'),
+        ('talker', ['-r', 'listener:chatter:=/no', '-r', '/chatter:=/robot/chatter'], '/talker', 'outputs',
+         '/robot/chatter'),
+        ('add_two_ints_server', ['-r', 'add_two_ints:=/sum'], '/add_two_ints_server', 'services', '/sum'),
+        ('fibonacci_action_server', ['-r', 'fibonacci:=/fib'], '/fibonacci_action_server', 'actions', '/fib'),
+    ]
+    for language, suffix in LANGUAGES.items():
+        for example, rules, node, kind, name in cases:
+            path = executable('crom_examples', example + suffix)
+            if path is None:
+                assert language == 'ada', f'{example}{suffix} not found'
+                continue
+            env = domain_env(tmp_path / f'shm-{example}-{language}', 152)
+            env['CROM_DESCRIBE'] = '1'
+            done = subprocess.run([path, '--ros-args', *rules], env=env, capture_output=True, text=True,
+                                  timeout=TIMEOUT)
+            assert done.returncode == 0, f'{example} in {language}: {done.stderr[-600:]}'
+            text = done.stdout[done.stdout.index('# What this program declares'):]
+            ports = yaml.safe_load(text)[node]['crom'][kind]
+            assert list(ports) == [name], f'{example} in {language}: {ports}'
+        # A rule that cannot be read: said, and the program does not run.
+        path = required('crom_examples', 'talker' + suffix)
+        env = domain_env(tmp_path / f'shm-bad-{language}', 152)
+        done = subprocess.run([path, '--ros-args', '-r', 'chatter'], env=env, capture_output=True, text=True,
+                              timeout=TIMEOUT)
+        assert done.returncode != 0, f'{language}: {done.stdout[-300:]}'
+        said = done.stdout + done.stderr
+        # (A Rust main prints the error as Rust writes it for programmers.)
+        assert 'chatter' in said and 'expected from:=to' in said, f'{language}: {said[-600:]}'
