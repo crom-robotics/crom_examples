@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+# Copyright 2026 Intelligent Robotics Lab
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""A watchdog on the deadline: ``ros2 run crom_examples watchdog_py``.
+
+A controller at 50 Hz whose step must take less than 10 ms. From its cycle 20 on, one
+step in two takes 15 ms, as on an overloaded machine. With nothing declared CROM only
+says it, at most every ten seconds; this one stops after 3 misses in its last 5 cycles::
+
+    watchdog_py         stops when it misses its deadline too often
+    watchdog_py warn    only warns, and runs its 60 cycles
+
+The other reactions: ``'deactivate'`` (inactive until activated again, with
+``crom lifecycle set``) and ``'fault'`` (the error processing of ROS 2). ``crom ps``
+shows why a component was taken out. ``on_stale`` does the same for an input that keeps
+being stale.
+"""
+
+import sys
+import time
+
+import crom
+
+
+def step(cycle):
+    if cycle.number >= 20 and cycle.number % 2 == 0:
+        time.sleep(0.015)
+
+
+def main():
+    warn_only = sys.argv[1:2] == ['warn']
+    component = crom.Component('watchdog')
+    report = component.run(
+        step, hz=50.0, deadline=0.010, max_cycles=60, on_miss=None if warn_only else ('stop', 3, 5))
+    why = 'the deadline was missed too often' if report.stop == crom.Stop.DEADLINE_MISSED else 'its cycles were done'
+    print(f'Stopped: {why}, after {report.steps} steps ({report.deadline_misses} late)', flush=True)
+
+
+if __name__ == '__main__':
+    main()

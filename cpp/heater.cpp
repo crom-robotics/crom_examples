@@ -72,6 +72,11 @@ int main()
           case crom::Transition::Shutdown:
             component.info("Shutting down");
             return true;
+          case crom::Transition::Error:
+            // After a fault (see the `watchdog` example): safe again, it may be configured anew.
+            target = 0.0;
+            component.error("Fault: not heating");
+            return true;
         }
         return false;
       });

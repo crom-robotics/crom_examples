@@ -289,6 +289,39 @@ def test_a_metronome_in_every_language_with_and_without_real_time(tmp_path):
         shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_watchdog_in_every_language_stops_a_cycle_that_misses_its_deadline_too_often():
+    # From cycle 20 on, one step in two is too slow: 3 misses in 5 cycles stop it, as early
+    # as cycle 24; asked only to warn, it runs its 60 cycles and says so, once.
+    shm = pathlib.Path(f'/dev/shm/crom-watchdog-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 156)
+    try:
+        for language, suffix in LANGUAGES.items():
+            for arguments in ([], ['warn']):
+                done = subprocess.run(
+                    [required('crom_examples', 'watchdog' + suffix)] + arguments, env=env,
+                    capture_output=True, text=True, timeout=TIMEOUT)
+                what = f'{language} {arguments}:\n{done.stdout}{done.stderr}'
+                assert done.returncode == 0, what
+                lines = done.stdout.splitlines()
+                assert len(lines) == 1, what
+                words = lines[0].split()
+                steps, late = int(words[-4]), int(words[-2].strip('('))
+                warnings = [w for w in done.stderr.splitlines() if 'over their deadline of 10ms' in w]
+                assert len(warnings) == 1 and warnings[0].startswith('[WARN] ['), what
+                assert '[/watchdog]: ' in warnings[0], what
+                if arguments:
+                    assert lines[0].startswith('Stopped: its cycles were done, after 60 steps'), what
+                    assert late >= 20, what
+                    assert 'ERROR' not in done.stderr, what
+                else:
+                    assert lines[0].startswith('Stopped: the deadline was missed too often, after '), what
+                    assert 3 <= late and steps <= 24, what
+                    assert 'deadline: 3 of the last 5 cycles over 10ms: stopped' in done.stderr, what
+    finally:
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 # Sequences of components are not offered in Ada yet.
 SEQUENCE_LANGUAGES = {name: suffix for name, suffix in LANGUAGES.items() if name != 'ada'}
 

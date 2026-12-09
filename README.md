@@ -21,6 +21,7 @@ walks through them.
 | `fibonacci_action_server`, `fibonacci_action_client` | Actions |
 | `tf_broadcaster`, `tf_listener` | Transforms |
 | `switchboard` | Rewiring a running component from outside, as a GUI would (`crom remap`) |
+| `watchdog` | What a cycle does when it misses its deadline too often: warn, deactivate, fault or stop |
 
 The Rust programs are in `src/bin`, and the others in `cpp/`, `py/` and `ada/`. Run them with
 `ros2 run crom_examples <program>`, adding `_cpp`, `_py` or `_ada` for the other languages.

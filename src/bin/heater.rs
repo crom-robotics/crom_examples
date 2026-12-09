@@ -62,6 +62,12 @@ fn main() -> Result<(), Error> {
             log.info("Shutting down");
             Ok(())
         }
+        // After a fault (see the `watchdog` example): safe again, it may be configured anew.
+        Event::Transition(Transition::Error) => {
+            target = 0.0;
+            log.error("Fault: not heating");
+            Ok(())
+        }
         Event::Step(ctx) => {
             temperature += (target - temperature) * 0.25;
             println!("Cycle {}: {temperature:.1} degrees", ctx.cycle());

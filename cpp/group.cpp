@@ -40,6 +40,7 @@ std::string name_of(crom::Transition transition)
     case crom::Transition::Activate: return "activate";
     case crom::Transition::Deactivate: return "deactivate";
     case crom::Transition::Shutdown: return "shutdown";
+    case crom::Transition::Error: return "error";
   }
   return "unknown";
 }

@@ -52,6 +52,10 @@ def main():
             component.info('Cleaned up')
         elif transition == 'shutdown':
             component.info('Shutting down')
+        elif transition == 'error':
+            # After a fault (see the watchdog example): safe again, it may be configured anew.
+            state['target'] = 0.0
+            component.error('Fault: not heating')
         return True
 
     def step(cycle):
