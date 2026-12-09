@@ -1714,3 +1714,46 @@ def test_a_switchboard_in_every_language_rewires_a_listener_of_another_machine(p
         processes.stop()
         for d in (a, b):
             shutil.rmtree(d, ignore_errors=True)
+
+
+def test_a_sealed_system_runs_what_was_sealed_and_refuses_the_rest_in_every_language(processes, tmp_path):
+    # The seal: the talker and the listener as they describe themselves, checked together.
+    crom = required('bin', 'crom')
+    for name in ('talker', 'listener'):
+        env = domain_env(tmp_path / f'describe-{name}', 155)
+        env['CROM_DESCRIBE'] = str(tmp_path / f'{name}.yaml')
+        done = subprocess.run([required('crom_examples', name)], env=env, capture_output=True, text=True,
+                              timeout=TIMEOUT)
+        assert done.returncode == 0, done.stderr
+    seal = tmp_path / 'crom.sealed.yaml'
+    checked = subprocess.run([crom, 'check', '--seal', str(seal), str(tmp_path / 'talker.yaml'),
+                              str(tmp_path / 'listener.yaml')], cwd=tmp_path, capture_output=True, text=True,
+                             timeout=TIMEOUT)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    assert 'sealed into' in checked.stdout, checked.stdout
+    for language, suffix in LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-sealed-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 155)
+        try:
+            sealed = subprocess.run([crom, 'seal', str(seal)], env=env, capture_output=True, text=True,
+                                    timeout=TIMEOUT)
+            assert sealed.returncode == 0, sealed.stderr
+            # What was sealed runs.
+            log = processes.start(f'listener-{language}', [required('crom_examples', 'listener' + suffix)], env)
+            processes.start(f'talker-{language}', [required('crom_examples', 'talker' + suffix)], env)
+            wait_until(lambda log=log: len(heard(log)) >= 2, f'the {language} listener to hear', [log])
+            ps = subprocess.run([crom, 'ps'], env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            assert ps.stdout.startswith('sealed ') and ': complete' in ps.stdout.splitlines()[0], ps.stdout
+            # What was not is refused, and says why.
+            other = subprocess.run(
+                [required('crom_examples', 'listener' + suffix), '--ros-args', '-r', 'chatter:=/chater'],
+                env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            said = other.stdout + other.stderr
+            assert other.returncode != 0, f'{language}: {said[-400:]}'
+            assert 'sealed system' in said and '/chater' in said, f'{language}: {said[-600:]}'
+            refused = subprocess.run([crom, 'seal'], env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            assert '/chater' in refused.stdout, refused.stdout
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)

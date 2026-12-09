@@ -31,6 +31,9 @@ machines:
       cruise:
         run: ros2 run crom_examples cruise --ros-args --params-file params/cruise.params.yaml
 
+# Deployed (crom deploy), only what was checked runs: everything else is refused.
+closed: true
+
 # From /chatter to /relay through the relay: at most its period and its deadline.
 chains:
   chatter_to_relay:

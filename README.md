@@ -32,6 +32,8 @@ language.
 [`crom.system.yaml`](crom.system.yaml) puts some of them together as one system, in three
 languages, with a chain that must be quick enough. `crom check --file crom.system.yaml`
 asks each process what it declares and says whether they fit together.
+`crom check --seal crom.sealed.yaml ...` seals what fits together, and `crom seal
+crom.sealed.yaml` makes a domain run only that (`crom ps` says if all of it runs).
 
 ## Build
 
