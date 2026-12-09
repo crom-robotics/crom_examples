@@ -24,6 +24,10 @@ walks through them.
 The Rust programs are in `src/bin`, and the others in `cpp/`, `py/` and `ada/`. Run them with
 `ros2 run crom_examples <program>`, adding `_cpp`, `_py` or `_ada` for the other languages.
 
+Any of them says what it declares, as YAML, without running:
+`CROM_DESCRIBE=1 ros2 run crom_examples relay`. The same program says the same in every
+language.
+
 ## Build
 
 In a ROS 2 Rolling workspace, next to CROM:

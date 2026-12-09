@@ -1467,3 +1467,75 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
         processes.stop()
         shutil.rmtree(shm, ignore_errors=True)
 
+
+
+DESCRIBED = [
+    'talker', 'listener', 'local_talker', 'relay', 'metronome', 'heater', 'group', 'cruise',
+    'pipeline', 'two_rates', 'add_two_ints_server', 'add_two_ints_client',
+    'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener']
+
+
+def test_every_example_describes_itself_the_same_in_every_language(tmp_path):
+    # CROM_DESCRIBE: a program says what it declares, as YAML, runs no step, and ends.
+    import yaml
+    runs = {}
+    for example in DESCRIBED:
+        for language, suffix in LANGUAGES.items():
+            path = executable('crom_examples', example + suffix)
+            if path is None:
+                assert language == 'ada', f'{example}{suffix} not found'
+                continue
+            shm = tmp_path / f'shm-{example}-{language}'
+            env = domain_env(shm, 151)
+            env['CROM_DESCRIBE'] = str(tmp_path / f'{example}-{language}.yaml')
+            log = open(tmp_path / f'{example}-{language}.log', 'w')
+            runs[(example, language)] = (subprocess.Popen(
+                [path], env=env, stdout=log, stderr=subprocess.STDOUT,
+                start_new_session=True), shm, log)
+    descriptions = {}
+    try:
+        for (example, language), (process, shm, log) in runs.items():
+            try:
+                code = process.wait(timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                raise AssertionError(f'{example} in {language} did not describe itself')
+            log.close()
+            output = (tmp_path / f'{example}-{language}.log').read_text(errors='replace')
+            assert code == 0, f'{example} in {language}: {code}\n{output[-600:]}'
+            # Its own domain only: the one it was given is untouched.
+            assert not shm.exists() or not any(shm.iterdir()), f'{example} in {language}'
+            text = (tmp_path / f'{example}-{language}.yaml').read_text()
+            descriptions[(example, language)] = yaml.safe_load(text)
+    finally:
+        for process, _, log in runs.values():
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+            log.close()
+    leftovers = [p.name for p in pathlib.Path('/dev/shm').glob('crom-describe-*')
+                 if not pathlib.Path(f'/proc/{p.name.split("-")[2]}').exists()]
+    assert not leftovers, leftovers
+
+    for example in DESCRIBED:
+        rust = descriptions[(example, 'rust')]
+        assert rust['crom__describe']['version'] == 1
+        for language in LANGUAGES:
+            if (example, language) in descriptions:
+                assert descriptions[(example, language)] == rust, (
+                    f'{example} in {language}:\n{yaml.safe_dump(descriptions[(example, language)])}'
+                    f'\nin rust:\n{yaml.safe_dump(rust)}')
+    # What some of them say, to know it is right and not only the same.
+    relay = descriptions[('relay', 'rust')]['/relay']['crom']
+    assert relay['cycle'] == {'rate': 2.0, 'deadline': '500ms'}
+    assert relay['inputs']['/chatter']['max_age'] == '2500ms'
+    assert relay['inputs']['/chatter']['type'] == 'example_interfaces/msg/String'
+    assert list(relay['outputs']) == ['/relay']
+    assert sorted(descriptions[('group', 'rust')]) == ['/arm', '/base', '/robot', 'crom__describe']
+    assert list(descriptions[('talker', 'rust')]['/talker']['crom']['outputs']) == ['/chatter']
+    assert 'cycle' not in descriptions[('talker', 'rust')]['/talker']['crom']
+    server = descriptions[('add_two_ints_server', 'rust')]['/add_two_ints_server']['crom']
+    assert server['services']['/add_two_ints']['type'] == 'example_interfaces/srv/AddTwoInts'
+    action = descriptions[('fibonacci_action_server', 'rust')]['/fibonacci_action_server']['crom']
+    assert action['actions']['/fibonacci']['type'] == 'example_interfaces/action/Fibonacci'
+    assert descriptions[('cruise', 'rust')]['/cruise']['ros__parameters']

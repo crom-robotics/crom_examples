@@ -26,6 +26,7 @@
 
   <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>python3-pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
   <!-- The ROS 2 side of the interoperability test -->
   <test_depend>rmw_zenoh_cpp</test_depend>
   <test_depend>demo_nodes_cpp</test_depend>
