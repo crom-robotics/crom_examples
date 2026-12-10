@@ -66,7 +66,7 @@ begin
       end loop;
       for I in 3 .. Argument_Count loop
          --  All or nothing, and done between two cycles of the component.
-         Say (Node, Crom.Remote.Remap (Node, Port & ":=" & Argument (I)), Back => False);
+         Say (Node, Crom.Remote.Remap (Node, Port, Argument (I)), Back => False);
          delay 1.0;
       end loop;
       Say (Node, Crom.Remote.Reset (Node), Back => True);
