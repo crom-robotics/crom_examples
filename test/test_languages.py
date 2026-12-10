@@ -413,6 +413,27 @@ def test_a_component_with_a_fast_loop_and_a_slow_one():
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_component_with_two_activities():
+    # Each activity in a thread CROM makes; when one ends, the other ends with it.
+    shm = pathlib.Path(f'/dev/shm/crom-activities-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    try:
+        done = subprocess.run(
+            [required('crom_examples', 'activities'), '5'],
+            env=domain_env(shm, 37), capture_output=True, text=True, timeout=TIMEOUT)
+        what = f'{done.stdout}{done.stderr}'
+        assert done.returncode == 0, what
+        lines = done.stdout.splitlines()
+        plans = [line for line in lines if line.startswith('Plan ')]
+        assert [line.split(':')[0] for line in plans] == [f'Plan {n}' for n in range(1, 6)], what
+        words = lines[-1].split()
+        assert words[0] == 'Stopped:' and words[1] == '5' and words[-1] == 'commands', what
+        # Five plans at 10 Hz are half a second: about 200 commands at 500 Hz.
+        assert int(words[3]) >= 100, what
+    finally:
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_heater_in_every_language_is_taken_through_its_life_from_outside(processes):
     # A component that starts unconfigured and is told what to do with `crom lifecycle`.
     for language, suffix in SEQUENCE_LANGUAGES.items():

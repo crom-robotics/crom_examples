@@ -42,6 +42,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/metronome
   ${CROM_EXAMPLES_OUT}/pipeline
   ${CROM_EXAMPLES_OUT}/two_rates
+  ${CROM_EXAMPLES_OUT}/activities
   ${CROM_EXAMPLES_OUT}/heater
   ${CROM_EXAMPLES_OUT}/group
   ${CROM_EXAMPLES_OUT}/add_two_ints_server

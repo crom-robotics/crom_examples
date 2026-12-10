@@ -16,6 +16,7 @@ walks through them.
 | `metronome` | Real time: `metronome rt` |
 | `pipeline` | Components that run in a declared order in one process |
 | `two_rates` | A component with a fast loop and a slow one |
+| `activities` | A component with two activities, each in a thread CROM makes (Rust for now) |
 | `heater` | Life cycle, driven with `crom lifecycle` or `ros2 lifecycle` |
 | `add_two_ints_server`, `add_two_ints_client` | Services |
 | `cruise` | Parameters, also from a parameter file (`params/`) |
