@@ -11,6 +11,7 @@ walks through them.
 | --- | --- |
 | `talker`, `listener` | Publishing and reading a topic, also with ROS 2 nodes |
 | `local_talker` | A topic that never leaves this machine (`Options::local`) |
+| `memory` | How much memory a topic takes: it grows when a message does not fit, or is fixed for real time |
 | `relay` | A component that runs at a rate: cycles, deadlines, `crom ps` |
 | `metronome` | Real time: `metronome rt` |
 | `pipeline` | Components that run in a declared order in one process |

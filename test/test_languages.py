@@ -174,6 +174,39 @@ def test_every_pair_of_languages_talks_through_shared_memory(processes):
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_topic_grows_when_a_message_does_not_fit_and_a_fixed_one_refuses_it(processes):
+    # memory: the same notes on an elastic topic and on a fixed one of 2 KiB, in every
+    # language; crom topic info says how often the elastic one was made again.
+    for language, suffix in LANGUAGES.items():
+        path = executable('crom_examples', 'memory' + suffix)
+        if path is None:
+            assert language == 'ada', f'memory{suffix} not found'
+            continue
+        shm = pathlib.Path(f'/dev/shm/crom-memory-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 23)
+        try:
+            log = processes.start(f'memory_{language}', [path], env)
+            wait_until(lambda: len(lines_with(log, 'A note of')) >= 4, f'four notes in {language}', [log])
+            rooms = [int(line.split('room for ')[1].split()[0]) for line in lines_with(log, 'A note of')][:4]
+            # 1509, 3009, 4509 and 6009 characters: 4 KiB to start, then 8 KiB.
+            assert rooms == [4096, 4096, 8192, 8192], (language, rooms)
+            fixed = [line.strip() for line in log.read_text(errors='replace').splitlines() if '/notes_fixed' in line]
+            assert fixed[0] == '/notes_fixed took it too', (language, fixed)
+            assert all('refused it: it never grows past 2048 bytes' in line for line in fixed[1:4]), (language, fixed)
+            info = subprocess.run(
+                [required('bin', 'crom'), 'topic', 'info', '/notes'], env=env, capture_output=True,
+                text=True, timeout=30)
+            assert 'grows, made again once' in info.stdout, (language, info.stdout, info.stderr)
+            fixed_info = subprocess.run(
+                [required('bin', 'crom'), 'topic', 'info', '/notes_fixed'], env=env, capture_output=True,
+                text=True, timeout=30)
+            assert 'capacity 2048 B, fixed' in fixed_info.stdout, (language, fixed_info.stdout)
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def lines_with(log, text):
     return [line for line in log.read_text(errors='replace').splitlines() if text in line]
 
@@ -1503,7 +1536,7 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
 
 
 DESCRIBED = [
-    'talker', 'listener', 'local_talker', 'relay', 'metronome', 'heater', 'group', 'cruise',
+    'talker', 'listener', 'local_talker', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
     'pipeline', 'two_rates', 'add_two_ints_server', 'add_two_ints_client',
     'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener']
 
