@@ -430,6 +430,8 @@ def test_a_component_with_two_activities():
         assert words[0] == 'Stopped:' and words[1] == '5' and words[-1] == 'commands', what
         # Five plans at 10 Hz are half a second: about 200 commands at 500 Hz.
         assert int(words[3]) >= 100, what
+        # The notice of plan 3 reached control once.
+        assert len([line for line in lines if line.startswith('Control: brake at command ')]) == 1, what
     finally:
         shutil.rmtree(shm, ignore_errors=True)
 
