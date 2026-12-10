@@ -59,7 +59,7 @@ begin
       for C of Crom.Remote.Ports loop
          if To_String (C.Node) = Node then
             for P of C.Ports loop
-               Put_Line (Node & ": " & (if P.Output then "out " else "in ") & To_String (P.Declared) & " -> "
+               Put_Line (Node & ": " & To_String (P.Kind) & " " & To_String (P.Declared) & " -> "
                          & To_String (P.Current));
             end loop;
          end if;

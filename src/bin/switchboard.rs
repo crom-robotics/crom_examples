@@ -28,7 +28,7 @@ use std::time::Duration;
 fn show(domain: &crom::Domain, node: &str) {
     for c in remote::ports(domain).into_iter().filter(|c| c.node == node) {
         for p in &c.ports {
-            let way = if p.output { "out" } else { "in" };
+            let way = p.kind.name();
             println!("{node}: {way} {} -> {}", p.declared, p.current);
         }
     }

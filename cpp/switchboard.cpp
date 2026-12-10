@@ -40,7 +40,7 @@ int main(int argc, char ** argv)
     for (const auto & c : crom::remote::ports()) {
       if (c.node == node) {
         for (const auto & p : c.ports) {
-          std::cout << node << ": " << (p.output ? "out " : "in ") << p.declared << " -> " << p.current << std::endl;
+          std::cout << node << ": " << p.kind << " " << p.declared << " -> " << p.current << std::endl;
         }
       }
     }

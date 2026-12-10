@@ -1697,6 +1697,40 @@ def test_a_switchboard_in_every_language_rewires_a_listener_while_it_runs(proces
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_switchboard_in_every_language_moves_a_server_while_it_runs(processes):
+    # A service moves as one, from outside: the switchboard points the server at /sum for a
+    # while, a client asks there, and then the server goes back where it was declared.
+    for language in SERVICE_LANGUAGES:
+        suffix = LANGUAGES[language]
+        shm = pathlib.Path(f'/dev/shm/crom-switchboard-srv-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 157)
+        client = [required('crom_examples', 'add_two_ints_client' + suffix)]
+        try:
+            processes.start(f'server-{language}', [required('crom_examples', 'add_two_ints_server' + suffix)], env)
+            ready = subprocess.run(client, env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            assert ready.stdout.strip() == 'Result of add_two_ints: 5', f'{language}: {ready.stdout}{ready.stderr}'
+            board = subprocess.Popen(
+                [required('crom_examples', 'switchboard' + suffix), '/add_two_ints_server', '/add_two_ints',
+                 '/sum', '/sum', '/sum'], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            seen = [board.stdout.readline().rstrip('\n'), board.stdout.readline().rstrip('\n')]
+            assert seen == ['/add_two_ints_server: server /add_two_ints -> /add_two_ints',
+                            '/add_two_ints_server: /add_two_ints /add_two_ints -> /sum'], f'{language}: {seen}'
+            # Served at /sum now: a client sent there is answered.
+            moved = subprocess.run(client + ['20', '22', '--ros-args', '-r', 'add_two_ints:=/sum'], env=env,
+                                   capture_output=True, text=True, timeout=TIMEOUT)
+            assert moved.stdout.strip() == 'Result of add_two_ints: 42', f'{language}: {moved.stdout}{moved.stderr}'
+            out, err = board.communicate(timeout=TIMEOUT)
+            assert board.returncode == 0, f'{language}: {out}{err}'
+            assert out.splitlines()[-1] == '/add_two_ints_server: /add_two_ints back to /add_two_ints', out
+            # Back where it was declared.
+            back = subprocess.run(client, env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            assert back.stdout.strip() == 'Result of add_two_ints: 5', f'{language}: {back.stdout}{back.stderr}'
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 @pytest.mark.skipif(executable('rmw_zenoh_cpp', 'rmw_zenohd') is None, reason='needs rmw_zenoh_cpp (its router)')
 def test_a_switchboard_in_every_language_rewires_a_listener_of_another_machine(processes):
     # Two machines: two shared memory directories, each with its cromd, joined by a router.
