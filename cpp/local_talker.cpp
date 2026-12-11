@@ -23,7 +23,7 @@
 #include <string>
 
 #include "crom/crom.hpp"
-#include "example_interfaces/msg/string.hpp"
+#include "crom/example_interfaces/msg/string.hpp"
 
 int main()
 {
@@ -31,9 +31,9 @@ int main()
     crom::Component component("local_talker");
     crom::Options options;
     options.local = true;
-    auto chatter = component.connect_out<example_interfaces::msg::String>("/chatter", options);
+    auto chatter = component.connect_out<crom::example_interfaces::msg::String>("/chatter", options);
     crom::Rate rate(1.0);
-    example_interfaces::msg::String message;
+    crom::example_interfaces::msg::String message;
     for (std::uint64_t count = 1;; ++count) {
       message.data = "Hello World: " + std::to_string(count);
       std::cout << "Publishing here only: '" << message.data << "'" << std::endl;

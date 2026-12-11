@@ -25,11 +25,11 @@
 #include <string>
 
 #include "crom/crom.hpp"
-#include "example_interfaces/msg/string.hpp"
+#include "crom/example_interfaces/msg/string.hpp"
 
 int main()
 {
-  using example_interfaces::msg::String;
+  using crom::example_interfaces::msg::String;
   try {
     crom::Component component("memory");
     auto notes = component.connect_out<String>("/notes");

@@ -1882,3 +1882,59 @@ def test_a_sealed_system_runs_what_was_sealed_and_refuses_the_rest_in_every_lang
         finally:
             processes.stop()
             shutil.rmtree(shm, ignore_errors=True)
+
+
+def speeds(log):
+    return [float(line.split('speed ')[1].split(' ')[0]) for line in lines_with(log, 'Report ')]
+
+
+@pytest.mark.skipif(
+    executable('rmw_zenoh_cpp', 'rmw_zenohd') is None or not has_ros2('ros2topic'),
+    reason='needs rmw_zenoh_cpp and ros2 topic')
+def test_a_ros_2_node_with_a_real_time_loop_of_crom_in_the_same_program(processes):
+    # rclcpp takes /cmd_vel, a 500 Hz activity of CROM drives the motor, rclcpp tells
+    # /motor/velocity: ROS 2 tools on both ends, CROM in between, one process.
+    port = free_port()
+    shm = pathlib.Path(f'/dev/shm/crom-ros-mixed-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 25)
+    env.update(
+        RMW_IMPLEMENTATION='rmw_zenoh_cpp', ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST',
+        CROM_ZENOH_ROUTER=f'tcp/127.0.0.1:{port}', ROS_LOG_DIR=str(processes.tmp_path / 'ros_log'))
+    router_env = dict(env, ZENOH_CONFIG_OVERRIDE=(
+        f'listen/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false'))
+    env['ZENOH_CONFIG_OVERRIDE'] = (
+        f'connect/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false')
+    try:
+        router = processes.start('router', [required('rmw_zenoh_cpp', 'rmw_zenohd')], router_env)
+        time.sleep(2.0)
+        log = processes.start('mixed', [required('crom_examples', 'ros2_with_crom')], env)
+        logs = [log, router]
+        # Nobody asks yet: stopped, and said why.
+        wait_until(lambda: len(lines_with(log, 'braking')) >= 3, 'the motor to wait braked', logs)
+        assert set(speeds(log)) == {0.0}, log.read_text()
+        # What ROS 2 sees: the state of the motor, converted by crom::to_ros.
+        echo = processes.start('echo', [
+            shutil.which('ros2'), 'topic', 'echo', '/motor/velocity', '--field', 'twist.linear.x'], env)
+        pub = processes.start('pub', [
+            shutil.which('ros2'), 'topic', 'pub', '-r', '20', '/cmd_vel', 'geometry_msgs/msg/TwistStamped',
+            '{twist: {linear: {x: 0.5}}}'], env)
+        logs += [echo, pub]
+        wait_until(lambda: 0.5 in speeds(log), 'the motor to reach what ROS 2 asked', logs)
+        wait_until(lambda: '0.5' in echo.read_text().split(), 'ROS 2 to see the motor at 0.5', logs)
+        # The ramp: never more than max_accel (2 m/s²) between two reports, 0.1 s apart.
+        ramp = speeds(log)
+        assert all(abs(b - a) <= 0.2 + 1e-9 for a, b in zip(ramp, ramp[1:])), ramp
+        assert max(ramp) <= 0.5 + 1e-9, ramp
+        # The teleop dies: its last order gets old, and the loop brakes to 0 by itself.
+        processes.kill('pub')
+        reached = len(speeds(log))
+        wait_until(
+            lambda: speeds(log)[-1] == 0.0 and len(speeds(log)) > reached,
+            'the motor to brake on a stale order', logs)
+        assert processes.interrupt('mixed') == 0
+        stopped = lines_with(log, 'Stopped: ')
+        assert stopped and int(stopped[0].split(' late, ')[1].split()[0]) >= 1, log.read_text()
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)

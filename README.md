@@ -16,7 +16,7 @@ walks through them.
 | `metronome` | Real time: `metronome rt` |
 | `pipeline` | Components that run in a declared order in one process |
 | `two_rates` | A component with a fast loop and a slow one |
-| `activities` | A component with two activities, each in a thread CROM makes (Rust for now) |
+| `activities` | A component with two activities, each in a thread CROM makes |
 | `heater` | Life cycle, driven with `crom lifecycle` or `ros2 lifecycle` |
 | `add_two_ints_server`, `add_two_ints_client` | Services |
 | `cruise` | Parameters, also from a parameter file (`params/`) |
@@ -24,6 +24,7 @@ walks through them.
 | `tf_broadcaster`, `tf_listener` | Transforms |
 | `switchboard` | Rewiring a running component from outside, as a GUI would (`crom remap`) |
 | `watchdog` | What a cycle does when it misses its deadline too often: warn, deactivate, fault or stop |
+| `ros2_with_crom` | C++ only: an `rclcpp` node with a 500 Hz real-time activity of CROM in the same program |
 
 The Rust programs are in `src/bin`, and the others in `cpp/`, `py/` and `ada/`. Run them with
 `ros2 run crom_examples <program>`, adding `_cpp`, `_py` or `_ada` for the other languages.

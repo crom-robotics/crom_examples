@@ -86,6 +86,15 @@ foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
 endforeach()
 
+# ROS 2 and CROM in one program: an rclcpp node with real-time activities of CROM.
+find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(crom_geometry_msgs REQUIRED)
+add_executable(ros2_with_crom cpp/ros2_with_crom.cpp)
+target_link_libraries(ros2_with_crom crom_cpp::crom_cpp crom::geometry_msgs rclcpp::rclcpp
+  ${geometry_msgs_TARGETS})
+install(TARGETS ros2_with_crom DESTINATION lib/${PROJECT_NAME})
+
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
 foreach(program talker local_talker listener relay metronome pipeline heater add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
@@ -125,6 +134,14 @@ if(BUILD_TESTING)
   # The examples are also the test that the languages, and ROS 2, understand each other.
   # They run from the installation: `colcon test` after `colcon build`.
   find_package(ament_cmake_pytest REQUIRED)
+  # crom::to_ros / crom::from_ros against the types of rosidl, in one program.
+  find_package(ament_cmake_gtest REQUIRED)
+  foreach(package sensor_msgs nav_msgs crom_sensor_msgs crom_nav_msgs)
+    find_package(${package} REQUIRED)
+  endforeach()
+  ament_add_gtest(test_ros_convert test/test_ros_convert.cpp)
+  target_link_libraries(test_ros_convert crom_cpp::crom_cpp crom::geometry_msgs crom::sensor_msgs crom::nav_msgs
+    ${geometry_msgs_TARGETS} ${sensor_msgs_TARGETS} ${nav_msgs_TARGETS})
   # Where each program is, told explicitly so that the test does not depend on how the
   # environment is set up. The ROS 2 side is optional: without it that part is skipped.
   get_filename_component(crom_prefix "${crom_DIR}/../../.." ABSOLUTE)

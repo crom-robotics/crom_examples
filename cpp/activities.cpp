@@ -38,9 +38,9 @@
 #include <string>
 
 #include "crom/crom.hpp"
-#include "example_interfaces/msg/string.hpp"
+#include "crom/example_interfaces/msg/string.hpp"
 
-using String = example_interfaces::msg::String;
+using String = crom::example_interfaces::msg::String;
 
 // One write per line: the two activities print from their own threads.
 static void say(const std::string & line)
