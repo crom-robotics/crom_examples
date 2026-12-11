@@ -51,8 +51,6 @@
 #include "rclcpp/rclcpp.hpp"
 
 using namespace std::chrono_literals;
-using RosTwist = geometry_msgs::msg::TwistStamped;
-using Twist = crom::geometry_msgs::msg::TwistStamped;
 
 int main(int argc, char ** argv)
 {
@@ -69,21 +67,23 @@ int main(int argc, char ** argv)
     // The ROS 2 node, as any.
     auto node = std::make_shared<rclcpp::Node>("motor_bridge");
     const double max_accel = node->declare_parameter("max_accel", 2.0);  // m/s²
-    auto velocity = node->create_publisher<RosTwist>("/motor/velocity", 10);
+    auto velocity = node->create_publisher<geometry_msgs::msg::TwistStamped>("/motor/velocity", 10);
 
     // The component with the real-time part, and where the two meet: the latest order and
     // the latest state of the motor, with their memory taken now.
     crom::Component motor("motor");
-    crom::Shared<Twist> order("order", Twist{}, 256);
-    crom::Shared<Twist> state("state", Twist{}, 256);
+    crom::Shared<crom::geometry_msgs::msg::TwistStamped> order(
+      "order", crom::geometry_msgs::msg::TwistStamped{}, 256);
+    crom::Shared<crom::geometry_msgs::msg::TwistStamped> state(
+      "state", crom::geometry_msgs::msg::TwistStamped{}, 256);
     auto order_writer = order.writer();
     auto order_reader = order.reader();
     auto state_writer = state.writer();
     auto state_reader = state.reader();
 
     // What a teleop or a planner asks, stamped when it arrives: its age is ours to judge.
-    auto subscription = node->create_subscription<RosTwist>(
-      "/cmd_vel", 10, [&](const RosTwist & asked) {
+    auto subscription = node->create_subscription<geometry_msgs::msg::TwistStamped>(
+      "/cmd_vel", 10, [&](const geometry_msgs::msg::TwistStamped & asked) {
         order_writer.write() = crom::from_ros(asked);
         order_writer.write().header.stamp = motor.now().to_msg<crom::builtin_interfaces::msg::Time>();
         order_writer.publish();
@@ -101,7 +101,7 @@ int main(int argc, char ** argv)
     control.step(
       crom::Ports(order_reader, state_writer), [&](crom::Cycle & cycle) {
         const crom::Time now = cycle.now();
-        const Twist * asked = order_reader.get();
+        const crom::geometry_msgs::msg::TwistStamped * asked = order_reader.get();
         const bool fresh = asked && now - crom::Time::from_msg(asked->header.stamp) < too_old;
         if (!fresh && !braking && speed != 0.0) {
           ++brakes;
@@ -125,7 +125,7 @@ int main(int argc, char ** argv)
     auto report = motor.activity("report", crom::Schedule::hz(10.0));
     report.step(
       crom::Ports(state_reader), [&](crom::Cycle & cycle) {
-        if (const Twist * now_state = state_reader.get()) {
+        if (const crom::geometry_msgs::msg::TwistStamped * now_state = state_reader.get()) {
           velocity->publish(crom::to_ros(*now_state));
           char line[96];
           std::snprintf(
