@@ -15,25 +15,24 @@
 // A component with a fast loop and a slow one: `ros2 run crom_examples two_rates_cpp`.
 //
 // A controller that plans five times per second, and commands fifty times per second on
-// what a sensor reads a hundred times per second. Two sequences, each in its thread:
+// what a sensor reads a hundred times per second. CROM makes the threads:
 //
-//     fast, 100 Hz:   sensor, controller (its cycles "fast", at 50 Hz)
-//     slow, 5 Hz:     controller (its main cycles)
+//     fast, 100 Hz (a loop):     sensor, then controller (its cycles "fast", at 50 Hz)
+//     plan,   5 Hz (an activity of the controller)
 //
-// The controller is one component with two kinds of cycles. Its main ones take it through
-// its life cycle; the others follow, each at its own rate.
+// One life cycle for all of it, driven by the controller: `crom lifecycle set /controller
+// deactivate` stops both, with no step in progress while it happens.
 //
 //     two_rates_cpp          until Ctrl-C
 //     two_rates_cpp 10       stop after 10 plans
 //
-// `crom ps` shows `/sensor`, `/controller` and `/controller:fast`, each with its rate.
+// `crom ps` shows `/controller`, `/controller:plan`, `/controller:fast` and `/sensor`,
+// each with its rate, and the loop each one runs in.
 
 #include <atomic>
 #include <cstdint>
 #include <cstdlib>
-#include <exception>
 #include <iostream>
-#include <thread>
 
 #include "crom/crom.hpp"
 
@@ -44,54 +43,28 @@ int main(int argc, char ** argv)
     crom::Component sensor("sensor");
     crom::Component controller("controller");
     std::atomic<std::uint64_t> readings{0}, commands{0};
-    std::atomic<bool> done{false};
-    crom::SequenceReport fast_report;
-    std::exception_ptr fast_failure;
 
-    std::thread fast([&] {
-        try {
-          crom::Sequence sequence;
-          sequence.add(sensor, crom::Inputs(), [&](crom::Cycle & cycle) {
-              ++readings;
-              if (done) {
-                cycle.stop();
-              }
-            });
-          // The same controller as below, in other cycles: half as often as the sensor.
-          sequence.add(controller, crom::Inputs(), [&](crom::Cycle &) {++commands;}).cycle("fast").hz(50.0);
-          // The signals are for the thread that started the program.
-          fast_report = sequence.run(crom::Schedule::hz(100.0).handle_signals(false));
-        } catch (...) {
-          fast_failure = std::current_exception();
-        }
-      });
+    // The fast loop: the sensor reads, then the controller commands on what it read.
+    crom::Loop fast("fast", crom::Schedule::hz(100.0));
+    fast.add(sensor, crom::Inputs(), [&](crom::Cycle &) {++readings;});
+    // The controller in other cycles than its main ones: half as often as the sensor.
+    fast.add(controller, crom::Inputs(), [&](crom::Cycle &) {++commands;}).cycle("fast").hz(50.0);
 
-    crom::Sequence sequence;
-    sequence.add(controller, crom::Inputs(), [&](crom::Cycle & cycle) {
-        std::cout << "Plan " << cycle.number() << ": " << commands << " commands on " << readings <<
-          " readings so far" << std::endl;
+    // The slow part: an activity of the controller.
+    auto plan = controller.activity("plan", crom::Schedule::hz(5.0));
+    plan.step(
+      crom::Inputs(), [&](crom::Cycle & cycle) {
+        std::cout << "Plan " + std::to_string(cycle.number()) + ": " + std::to_string(commands.load()) +
+          " commands on " + std::to_string(readings.load()) + " readings so far\n" << std::flush;
         if (plans > 0 && cycle.number() >= plans) {
           cycle.stop();
         }
       });
-    crom::SequenceReport slow;
-    std::exception_ptr slow_failure;
-    try {
-      slow = sequence.run(crom::Schedule::hz(5.0));
-    } catch (...) {
-      slow_failure = std::current_exception();
-    }
-    // Whatever ended the slow loop ends the fast one.
-    done = true;
-    fast.join();
-    if (slow_failure) {
-      std::rethrow_exception(slow_failure);
-    }
-    if (fast_failure) {
-      std::rethrow_exception(fast_failure);
-    }
-    std::cout << "Stopped: " << slow.whole.steps << " plans, " << fast_report.stages[1].steps << " commands on " <<
-      fast_report.stages[0].steps << " readings" << std::endl;
+
+    // Both run until one ends (here, plan): the other ends with it.
+    const auto reports = crom::run(controller, {&plan}, {&fast});
+    std::cout << "Stopped: " << reports.activities[0].steps << " plans, " << reports.loops[0].stages[1].steps <<
+      " commands on " << reports.loops[0].stages[0].steps << " readings" << std::endl;
   } catch (const crom::Error & error) {
     std::cerr << "two_rates: " << error.what() << std::endl;
     return 1;

@@ -16,22 +16,22 @@
 """A component with a fast loop and a slow one: ``ros2 run crom_examples two_rates_py``.
 
 A controller that plans five times per second, and commands fifty times per second on what
-a sensor reads a hundred times per second. Two sequences, each in its thread::
+a sensor reads a hundred times per second. CROM makes the threads::
 
-    fast, 100 Hz:   sensor, controller (its cycles "fast", at 50 Hz)
-    slow, 5 Hz:     controller (its main cycles)
+    fast, 100 Hz (a loop):     sensor, then controller (its cycles "fast", at 50 Hz)
+    plan,   5 Hz (an activity of the controller)
 
-The controller is one component with two kinds of cycles. Its main ones take it through
-its life cycle; the others follow, each at its own rate.
+One life cycle for all of it, driven by the controller: ``crom lifecycle set /controller
+deactivate`` stops both, with no step in progress while it happens.
 
     two_rates_py          until Ctrl-C
     two_rates_py 10       stop after 10 plans
 
-``crom ps`` shows ``/sensor``, ``/controller`` and ``/controller:fast``, each with its rate.
+``crom ps`` shows ``/controller``, ``/controller:plan``, ``/controller:fast`` and
+``/sensor``, each with its rate, and the loop each one runs in.
 """
 
 import sys
-import threading
 
 import crom
 
@@ -42,26 +42,18 @@ def main():
     sensor = crom.Component('sensor')
     controller = crom.Component('controller')
     counts = {'readings': 0, 'commands': 0}
-    done = threading.Event()
-    result = {}
 
-    def read(cycle):
+    def read(_cycle):
         counts['readings'] += 1
-        if done.is_set():
-            cycle.stop()
 
     def command(_cycle):
         counts['commands'] += 1
 
-    def fast():
-        try:
-            sequence = crom.Sequence()
-            sequence.add(sensor, read)
-            # The same controller as below, in other cycles: half as often as the sensor.
-            sequence.add(controller, command, cycle='fast', hz=50.0)
-            result['fast'] = sequence.run(hz=100.0)
-        except Exception as error:  # noqa: BLE001 - told by the thread that started it
-            result['error'] = error
+    # The fast loop: the sensor reads, then the controller commands on what it read.
+    fast = crom.Loop('fast', hz=100.0)
+    fast.add(sensor, read)
+    # The controller in other cycles than its main ones: half as often as the sensor.
+    fast.add(controller, command, cycle='fast', hz=50.0)
 
     def plan(cycle):
         print(
@@ -70,22 +62,15 @@ def main():
         if plans is not None and cycle.number >= plans:
             cycle.stop()
 
-    thread = threading.Thread(target=fast)
-    thread.start()
-    try:
-        sequence = crom.Sequence()
-        sequence.add(controller, plan)
-        whole, _stages = sequence.run(hz=5.0)
-    finally:
-        # Whatever ended the slow loop ends the fast one.
-        done.set()
-        thread.join()
-    if 'error' in result:
-        raise result['error']
-    _whole, stages = result['fast']
+    # The slow part: an activity of the controller.
+    planning = controller.activity('plan', plan, hz=5.0)
+
+    # Both run until one ends (here, plan): the other ends with it.
+    reports = crom.run(controller, [planning], [fast])
+    _whole, stages = reports.loops[0]
     print(
-        f'Stopped: {whole.steps} plans, {stages[1].steps} commands on {stages[0].steps} readings',
-        flush=True)
+        f'Stopped: {reports.activities[0].steps} plans, {stages[1].steps} commands on '
+        f'{stages[0].steps} readings', flush=True)
 
 
 if __name__ == '__main__':
