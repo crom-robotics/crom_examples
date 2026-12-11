@@ -23,7 +23,6 @@ on /tf; where the moon is with respect to the planet never changes, and is told 
 
 import math
 import sys
-import time
 
 import crom
 
@@ -33,11 +32,14 @@ def main():
     tf = component.tf_broadcaster()
     tf.send_static('planet', 'moon', crom.Transform.from_translation(0.5, 0.0, 0.0))
     component.info('Telling where the planet and its moon are')
-    start = time.monotonic()
+    # On the clock of the domain, as the stamps: a simulator or a recording sets the pace.
+    start = []
 
     def step(cycle):
+        if not start:
+            start.append(cycle.now)
         # Half a radian per second, two metres from the origin, looking where it goes.
-        angle = 0.5 * (time.monotonic() - start)
+        angle = 0.5 * (cycle.now - start[0]).seconds
         tf.send('world', 'planet', cycle.now, crom.Transform.from_xy_yaw(
             2.0 * math.cos(angle), 2.0 * math.sin(angle), angle + math.pi / 2))
 

@@ -30,10 +30,12 @@ fn main() -> Result<(), crom::Error> {
     log.info("Telling where the planet and its moon are");
 
     let schedule = Schedule::hz(50.0).expect("a valid rate");
-    let start = crom::monotonic_now_ns();
+    // On the clock of the domain, as the stamps: a simulator or a recording sets the pace.
+    let mut start = None;
     component.run(schedule, (), |ctx, _| {
+        let start = *start.get_or_insert(ctx.now());
         // Half a radian per second, two metres from the origin, looking where it goes.
-        let angle = 0.5 * (crom::monotonic_now_ns() - start) as f64 / 1e9;
+        let angle = 0.5 * (ctx.now() - start).seconds();
         let planet = Transform::from_xy_yaw(2.0 * angle.cos(), 2.0 * angle.sin(), angle + std::f64::consts::FRAC_PI_2);
         tf.send("world", "planet", ctx.now(), planet)
     })?;

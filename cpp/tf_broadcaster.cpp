@@ -21,6 +21,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <optional>
 
 #include "crom/crom.hpp"
 
@@ -32,11 +33,15 @@ int main()
     tf.send_static("planet", "moon", crom::Transform::from_translation(0.5, 0.0, 0.0));
     component.info("Telling where the planet and its moon are");
 
-    const auto start = crom_monotonic_ns();
+    // On the clock of the domain, as the stamps: a simulator or a recording sets the pace.
+    std::optional<crom::Time> start;
     component.run(
       crom::Schedule::hz(50.0), crom::Inputs(), [&](crom::Cycle & cycle) {
+        if (!start) {
+          start = cycle.now();
+        }
         // Half a radian per second, two metres from the origin, looking where it goes.
-        const double angle = 0.5 * static_cast<double>(crom_monotonic_ns() - start) / 1e9;
+        const double angle = 0.5 * (cycle.now() - *start).seconds();
         const double quarter = 1.5707963267948966;
         tf.send(
           "world", "planet", cycle.now(),
