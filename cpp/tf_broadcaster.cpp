@@ -39,7 +39,7 @@ int main()
         const double angle = 0.5 * static_cast<double>(crom_monotonic_ns() - start) / 1e9;
         const double quarter = 1.5707963267948966;
         tf.send(
-          "world", "planet", cycle.now_ns(),
+          "world", "planet", cycle.now(),
           crom::Transform::from_xy_yaw(2.0 * std::cos(angle), 2.0 * std::sin(angle), angle + quarter));
       });
   } catch (const crom::Error & e) {

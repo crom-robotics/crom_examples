@@ -38,7 +38,7 @@ def main():
     def step(cycle):
         # Half a radian per second, two metres from the origin, looking where it goes.
         angle = 0.5 * (time.monotonic() - start)
-        tf.send('world', 'planet', cycle.now_ns, crom.Transform.from_xy_yaw(
+        tf.send('world', 'planet', cycle.now, crom.Transform.from_xy_yaw(
             2.0 * math.cos(angle), 2.0 * math.sin(angle), angle + math.pi / 2))
 
     component.run(step, hz=50.0)

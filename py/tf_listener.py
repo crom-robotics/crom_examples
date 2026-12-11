@@ -34,7 +34,7 @@ def main():
     tf = component.tf()
 
     def step(cycle):
-        found = tf.at(target, source, cycle.now_ns)
+        found = tf.at(target, source, cycle.now)
         if found is None:
             print(f'Cycle {cycle.number}: not known yet: {tf.why}', flush=True)
             return

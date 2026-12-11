@@ -31,7 +31,7 @@ fn main() -> Result<(), crom::Error> {
     let mut tf = component.tf()?;
     let schedule = Schedule::hz(2.0).expect("a valid rate");
     component.run(schedule, &mut tf, |ctx, tf| {
-        match tf.at(target, source, ctx.now_ns()) {
+        match tf.at(target, source, ctx.now()) {
             Ok(found) => {
                 let [x, y, z] = found.transform.translation;
                 let how = if found.extrapolated { " (a little ahead of what was told)" } else { "" };
