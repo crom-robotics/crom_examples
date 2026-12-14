@@ -7,6 +7,7 @@ leader: /system_node
 start_timeout: 180
 environment: default        # what runs, without compilers: the packages are built here
 build_on: here              # as conda packages for arm64, on this computer: the Pi only unpacks
+security: on                # mutual TLS: router, ROS 2 nodes and cromd (crom security enable here first)
 build: [easynav_system, easynav_costmap_localizer, easynav_costmap_maps_manager, easynav_costmap_planner,
         easynav_mpc_controller, easynav_recovery, crom_dds_bridge, sllidar_ros2, icreate3_nav]
 machines:
@@ -20,10 +21,8 @@ machines:
         run: ros2 run rmw_zenoh_cpp rmw_zenohd
         describe: no
       # The topics of the base, between its DDS (Fast DDS) and CROM.
-      # SAFETY (2026-12-12): the robot is on a table; /cmd_vel does not go to the base until it
-      # is on the floor (add `--to-dds /cmd_vel` back then).
       base:
-        run: ros2 run crom_dds_bridge crom_dds_bridge --to-crom /odom /tf /tf_static /imu /battery_state /hazard_detection
+        run: ros2 run crom_dds_bridge crom_dds_bridge --to-crom /odom /tf /tf_static /imu /battery_state /hazard_detection --to-dds /cmd_vel
         describe: no        # its topics come and go with the base
         after: router
         env:

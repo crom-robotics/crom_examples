@@ -18,6 +18,8 @@ graphicsmagick = "*"
 
 # What the robot needs to build the workspace.
 [feature.build.dependencies]
+# conda-forge: VTK 9.7 (through PCL) does not find fast_float 9; crom deploy builds with this too.
+fast_float = "<9"
 rust = "*"
 colcon-common-extensions = "*"
 cmake = "*"

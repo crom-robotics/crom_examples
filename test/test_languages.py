@@ -129,7 +129,12 @@ def domain_env(shm_dir, domain_id):
     # The daemon is started by the tests that want one, never as a side effect.
     env.update(
         ROS_DOMAIN_ID=str(domain_id), CROM_SHM_DIR=str(shm_dir), PYTHONUNBUFFERED='1',
-        CROM_AUTOSTART='0')
+        CROM_AUTOSTART='0',
+        # The security of the user (crom security enable) is not that of the tests: off,
+        # unless a test sets its own.
+        CROM_SECURITY_DIR=str(pathlib.Path(shm_dir) / 'no-security'))
+    for name in ('ZENOH_SESSION_CONFIG_URI', 'ZENOH_ROUTER_CONFIG_URI'):
+        env.pop(name, None)
     return env
 
 

@@ -6,6 +6,7 @@ domain: 52
 leader: /system_node
 start_timeout: 120
 environment: robot
+build_on: robot             # the fake robot is this computer: colcon there, what changed builds in seconds
 build: [easynav_system, easynav_costmap_localizer, easynav_costmap_maps_manager, easynav_costmap_planner,
         easynav_mpc_controller, easynav_recovery, easynav_playground_kobuki_worlds]
 machines:
