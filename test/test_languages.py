@@ -1938,3 +1938,21 @@ def test_a_ros_2_node_with_a_real_time_loop_of_crom_in_the_same_program(processe
     finally:
         processes.stop()
         shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_a_camera_publishes_images_on_a_topic_of_declared_size():
+    # 900 KiB images on a fixed topic: declared once, every frame fits.
+    for suffix in ('_cpp', '_py'):
+        shm = pathlib.Path(f'/dev/shm/crom-camera-{os.getpid()}{suffix}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'camera' + suffix), '20'],
+                env=domain_env(shm, 37), capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{suffix}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            frames = [line for line in done.stdout.splitlines() if line.startswith('Frame ')]
+            assert frames == ['Frame 10: 640x480 rgb8, 921600 bytes',
+                              'Frame 20: 640x480 rgb8, 921600 bytes'], what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)

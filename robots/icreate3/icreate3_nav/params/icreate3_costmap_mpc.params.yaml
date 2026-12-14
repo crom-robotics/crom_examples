@@ -1,0 +1,101 @@
+# EasyNav on CROM in an iRobot Create 3 with a Raspberry Pi 4 and an RPLIDAR S2: costmap,
+# AMCL, A* and MPC. The values of the robot come from its tuning on ROS 2 (2026-11-04).
+
+controller_node:
+  ros__parameters:
+    # It computes only with recent perceptions: the obstacles it avoids.
+    perceptions_max_age: 0.5
+    # The Create 3 tops out at 0.306 m/s; every command is kept inside these.
+    robot_limits:
+      max_linear_vel: 0.3
+      min_linear_vel: -0.1
+      max_angular_vel: 1.0
+      max_linear_acc: 0.5
+      max_linear_decel: 0.8
+      max_angular_acc: 2.0
+      max_angular_decel: 2.0
+    controller_types: [mpc]
+    mpc:
+      rt_freq: 30.0
+      plugin: easynav_mpc_controller/MPCController
+      min_height: 0.05            # laser points below 5 cm are the floor
+
+localizer_node:
+  ros__parameters:
+    localizer_types: [costmap]
+    costmap:
+      rt_freq: 50.0
+      freq: 5.0
+      reseed_freq: 1.0
+      plugin: easynav_costmap_localizer/AMCLLocalizer
+      compute_odom_from_tf: true  # the base tells odom -> base_link on /tf
+      num_particles: 300
+      # Random particles when the scan match drops: lets AMCL escape a wrong pose.
+      random_particles_max_fraction: 0.1
+      noise_translation: 0.05
+      noise_rotation: 0.1
+      noise_translation_to_rotation: 0.1
+      min_noise_xy: 0.01
+      min_noise_yaw: 0.01
+      initial_pose:
+        x: 0.0
+        y: 0.0
+        yaw: 0.0
+        std_dev_xy: 0.1
+        std_dev_yaw: 0.01
+
+maps_manager_node:
+  ros__parameters:
+    map_types: [costmap]
+    costmap:
+      freq: 10.0
+      plugin: easynav_costmap_maps_manager/CostmapMapsManager
+      package: icreate3_nav
+      map_path_file: maps/avila8.yaml
+      filters: [obstacles, inflation]
+      obstacles:
+        plugin: easynav_costmap_maps_manager/CostmapMapsManager/ObstaclesFilter
+      inflation:
+        plugin: easynav_costmap_maps_manager/CostmapMapsManager/InflationFilter
+        inflation_radius: 1.3
+        cost_scaling_factor: 3.0
+
+planner_node:
+  ros__parameters:
+    planner_types: [astar]
+    astar:
+      freq: 1.0
+      plugin: easynav_costmap_planner/CostmapPlanner
+      cost_factor: 10.0
+      continuous_replan: true
+
+sensors_node:
+  ros__parameters:
+    forget_time: 0.5
+    sensors: [laser1]
+    perception_default_frame: odom
+    laser1:
+      topic: scan
+      type: sensor_msgs/msg/LaserScan
+      # Without a recent scan nothing is perceived, and the controller brakes.
+      required: true
+
+system_node:
+  ros__parameters:
+    # iRobot Create 3: 339 mm across, round.
+    robot_geometry:
+      radius: 0.17
+      inscribed_radius: 0.17
+      height: 0.35
+    use_real_time: true
+    # The three loops (see the Kobuki parameters): a Raspberry Pi 4 takes 100 Hz well.
+    rt_freq: 100.0
+    freq: 100.0
+    slow_freq: 10.0
+    position_tolerance: 0.15
+    angle_tolerance: 0.15
+
+recovery_node:
+  ros__parameters:
+    recovery_manager:
+      plugin: easynav_recovery/DummyRecoveryManager

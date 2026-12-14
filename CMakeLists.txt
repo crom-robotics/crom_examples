@@ -86,6 +86,13 @@ foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
 endforeach()
 
+# A camera: a large message (an image) on a topic of declared, fixed size.
+find_package(crom_sensor_msgs REQUIRED)
+add_executable(camera_cpp cpp/camera.cpp)
+target_link_libraries(camera_cpp crom_cpp::crom_cpp crom::sensor_msgs)
+install(TARGETS camera_cpp DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS py/camera.py DESTINATION lib/${PROJECT_NAME} RENAME camera_py)
+
 # ROS 2 and CROM in one program: an rclcpp node with real-time activities of CROM.
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)

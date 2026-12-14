@@ -1,0 +1,6 @@
+src/
+build/
+.pixi/
+pixi.lock
+# The map of a home: not published.
+icreate3_nav/maps/

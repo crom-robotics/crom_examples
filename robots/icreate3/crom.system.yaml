@@ -1,0 +1,50 @@
+# EasyNav on CROM in an iRobot Create 3 base with a Raspberry Pi 4 and an RPLIDAR S2,
+# deployed from this computer (made from `crom deploy init --robot icreate3`).
+# The base speaks ROS 2 over DDS: crom_dds_bridge passes its topics to CROM and back.
+system: icreate3_nav
+domain: 0                   # the domain of the base (its web panel says it)
+leader: /system_node
+start_timeout: 180
+environment: default        # what runs, without compilers: the packages are built here
+build_on: here              # as conda packages for arm64, on this computer: the Pi only unpacks
+build: [easynav_system, easynav_costmap_localizer, easynav_costmap_maps_manager, easynav_costmap_planner,
+        easynav_mpc_controller, easynav_recovery, crom_dds_bridge, sllidar_ros2, icreate3_nav]
+machines:
+  icreate3:
+    ssh: ir@192.168.1.56
+    platform: linux-aarch64
+    clock: system           # the Pi keeps NTP time (systemd-timesyncd)
+    processes:
+      # The router of the ROS 2 nodes of the robot (rmw_zenoh), which cromd joins.
+      router:
+        run: ros2 run rmw_zenoh_cpp rmw_zenohd
+        describe: no
+      # The topics of the base, between its DDS (Fast DDS) and CROM.
+      # SAFETY (2026-12-12): the robot is on a table; /cmd_vel does not go to the base until it
+      # is on the floor (add `--to-dds /cmd_vel` back then).
+      base:
+        run: ros2 run crom_dds_bridge crom_dds_bridge --to-crom /odom /tf /tf_static /imu /battery_state /hazard_detection
+        describe: no        # its topics come and go with the base
+        after: router
+        env:
+          RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      lidar:
+        run: ros2 launch sllidar_ros2 sllidar_s2_launch.py serial_port:=/dev/ttyUSB0 frame_id:=laser
+        describe: no
+        after: router
+        env:
+          RMW_IMPLEMENTATION: rmw_zenoh_cpp
+      # Where the laser is on the robot: 2 cm ahead, 22 cm up, turned half a turn.
+      laser_tf:
+        run: ros2 run tf2_ros static_transform_publisher --x 0.02 --z 0.22 --yaw 3.14159 --frame-id base_link --child-frame-id laser
+        describe: no
+        after: router
+        env:
+          RMW_IMPLEMENTATION: rmw_zenoh_cpp
+      easynav:
+        run: ros2 run easynav_system system_main --ros-args --params-file src/icreate3_nav/params/icreate3_costmap_mpc.params.yaml
+        after: [base, lidar, laser_tf]
+# Written outside what crom check runs: the lidar, the base (through its bridge), and
+# whoever sends goals and initial poses (RViz, this computer).
+external: [/scan, /tf, /tf_static, /goal_pose, /initialpose, /maps_manager_node/costmap/incoming_map]
+multi: [/diagnostics]       # each node of EasyNav says its own
