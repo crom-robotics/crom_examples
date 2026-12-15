@@ -327,7 +327,7 @@ def test_a_metronome_in_every_language_with_and_without_real_time(tmp_path):
         shutil.rmtree(shm, ignore_errors=True)
 
 
-def test_a_watchdog_in_every_language_stops_a_cycle_that_misses_its_deadline_too_often():
+def test_a_watchdog_in_every_language_stops_a_cycle_that_misses_its_deadline_or_never_ends():
     # From cycle 20 on, one step in two is too slow: 3 misses in 5 cycles stop it, as early
     # as cycle 24; asked only to warn, it runs its 60 cycles and says so, once.
     shm = pathlib.Path(f'/dev/shm/crom-watchdog-{os.getpid()}')
@@ -356,6 +356,18 @@ def test_a_watchdog_in_every_language_stops_a_cycle_that_misses_its_deadline_too
                     assert lines[0].startswith('Stopped: the deadline was missed too often, after '), what
                     assert 3 <= late and steps <= 24, what
                     assert 'deadline: 3 of the last 5 cycles over 10ms: stopped' in done.stderr, what
+            # Step 10 never ends: the watcher ends the process (70) half a second later.
+            began = time.monotonic()
+            done = subprocess.run(
+                [required('crom_examples', 'watchdog' + suffix), 'stuck'], env=env,
+                capture_output=True, text=True, timeout=TIMEOUT)
+            took = time.monotonic() - began
+            what = f'{language} stuck:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 70, what
+            assert done.stdout == '', what
+            assert '[/watchdog]: stuck in its step for' in done.stderr, what
+            assert 'the process ends (70)' in done.stderr, what
+            assert took < 8, what
     finally:
         shutil.rmtree(shm, ignore_errors=True)
 

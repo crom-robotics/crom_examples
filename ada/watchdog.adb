@@ -20,11 +20,18 @@
 --
 --      watchdog_ada         stops when it misses its deadline too often
 --      watchdog_ada warn    only warns, and runs its 60 cycles
+--      watchdog_ada stuck   its step 10 never ends: after 0.5 s the process ends with code 70
 --
 --  The other reactions: Crom.Deactivate (inactive until activated again, with
 --  `crom lifecycle set`) and Crom.Fault (the error processing of ROS 2). `crom ps` shows
 --  why a component was taken out. On_Stale does the same for an input that keeps being
 --  stale.
+--
+--  A step that never ends misses no deadline, since the deadline is checked when it ends:
+--  a thread of CROM watches the steps instead. With nothing declared it says it after ten
+--  times the deadline (at least one second) and `crom ps` shows it stuck; Stuck_After
+--  with On_Stuck => Crom.Stuck_Exit ends the process, for whoever supervises it to start
+--  it again.
 
 with Ada.Command_Line;
 with Ada.Exceptions;
@@ -40,8 +47,15 @@ procedure Watchdog is
    function Image (Value : Interfaces.Unsigned_64) return String is
      (Ada.Strings.Fixed.Trim (Interfaces.Unsigned_64'Image (Value), Ada.Strings.Left));
 
+   Mode : constant String :=
+     (if Ada.Command_Line.Argument_Count = 0 then "" else Ada.Command_Line.Argument (1));
+
    procedure Step (Cycle : in out Crom.Cycle) is
    begin
+      --  As a call that never returns.
+      while Mode = "stuck" and then Cycle.Number = 10 loop
+         delay 1.0;
+      end loop;
       if Cycle.Number >= 20 and then Cycle.Number mod 2 = 0 then
          delay 0.015;
       end if;
@@ -56,7 +70,10 @@ begin
    Crom.Create (Component, "watchdog");
    Schedule.Deadline := 0.010;
    Schedule.Max_Cycles := 60;
-   if Ada.Command_Line.Argument_Count = 0 or else Ada.Command_Line.Argument (1) /= "warn" then
+   if Mode = "stuck" then
+      Schedule.Stuck_After := 0.5;
+      Schedule.On_Stuck := Crom.Stuck_Exit;
+   elsif Mode /= "warn" then
       Schedule.On_Miss := Crom.Stop;
       Schedule.Miss_After := 3;
       Schedule.Miss_Within := 5;

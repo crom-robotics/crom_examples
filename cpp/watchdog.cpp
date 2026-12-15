@@ -20,11 +20,17 @@
 //
 //     watchdog_cpp         stops when it misses its deadline too often
 //     watchdog_cpp warn    only warns, and runs its 60 cycles
+//     watchdog_cpp stuck   its step 10 never ends: after 0.5 s the process ends with code 70
 //
 // The other reactions: crom::Miss::Deactivate (inactive until activated again, with
 // `crom lifecycle set`) and crom::Miss::Fault (the error processing of ROS 2). `crom ps`
 // shows why a component was taken out. Schedule::on_stale() does the same for an input
 // that keeps being stale.
+//
+// A step that never ends misses no deadline, since the deadline is checked when it ends:
+// a thread of CROM watches the steps instead. With nothing declared it says it after ten
+// times the deadline (at least one second) and `crom ps` shows it stuck; on_stuck() with
+// crom::Stuck::Exit ends the process, for whoever supervises it to start it again.
 
 #include <chrono>
 #include <iostream>
@@ -36,16 +42,23 @@
 int main(int argc, char ** argv)
 {
   using namespace std::chrono_literals;
-  const bool warn_only = argc > 1 && std::string(argv[1]) == "warn";
+  const std::string mode = argc > 1 ? argv[1] : "";
   try {
     crom::Component component("watchdog");
     auto schedule = crom::Schedule::hz(50.0);
     schedule.deadline(10ms).max_cycles(60);
-    if (!warn_only) {
+    if (mode == "stuck") {
+      schedule.on_stuck(500ms, crom::Stuck::Exit);
+    } else if (mode != "warn") {
       schedule.on_miss(crom::Miss::Stop, 3, 5);
     }
+    const bool stuck = mode == "stuck";
     const auto report = component.run(
-      schedule, crom::Inputs(), [](crom::Cycle & cycle) {
+      schedule, crom::Inputs(), [stuck](crom::Cycle & cycle) {
+        // As a call that never returns.
+        while (stuck && cycle.number() == 10) {
+          std::this_thread::sleep_for(1s);
+        }
         if (cycle.number() >= 20 && cycle.number() % 2 == 0) {
           std::this_thread::sleep_for(15ms);
         }

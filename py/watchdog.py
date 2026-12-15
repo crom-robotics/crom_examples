@@ -21,11 +21,18 @@ says it, at most every ten seconds; this one stops after 3 misses in its last 5 
 
     watchdog_py         stops when it misses its deadline too often
     watchdog_py warn    only warns, and runs its 60 cycles
+    watchdog_py stuck   its step 10 never ends: after 0.5 s the process ends with code 70
 
 The other reactions: ``'deactivate'`` (inactive until activated again, with
 ``crom lifecycle set``) and ``'fault'`` (the error processing of ROS 2). ``crom ps``
 shows why a component was taken out. ``on_stale`` does the same for an input that keeps
 being stale.
+
+A step that never ends misses no deadline, since the deadline is checked when it ends: a
+thread of CROM watches the steps instead. With nothing declared it says it after ten
+times the deadline (at least one second) and ``crom ps`` shows it stuck;
+``on_stuck=(seconds, 'exit')`` ends the process, for whoever supervises it to start it
+again.
 """
 
 import sys
@@ -34,16 +41,24 @@ import time
 import crom
 
 
+STUCK = sys.argv[1:2] == ['stuck']
+
+
 def step(cycle):
+    # As a call that never returns.
+    while STUCK and cycle.number == 10:
+        time.sleep(1.0)
     if cycle.number >= 20 and cycle.number % 2 == 0:
         time.sleep(0.015)
 
 
 def main():
-    warn_only = sys.argv[1:2] == ['warn']
+    mode = sys.argv[1] if len(sys.argv) > 1 else ''
     component = crom.Component('watchdog')
     report = component.run(
-        step, hz=50.0, deadline=0.010, max_cycles=60, on_miss=None if warn_only else ('stop', 3, 5))
+        step, hz=50.0, deadline=0.010, max_cycles=60,
+        on_miss=None if mode in ('warn', 'stuck') else ('stop', 3, 5),
+        on_stuck=(0.5, 'exit') if mode == 'stuck' else None)
     why = 'the deadline was missed too often' if report.stop == crom.Stop.DEADLINE_MISSED else 'its cycles were done'
     print(f'Stopped: {why}, after {report.steps} steps ({report.deadline_misses} late)', flush=True)
 
