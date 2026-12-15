@@ -43,8 +43,9 @@ schedule:
     period: 100ms
 
 # From /raw to /smooth through the smoother (C++: Python is never in a bounded chain). In
-# the order: the camera may write in its 20 ms and the smoother ends 20 ms after that, 40 ms;
-# without it, a period and a deadline, 120 ms.
+# the order the smoother starts when the camera's 20 ms are over and, with the budgets of
+# both on processor 0 (5 ms each), answers in 10: 30 ms. Without the order, a period and
+# that response, 110 ms.
 chains:
   raw_to_smooth:
     path: [/raw, /smoother, /smooth]

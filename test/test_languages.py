@@ -425,13 +425,17 @@ def test_an_order_declared_in_the_system_file_runs_processes_of_any_language_in_
     shutil.rmtree(shm, ignore_errors=True)
     env = domain_env(shm, 31)
     try:
-        # crom check bounds the chain with the order: the camera's 20 ms and the smoother's.
+        # crom check proves the camera and the smoother (real time, 5 ms of budget each) fit on
+        # processor 0, and bounds the chain with the order: the smoother starts at the end of
+        # the camera's 20 ms and answers in 10 (its 5 ms and the camera's, same priority).
         done = subprocess.run(
             [required('bin', 'crom'), 'schedule', 'set', str(ORDERED_SYSTEM)], cwd=tmp_path, env=env,
             capture_output=True, text=True, timeout=120)
         assert done.returncode == 0, done.stdout + done.stderr
-        assert 'chain raw_to_smooth (/raw \u2192 /smoother \u2192 /smooth): at most 40ms (limit 50ms)' in done.stdout, (
+        assert 'chain raw_to_smooth (/raw \u2192 /smoother \u2192 /smooth): at most 30ms (limit 50ms)' in done.stdout, (
             done.stdout)
+        assert 'processor 0 of this_computer: 2 real-time activities, utilization 0.10' in done.stdout, done.stdout
+        assert '/smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms' in done.stdout, done.stdout
         assert '/smoother  order sense_to_drive #2, +20 ms' in done.stdout, done.stdout
         # Each language for the three, and the three of the file mixed.
         for languages in [(language,) * 3 for language in LANGUAGES] + [('rust', 'cpp', 'python')]:

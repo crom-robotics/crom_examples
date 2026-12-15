@@ -23,22 +23,29 @@
 //! that same period, always as old as the deadlines before it (40 ms here). No code changes.
 
 use crom::msg::ExampleString;
-use crom::{Component, Schedule};
+use crom::{Component, Options, Realtime, Schedule};
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let role = arguments.first().map(String::as_str).unwrap_or("");
     let cycles: Option<u64> = arguments.iter().skip(1).find_map(|a| a.parse().ok()).filter(|c| *c > 0);
-    // Each stage may take 20 ms: what the order adds up to place them.
-    let mut schedule = Schedule::hz(10.0).expect("a valid rate").deadline(Duration::from_millis(20));
+    // Each stage may take 20 ms (what the order adds up to place them), and its step takes
+    // at most 5 ms: in real time on processor 0, crom check proves they fit there.
+    let mut schedule = Schedule::hz(10.0)
+        .expect("a valid rate")
+        .deadline(Duration::from_millis(20))
+        .budget(Duration::from_millis(5))
+        .realtime(Realtime::IfPermitted)
+        .cpu(0);
     if let Some(cycles) = cycles {
         schedule = schedule.max_cycles(cycles);
     }
     match role {
         "camera" => {
             let mut camera = Component::new("camera")?;
-            let mut raw = camera.connect_out::<ExampleString>("/raw")?;
+            // In real time, what it writes has room for it from the start: 64 bytes.
+            let mut raw = camera.connect_out_with::<ExampleString>("/raw", Options::with_capacity(64))?;
             // A reading is the instant it was taken.
             camera.run(schedule, &mut raw, |ctx, raw| {
                 raw.set(&ExampleString::new(ctx.now().nanos().to_string())).map(|_| ())
@@ -47,7 +54,7 @@ fn main() -> Result<(), crom::Error> {
         "smoother" => {
             let mut smoother = Component::new("smoother")?;
             let mut raw = smoother.connect::<ExampleString>("/raw")?;
-            let mut smooth = smoother.connect_out::<ExampleString>("/smooth")?;
+            let mut smooth = smoother.connect_out_with::<ExampleString>("/smooth", Options::with_capacity(64))?;
             smoother.run(schedule, (&mut raw, &mut smooth), |_, (raw, smooth)| {
                 if let Some(reading) = raw.get()? {
                     smooth.set(reading)?;

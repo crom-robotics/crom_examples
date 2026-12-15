@@ -32,8 +32,9 @@ def main():
     String = crom.message('example_interfaces/msg/String')
     role = sys.argv[1] if len(sys.argv) > 1 else ''
     numbers = [int(a) for a in sys.argv[2:] if a.isdigit() and int(a) > 0]
-    # Each stage may take 20 ms: what the order adds up to place them.
-    schedule = {'hz': 10.0, 'deadline': 0.02, 'max_cycles': numbers[0] if numbers else None}
+    # Each stage may take 20 ms (what the order adds up to place them), and its step takes at
+    # most 5 ms. Python is never real time: the budget is a note, not a guarantee.
+    schedule = {'hz': 10.0, 'deadline': 0.02, 'budget': 0.005, 'max_cycles': numbers[0] if numbers else None}
 
     if role == 'camera':
         camera = crom.Component('camera')

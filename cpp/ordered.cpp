@@ -37,15 +37,18 @@ int main(int argc, char ** argv)
   using namespace std::chrono_literals;
   const std::string role = argc > 1 ? argv[1] : "";
   const long long cycles = argc > 2 ? std::atoll(argv[2]) : 0;
-  // Each stage may take 20 ms: what the order adds up to place them.
-  auto schedule = crom::Schedule::hz(10.0).deadline(20ms);
+  // Each stage may take 20 ms (what the order adds up to place them), and its step takes
+  // at most 5 ms: in real time on processor 0, crom check proves they fit there.
+  auto schedule =
+    crom::Schedule::hz(10.0).deadline(20ms).budget(5ms).realtime(crom::Realtime::IfPermitted).cpu(0);
   if (cycles > 0) {
     schedule.max_cycles(static_cast<std::uint64_t>(cycles));
   }
   try {
     if (role == "camera") {
       crom::Component camera("camera");
-      auto raw = camera.connect_out<String>("/raw");
+      // In real time, what it writes has room for it from the start: 64 bytes.
+      auto raw = camera.connect_out<String>("/raw", crom::Options::with_capacity(64));
       // A reading is the instant it was taken.
       camera.run(
         schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
@@ -56,7 +59,7 @@ int main(int argc, char ** argv)
     } else if (role == "smoother") {
       crom::Component smoother("smoother");
       auto raw = smoother.connect<String>("/raw");
-      auto smooth = smoother.connect_out<String>("/smooth");
+      auto smooth = smoother.connect_out<String>("/smooth", crom::Options::with_capacity(64));
       smoother.run(
         schedule, crom::Inputs(raw), [&](crom::Cycle &) {
           if (const auto * reading = raw.get()) {

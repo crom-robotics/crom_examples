@@ -61,6 +61,8 @@ procedure Ordered is
    Report    : Crom.Run_Report;
    --  Each stage may take 20 ms: what the order adds up to place them.
    Schedule  : Crom.Schedule := Crom.Hz (10.0);
+   --  In real time, what it writes has room for it from the start: 64 bytes.
+   Room      : Crom.Options := Crom.Default_Options;
 
    --  A reading is the instant it was taken.
    procedure Take (Cycle : in out Crom.Cycle) is
@@ -102,17 +104,22 @@ procedure Ordered is
 
 begin
    Schedule.Deadline := 0.02;
+   --  Its step takes at most 5 ms: in real time on processor 0, crom check proves it fits.
+   Schedule.Budget := 0.005;
+   Schedule.Realtime := Crom.If_Permitted;
+   Schedule.Cpu := 0;
+   Room.Capacity := 64;
    if Ada.Command_Line.Argument_Count >= 2 then
       Schedule.Max_Cycles := Natural'Value (Ada.Command_Line.Argument (2));
    end if;
    if Role = "camera" then
       Crom.Create (Component, "camera");
-      Strings.Connect (Raw_Out, Component, "/raw");
+      Strings.Connect (Raw_Out, Component, "/raw", Room);
       Run_Camera (Component, Schedule, Report);
    elsif Role = "smoother" then
       Crom.Create (Component, "smoother");
       Strings.Connect (Raw_In, Component, "/raw");
-      Strings.Connect (Smooth, Component, "/smooth");
+      Strings.Connect (Smooth, Component, "/smooth", Room);
       Crom.Watch (Inputs, Raw_In);
       Run_Smoother (Component, Schedule, Inputs, Report);
    elsif Role = "pilot" then
