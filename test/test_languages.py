@@ -360,8 +360,11 @@ def test_a_watchdog_in_every_language_stops_a_cycle_that_misses_its_deadline_too
         shutil.rmtree(shm, ignore_errors=True)
 
 
-# Sequences of components are not offered in Ada yet.
-SEQUENCE_LANGUAGES = {name: suffix for name, suffix in LANGUAGES.items() if name != 'ada'}
+# Sequences of components, in every language (Ada: Crom.Activities.Sequence).
+SEQUENCE_LANGUAGES = LANGUAGES
+# The examples with code for their transitions or parameters (heater, cruise) have no Ada
+# version.
+NOT_ADA_LANGUAGES = {name: suffix for name, suffix in LANGUAGES.items() if name != 'ada'}
 
 
 def test_a_pipeline_in_one_process_runs_in_the_order_it_was_given():
@@ -389,6 +392,61 @@ def test_a_pipeline_in_one_process_runs_in_the_order_it_was_given():
                     assert line == expected, what
             finally:
                 shutil.rmtree(shm, ignore_errors=True)
+
+
+ORDERED_SYSTEM = pathlib.Path(__file__).resolve().parent.parent / 'ordered.system.yaml'
+
+
+def run_ordered(env, languages, cycles=30):
+    # The camera, the smoother and the pilot, each in its process and language; what the
+    # pilot said and the ages it saw, in ms.
+    camera, smoother, pilot = (
+        required('crom_examples', 'ordered' + LANGUAGES[language]) for language in languages)
+    others = [
+        subprocess.Popen([program, role, str(cycles + 10)], env=env, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.PIPE, text=True)
+        for program, role in ((camera, 'camera'), (smoother, 'smoother'))]
+    try:
+        done = subprocess.run(
+            [pilot, 'pilot', str(cycles)], env=env, capture_output=True, text=True, timeout=TIMEOUT)
+    finally:
+        for other in others:
+            other.kill()
+            other.wait(timeout=10)
+    ages = [int(line.split(' a reading ')[1].split(' ms')[0])
+            for line in done.stdout.splitlines() if 'the pilot works on a reading' in line]
+    return done, ages
+
+
+@pytest.mark.skipif(shutil.which('ros2') is None, reason='crom check runs the processes with ros2 run')
+def test_an_order_declared_in_the_system_file_runs_processes_of_any_language_in_it(tmp_path):
+    # Three plain components in three processes; the order is in ordered.system.yaml only.
+    shm = pathlib.Path(f'/dev/shm/crom-ordered-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 31)
+    try:
+        # crom check bounds the chain with the order: the camera's 20 ms and the smoother's.
+        done = subprocess.run(
+            [required('bin', 'crom'), 'schedule', 'set', str(ORDERED_SYSTEM)], cwd=tmp_path, env=env,
+            capture_output=True, text=True, timeout=120)
+        assert done.returncode == 0, done.stdout + done.stderr
+        assert 'chain raw_to_smooth (/raw \u2192 /smoother \u2192 /smooth): at most 40ms (limit 50ms)' in done.stdout, (
+            done.stdout)
+        assert '/smoother  order sense_to_drive #2, +20 ms' in done.stdout, done.stdout
+        # Each language for the three, and the three of the file mixed.
+        for languages in [(language,) * 3 for language in LANGUAGES] + [('rust', 'cpp', 'python')]:
+            done, ages = run_ordered(env, languages)
+            what = f'{languages}:\n{done.stdout}{done.stderr}\n{ages}'
+            assert done.returncode == 0, what
+            assert len(ages) >= 20, what
+            # Every reading is of the same period of the machine (younger than one), taken by
+            # the camera at its start and seen by the pilot 40 ms later.
+            assert all(30 <= age < 100 for age in ages), what
+            assert 38 <= sorted(ages)[len(ages) // 2] <= 50, what
+    finally:
+        subprocess.run(
+            [required('bin', 'crom'), 'schedule', 'clear'], env=env, capture_output=True, timeout=30)
+        shutil.rmtree(shm, ignore_errors=True)
 
 
 def test_a_component_with_a_fast_loop_and_a_slow_one():
@@ -445,7 +503,7 @@ def test_a_component_with_two_activities():
 
 def test_a_heater_in_every_language_is_taken_through_its_life_from_outside(processes):
     # A component that starts unconfigured and is told what to do with `crom lifecycle`.
-    for language, suffix in SEQUENCE_LANGUAGES.items():
+    for language, suffix in NOT_ADA_LANGUAGES.items():
         shm = pathlib.Path(f'/dev/shm/crom-heater-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 32)
@@ -551,7 +609,7 @@ def test_a_group_in_every_language_lives_as_one_and_in_order(processes):
 def test_a_cruise_in_every_language_takes_and_changes_its_parameters(processes):
     # A component with parameters, given a value when it starts and told others with
     # `crom param` while it runs: no daemon, no network.
-    for language, suffix in SEQUENCE_LANGUAGES.items():
+    for language, suffix in NOT_ADA_LANGUAGES.items():
         shm = pathlib.Path(f'/dev/shm/crom-cruise-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 34)
@@ -1176,7 +1234,7 @@ def test_a_heater_in_every_language_is_driven_with_the_tools_of_ros_2(processes)
         cromd = processes.start('cromd', [required('crom', 'cromd')], env)
         time.sleep(0.5)
         first = True
-        for language, suffix in SEQUENCE_LANGUAGES.items():
+        for language, suffix in NOT_ADA_LANGUAGES.items():
             tag = f'heater-{language}'
             log = processes.start(tag, [required('crom_examples', 'heater' + suffix)], env)
             logs = [log, cromd, router]
@@ -1249,7 +1307,7 @@ def test_the_parameters_of_a_cruise_are_those_of_a_ros_2_node(processes):
         cromd = processes.start('cromd', [required('crom', 'cromd')], env)
         time.sleep(0.5)
         first = True
-        for language, suffix in SEQUENCE_LANGUAGES.items():
+        for language, suffix in NOT_ADA_LANGUAGES.items():
             tag = f'cruise-{language}'
             log = processes.start(
                 tag, [required('crom_examples', 'cruise' + suffix), '--ros-args', '-p',

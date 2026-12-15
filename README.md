@@ -16,6 +16,7 @@ walks through them.
 | `relay` | A component that runs at a rate: cycles, deadlines, `crom ps` |
 | `metronome` | Real time: `metronome rt` |
 | `pipeline` | Components that run in a declared order in one process |
+| `ordered` | Three processes in three languages in an order declared in `ordered.system.yaml`, not in their code (`crom schedule set ordered.system.yaml`) |
 | `two_rates` | A fast loop and a slow activity, in threads CROM makes |
 | `activities` | A component with two activities, each in a thread CROM makes |
 | `heater` | Life cycle, driven with `crom lifecycle` or `ros2 lifecycle` |

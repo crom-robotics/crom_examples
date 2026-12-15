@@ -1,0 +1,51 @@
+# Copyright 2026 Intelligent Robotics Lab
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# A pipeline of three processes in three languages, ordered here, not in their code
+# (ordered, ordered_py, ordered_cpp, ordered_ada are the same program):
+#
+#     F=$(ros2 pkg prefix crom_examples)/share/crom_examples/ordered.system.yaml
+#     crom check --file $F          # the order fits: 3 x 20 ms in 100 ms
+#     crom schedule set $F          # the table goes into the domain
+#     ros2 run crom_examples ordered camera & ros2 run crom_examples ordered_cpp smoother &
+#     ros2 run crom_examples ordered_py pilot
+#
+# The pilot then works on a reading about 40 ms old, every cycle: the camera at 0, the
+# smoother at +20 ms, the pilot at +40 ms of each period of the machine. `crom schedule
+# clear` and the same three give readings of any age up to two periods.
+system: ordered
+machines:
+  this_computer:
+    ssh: localhost
+    processes:
+      camera:
+        run: ros2 run crom_examples ordered camera
+      smoother:
+        run: ros2 run crom_examples ordered_cpp smoother
+      pilot:
+        run: ros2 run crom_examples ordered_py pilot
+
+# One after the other in every period; the offsets come from the deadlines.
+schedule:
+  sense_to_drive:
+    order: [/camera, /smoother, /pilot]
+    period: 100ms
+
+# From /raw to /smooth through the smoother (C++: Python is never in a bounded chain). In
+# the order: the camera may write in its 20 ms and the smoother ends 20 ms after that, 40 ms;
+# without it, a period and a deadline, 120 ms.
+chains:
+  raw_to_smooth:
+    path: [/raw, /smoother, /smooth]
+    max_latency: 50ms
