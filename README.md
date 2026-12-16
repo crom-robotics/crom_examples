@@ -27,6 +27,7 @@ walks through them.
 | `switchboard` | Rewiring a running component from outside, as a GUI would (`crom remap`) |
 | `watchdog` | What a cycle does when it misses its deadline too often (warn, deactivate, fault or stop), and when a step never ends (`stuck`: the process ends with code 70) |
 | `rover` | The parts of a robot with modes declared in `modes.system.yaml`: the daemon changes them by request or by rule ([below](#a-robot-with-modes)) |
+| `mode_manager` | A program that manages the modes: it brings the rover back from `safe_stop` once it can, which rules never do |
 | `lockstep` | A simulator that waits for the cycles: Gazebo driven by CROM in lockstep ([below](#a-simulator-in-lockstep)) |
 | `ros2_with_crom` | C++ only: an `rclcpp` node with a 500 Hz real-time activity of CROM in the same program |
 
@@ -61,7 +62,8 @@ crom mode log                # every change: when, why, how it ended
 ```
 
 `crom mode set nominal` now fails and says why (the lidar is not running): back in
-`safe_stop`. The pilot is not in Ada yet (it takes a parameter); the other parts are.
+`safe_stop`. `ros2 run crom_examples mode_manager` (or `_cpp`, `_py`, `_ada`) brings it back by itself
+once the lidar runs again: it reads `/crom/mode` and asks for `nominal` from its step. The pilot is not in Ada yet (it takes a parameter); the other parts are.
 
 ## A simulator in lockstep
 

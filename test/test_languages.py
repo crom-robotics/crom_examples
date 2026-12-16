@@ -505,6 +505,46 @@ def test_the_modes_of_a_robot_in_every_language_change_by_request_and_by_rules(p
             shutil.rmtree(shm, ignore_errors=True)
 
 
+@pytest.mark.skipif(shutil.which('ros2') is None, reason='crom mode load runs the processes with ros2 run')
+def test_a_mode_manager_in_every_language_brings_the_robot_back(processes, tmp_path):
+    # The rules only go down: without its lidar the robot stops and stays stopped. The
+    # manager, a component that uses the modes from its code, brings it back when it can.
+    system = tmp_path / 'modes.system.yaml'
+    system.write_text(MODES_SYSTEM.read_text())
+    for n, (language, suffix) in enumerate(LANGUAGES.items()):
+        shm = pathlib.Path(f'/dev/shm/crom-manager-{os.getpid()}-{n}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 162 + n)
+        try:
+            cromd = processes.start(f'cromd{n}', [required('crom', 'cromd')], env)
+            rover = {'lidar': '', 'camera': '_cpp', 'pilot': '_py', 'stopper': ''}
+            for part, program in rover.items():
+                processes.start(f'{part}{n}', [required('crom_examples', 'rover' + program), part], env)
+            done = crom_says(env, 'mode', 'load', str(system), cwd=tmp_path)
+            assert done.returncode == 0, done.stdout + done.stderr
+
+            def mode_line():
+                return crom_says(env, 'mode').stdout.split('\n')[0]
+
+            wait_until(lambda: mode_line() == 'mode: nominal (start)', 'nominal', [cromd])
+            manager = processes.start(
+                f'manager{n}', [required('crom_examples', 'mode_manager' + suffix)], env)
+            # The lidar gone: stopped by its rule; the manager tries, and it cannot yet.
+            processes.kill(f'lidar{n}')
+            wait_until(lambda: mode_line().startswith('mode: safe_stop (rule stale /scan'), 'safe', [cromd])
+            wait_until(lambda: 'not yet, in safe_stop (failed going to nominal: /lidar' in manager.read_text(),
+                       f'the {language} manager to try', [manager, cromd])
+            # The lidar back: the manager brings the robot back to nominal.
+            processes.start(f'lidar{n}b', [required('crom_examples', 'rover'), 'lidar'], env)
+            wait_until(lambda: mode_line() == 'mode: nominal (/mode_manager)', 'nominal again', [manager, cromd])
+            wait_until(lambda: 'back in nominal' in manager.read_text(), f'the {language} manager to say it',
+                       [manager])
+            assert 'in safe_stop, trying nominal' in manager.read_text(), language
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 # Sequences of components, in every language (Ada: Crom.Activities.Sequence).
 SEQUENCE_LANGUAGES = LANGUAGES
 # The examples with code for their transitions or parameters (heater, cruise) have no Ada

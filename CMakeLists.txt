@@ -58,6 +58,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/memory
   ${CROM_EXAMPLES_OUT}/lockstep
   ${CROM_EXAMPLES_OUT}/rover
+  ${CROM_EXAMPLES_OUT}/mode_manager
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -89,6 +90,12 @@ foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog 
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
 endforeach()
 
+# A program that manages the modes of the system: it reads them on /crom/mode (std_msgs).
+find_package(crom_std_msgs REQUIRED)
+add_executable(mode_manager_cpp cpp/mode_manager.cpp)
+target_link_libraries(mode_manager_cpp crom_cpp::crom_cpp crom::std_msgs)
+install(TARGETS mode_manager_cpp DESTINATION lib/${PROJECT_NAME})
+
 # A camera: a large message (an image) on a topic of declared, fixed size.
 find_package(crom_sensor_msgs REQUIRED)
 add_executable(camera_cpp cpp/camera.cpp)
@@ -108,7 +115,7 @@ install(TARGETS ros2_with_crom DESTINATION lib/${PROJECT_NAME})
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
 foreach(program talker local_talker listener relay metronome pipeline ordered heater add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
-    watchdog memory activities lockstep rover)
+    watchdog memory activities lockstep rover mode_manager)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -138,6 +145,9 @@ if(crom_ada_AVAILABLE)
   # A watchdog on the deadline, without messages too.
   crom_ada_add_executable(watchdog_ada ada/watchdog.adb)
   install(PROGRAMS ${watchdog_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  # A program that manages the modes, reading them on /crom/mode.
+  crom_ada_add_executable(mode_manager_ada ada/mode_manager.adb TYPES std_msgs/msg/String)
+  install(PROGRAMS ${mode_manager_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   # A simulator that waits for the cycles, without messages too.
   crom_ada_add_executable(lockstep_ada ada/lockstep.adb)
   install(PROGRAMS ${lockstep_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
