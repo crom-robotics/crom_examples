@@ -66,3 +66,12 @@ modes:
   when:
     lost /camera: degraded
     stale /scan 300ms: safe_stop
+
+# The camera is started again when it falls or its process dies (crom deploy has systemd do
+# the latter), once a minute at most; one that does not come back in 3 s is lost, and its
+# rule above takes over. Given to the daemon by crom deploy, or by crom restart load.
+restart:
+  /camera:
+    max: 1
+    within: 60s
+    grace: 3s

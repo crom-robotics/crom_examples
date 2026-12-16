@@ -640,6 +640,56 @@ def test_faults_made_on_purpose_make_the_modes_react(processes, tmp_path):
         shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_rover_part_that_dies_is_started_again_and_lost_when_it_does_not_come_back(processes, tmp_path):
+    # Supervised restart (D-112): the camera of the rover, declared in restart:, killed. The
+    # test starts it again as systemd would: one restart, the mode stays. Killed once more and
+    # left down: lost after its grace, and the modes react.
+    system = tmp_path / 'modes.system.yaml'
+    system.write_text(MODES_SYSTEM.read_text())
+    shm = pathlib.Path(f'/dev/shm/crom-restart-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 167)
+    taking = dict(env, CROM_FAULTS='1')
+    try:
+        cromd = processes.start('cromd', [required('crom', 'cromd')], env)
+        parts = {'lidar': ('', env), 'camera': ('_cpp', taking), 'pilot': ('_py', env), 'stopper': ('', env)}
+        for part, (program, part_env) in parts.items():
+            processes.start(part, [required('crom_examples', 'rover' + program), part], part_env)
+        for what in ('restart', 'mode'):
+            done = crom_says(env, what, 'load', str(system), cwd=tmp_path)
+            assert done.returncode == 0, done.stdout + done.stderr
+
+        def mode_line():
+            return crom_says(env, 'mode').stdout.split('\n')[0]
+
+        def restarts():
+            return crom_says(env, 'restart').stdout
+
+        wait_until(lambda: mode_line() == 'mode: nominal (start)', 'nominal', [cromd])
+        wait_until(lambda: '0 restart(s) in the window' in restarts(), 'the camera looked after', [cromd])
+        # Killed, and started again at once: put back to work, counted; the mode stays.
+        assert crom_says(env, 'fault', '/camera', 'kill').returncode == 0
+        processes.by_tag['camera'].wait(timeout=10)
+        processes.start('camera_again', [required('crom_examples', 'rover_cpp'), 'camera'], taking)
+        wait_until(lambda: '1 restart(s) in the window' in restarts(), 'the restart to be counted', [cromd])
+        assert crom_says(env, 'lifecycle', 'get', '/camera').stdout.strip() == 'active'
+        assert mode_line() == 'mode: nominal (start)', mode_line()
+        assert 'restart: /camera 1 of 1 in 60 s' in crom_says(env, 'ps').stdout
+        # Killed again, and left down: lost once its 3 s are over; degraded, by its rule.
+        assert crom_says(env, 'fault', '/camera', 'kill').returncode == 0
+        processes.by_tag['camera_again'].wait(timeout=10)
+        wait_until(lambda: 'lost (its process did not come back in 3 s)' in restarts(), 'the camera lost', [cromd])
+        wait_until(lambda: mode_line().startswith('mode: degraded (rule lost /camera: its restarts gave up'),
+                   'degraded', [cromd])
+        log = (tmp_path / 'cromd.log').read_text(errors='replace')
+        for said in ['cromd: restart: /camera came back at work (its process was started again): 1 of 1',
+                     'cromd: restart: /camera is lost: its process did not come back in 3 s']:
+            assert said in log, f'{said!r} not in the log of cromd'
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_crom_hello_is_an_extension_of_crom_installed_by_this_package(processes):
     # crom-hello, installed in lib/crom_examples, makes `crom hello` (D-107).
     shm = pathlib.Path(f'/dev/shm/crom-hello-{os.getpid()}')

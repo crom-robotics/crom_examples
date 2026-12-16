@@ -83,6 +83,18 @@ blackbox on` before starting the parts), it keeps all of it (D-109): `crom black
 1m` says the faults, the transitions, every change of mode with its cause and the process
 that died, and `crom blackbox incidents` the grave ones, each with what came before.
 
+The camera is also restarted when it falls (D-112): `restart:` in `modes.system.yaml`
+lets it be put back to work once a minute, and gives its process 3 s to come back (on a
+robot, `crom deploy` has systemd start it again). Past that it is lost, and its rule takes
+the robot to `degraded`:
+
+```bash
+crom restart load $(ros2 pkg prefix crom_examples)/share/crom_examples/modes.system.yaml
+crom fault /camera kill; ros2 run crom_examples rover_cpp camera &   # put back: 1 restart
+crom restart                   # /camera: up to 1 restart(s) in 60 s ... 1 restart(s) in the window
+crom fault /camera kill        # not started again: lost in 3 s, and degraded
+```
+
 `ros2 run crom_examples mode_manager` (or `_cpp`, `_py`, `_ada`) brings it back by itself
 once the lidar runs again: it reads `/crom/mode` and asks for `nominal` from its step. The
 pilot is not in Ada yet (it takes a parameter); the other parts are.
