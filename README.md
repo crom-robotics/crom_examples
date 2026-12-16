@@ -28,6 +28,7 @@ walks through them.
 | `watchdog` | What a cycle does when it misses its deadline too often (warn, deactivate, fault or stop), and when a step never ends (`stuck`: the process ends with code 70) |
 | `rover` | The parts of a robot with modes declared in `modes.system.yaml`: the daemon changes them by request or by rule ([below](#a-robot-with-modes)) |
 | `mode_manager` | A program that manages the modes: it brings the rover back from `safe_stop` once it can, which rules never do |
+| `crom-hello` | An extension of `crom`: installed by this package, it makes `crom hello`, which reads `crom ps --json` and greets each component |
 | `lockstep` | A simulator that waits for the cycles: Gazebo driven by CROM in lockstep ([below](#a-simulator-in-lockstep)) |
 | `ros2_with_crom` | C++ only: an `rclcpp` node with a 500 Hz real-time activity of CROM in the same program |
 

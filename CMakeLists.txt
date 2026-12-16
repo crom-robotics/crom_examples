@@ -119,6 +119,9 @@ foreach(program talker local_talker listener relay metronome pipeline ordered he
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
+# An extension of crom: installed as `crom-hello`, it makes `crom hello` (D-107).
+install(PROGRAMS py/crom_hello.py DESTINATION lib/${PROJECT_NAME} RENAME crom-hello)
+
 # The parameters of `cruise` in a file: `--ros-args --params-file <this>`
 install(DIRECTORY params DESTINATION share/${PROJECT_NAME})
 

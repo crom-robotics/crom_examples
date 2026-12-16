@@ -599,6 +599,24 @@ def test_faults_made_on_purpose_make_the_modes_react(processes, tmp_path):
         shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_crom_hello_is_an_extension_of_crom_installed_by_this_package(processes):
+    # crom-hello, installed in lib/crom_examples, makes `crom hello` (D-107).
+    shm = pathlib.Path(f'/dev/shm/crom-hello-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 167)
+    try:
+        processes.start('relay', [required('crom_examples', 'relay')], env)
+        wait_until(lambda: 'Hello, /relay' in crom_says(env, 'hello').stdout, 'crom hello to greet the relay')
+        done = crom_says(env, 'hello')
+        assert done.returncode == 0, done.stderr
+        assert 'Hello, /relay (local, running at 2 Hz)' in done.stdout, done.stdout
+        assert done.stdout.rstrip().endswith('1 components in domain 167'), done.stdout
+        assert 'Says hello to every component' in crom_says(env, 'help').stdout
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 # Sequences of components, in every language (Ada: Crom.Activities.Sequence).
 SEQUENCE_LANGUAGES = LANGUAGES
 # The examples with code for their transitions or parameters (heater, cruise) have no Ada
