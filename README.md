@@ -75,8 +75,16 @@ crom fault /camera kill        # the camera's process dies: degraded, by its rul
 crom fault /pilot slow 150ms   # its steps take longer than their period: crom ps says late
 crom fault list
 crom fault clear
-``` `ros2 run crom_examples mode_manager` (or `_cpp`, `_py`, `_ada`) brings it back by itself
-once the lidar runs again: it reads `/crom/mode` and asks for `nominal` from its step. The pilot is not in Ada yet (it takes a parameter); the other parts are.
+```
+
+With the black box on (`blackbox: on` in `modes.system.yaml` when deployed; here `crom
+blackbox on` before starting the parts), it keeps all of it (D-109): `crom blackbox --since
+1m` says the faults, the transitions, every change of mode with its cause and the process
+that died, and `crom blackbox incidents` the grave ones, each with what came before.
+
+`ros2 run crom_examples mode_manager` (or `_cpp`, `_py`, `_ada`) brings it back by itself
+once the lidar runs again: it reads `/crom/mode` and asks for `nominal` from its step. The
+pilot is not in Ada yet (it takes a parameter); the other parts are.
 
 ## A simulator in lockstep
 

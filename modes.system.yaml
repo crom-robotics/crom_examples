@@ -26,7 +26,11 @@
 # Stop the camera (Ctrl-C in its terminal) while in nominal: degraded, by its rule. Stop the
 # lidar: the pilot has no recent scan, and the robot stops, by its rule. Back up only by
 # asking (crom mode set nominal).
+#
+# Its black box (D-109) is on when deployed; here, crom blackbox on before starting the
+# parts. Then crom blackbox says what happened (crom blackbox incidents: the grave ones).
 system: modes
+blackbox: on
 machines:
   this_computer:
     ssh: localhost

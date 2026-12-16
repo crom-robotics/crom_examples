@@ -553,9 +553,12 @@ def test_faults_made_on_purpose_make_the_modes_react(processes, tmp_path):
     system.write_text(MODES_SYSTEM.read_text())
     shm = pathlib.Path(f'/dev/shm/crom-faults-{os.getpid()}')
     shutil.rmtree(shm, ignore_errors=True)
-    env = domain_env(shm, 166)
+    # With its black box on (D-109), kept where the test looks.
+    env = dict(domain_env(shm, 166), CROM_BLACKBOX_DIR=str(tmp_path / 'box'))
     taking = dict(env, CROM_FAULTS='1')
     try:
+        done = crom_says(env, 'blackbox', 'on')
+        assert done.returncode == 0, done.stdout + done.stderr
         cromd = processes.start('cromd', [required('crom', 'cromd')], env)
         parts = {'lidar': ('', taking), 'camera': ('_cpp', taking), 'pilot': ('_py', taking), 'stopper': ('', env)}
         for part, (program, part_env) in parts.items():
@@ -594,6 +597,14 @@ def test_faults_made_on_purpose_make_the_modes_react(processes, tmp_path):
         assert processes.by_tag['stopper'].poll() is None, 'killed without accepting faults'
         assert crom_says(env, 'fault', 'clear').stdout == 'no faults\n'
         assert lidar.poll() is None
+        # The black box tells it all: the faults, the changes of mode, the camera that died;
+        # and keeps an incident of each grave one.
+        told = crom_says(env, 'blackbox', '--since', '1m').stdout
+        for said in ['fault: fault injected (stop): /scan not published', '] [cromd] mode: nominal -> safe_stop',
+                     '] [cromd] mode: nominal -> degraded', 'died without closing']:
+            assert said in told, f'{said!r} not in {told}'
+        wait_until(lambda: crom_says(env, 'blackbox', 'incidents').stdout.count('.crombox') >= 1,
+                   'an incident', [cromd])
     finally:
         processes.stop()
         shutil.rmtree(shm, ignore_errors=True)
