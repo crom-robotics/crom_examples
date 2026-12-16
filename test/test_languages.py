@@ -18,6 +18,7 @@ them talks with the ROS 2 demo nodes through cromd."""
 import fcntl
 import os
 import pathlib
+import re
 import shutil
 import signal
 import socket
@@ -400,6 +401,108 @@ def test_a_lockstep_in_every_language_counts_the_cycles_of_each_second():
                 assert (int(last[3]) == 0) == full, what
     finally:
         shutil.rmtree(shm, ignore_errors=True)
+
+
+MODES_SYSTEM = pathlib.Path(__file__).resolve().parent.parent / 'modes.system.yaml'
+
+
+def crom_says(env, *words, cwd=None):
+    return subprocess.run(
+        [required('bin', 'crom'), *words], env=env, cwd=cwd, capture_output=True, text=True, timeout=120)
+
+
+@pytest.mark.skipif(shutil.which('ros2') is None, reason='crom mode load runs the processes with ros2 run')
+def test_the_modes_of_a_robot_in_every_language_change_by_request_and_by_rules(processes, tmp_path):
+    # The parts of the robot in different languages each time; the pilot in each language
+    # that has parameters (Ada has none yet).
+    other = 'ada' if 'ada' in LANGUAGES else 'rust'
+    casts = [
+        {'lidar': 'rust', 'camera': 'cpp', 'pilot': 'python', 'stopper': other},
+        {'lidar': other, 'camera': 'python', 'pilot': 'cpp', 'stopper': 'rust'},
+        {'lidar': 'python', 'camera': other, 'pilot': 'rust', 'stopper': 'cpp'},
+    ]
+    port = free_port()
+    for n, cast in enumerate(casts):
+        shm = pathlib.Path(f'/dev/shm/crom-modes-{os.getpid()}-{n}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 158 + n)
+        router_env = dict(env, ZENOH_CONFIG_OVERRIDE=(
+            f'listen/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false'))
+        env['ZENOH_CONFIG_OVERRIDE'] = (
+            f'connect/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false')
+        env['CROM_ZENOH_ROUTER'] = f'tcp/127.0.0.1:{port}'
+        # The file of the example, with the parts in the languages of this cast.
+        text = MODES_SYSTEM.read_text()
+        for part, language in cast.items():
+            text = re.sub(rf'run: ros2 run crom_examples rover\w* {part}\n',
+                          f'run: ros2 run crom_examples rover{LANGUAGES[language]} {part}\n', text)
+        system = tmp_path / f'modes{n}.system.yaml'
+        system.write_text(text)
+        what = f'{cast}'
+        try:
+            router = processes.start(f'router{n}', [required('rmw_zenoh_cpp', 'rmw_zenohd')], router_env)
+            time.sleep(1.0)
+            cromd = processes.start(f'cromd{n}', [required('crom', 'cromd')], env)
+            logs = {part: processes.start(
+                        f'{part}{n}', [required('crom_examples', 'rover' + LANGUAGES[language]), part], env)
+                    for part, language in cast.items()}
+            done = crom_says(env, 'mode', 'load', str(system), cwd=tmp_path)
+            assert done.returncode == 0, what + done.stdout + done.stderr
+            assert 'fine: 0 errors, 0 warnings' in done.stdout, done.stdout
+
+            def mode_line():
+                return crom_says(env, 'mode').stdout.split('\n')[0]
+
+            wait_until(lambda: mode_line() == 'mode: nominal (start)', 'nominal', [cromd])
+            pilot = logs['pilot']
+            wait_until(lambda: 'driving at 1 m/s, with the camera' in pilot.read_text(), 'driving', [pilot])
+            assert crom_says(env, 'ps').stdout.startswith('mode: nominal (start)\n'), what
+
+            # Asked: degraded, the camera off, the pilot slower; and back.
+            done = crom_says(env, 'mode', 'set', 'degraded')
+            assert (done.returncode, done.stdout) == (0, 'degraded: reached\n'), what + done.stderr
+            wait_until(lambda: 'driving at 0.3 m/s, without the camera' in pilot.read_text(), 'slower', [pilot])
+            done = crom_says(env, 'mode', 'set', 'nominal')
+            assert (done.returncode, done.stdout) == (0, 'nominal: reached\n'), what + done.stderr
+            done = crom_says(env, 'mode', 'set', 'flying')
+            assert done.returncode != 0 and "no mode 'flying'" in done.stderr, what
+
+            # The camera gone: degraded by its rule. The lidar gone: the robot stops.
+            processes.kill(f'camera{n}')
+            wait_until(lambda: mode_line().startswith('mode: degraded (rule lost /camera: its process is gone'),
+                       'degraded by its rule', [cromd])
+            processes.kill(f'lidar{n}')
+            wait_until(lambda: mode_line().startswith('mode: safe_stop (rule stale /scan 300ms: nothing new for'),
+                       'safe by its rule', [cromd])
+            stopper = logs['stopper']
+            wait_until(lambda: 'holding the robot still' in stopper.read_text(), 'the stopper', [stopper])
+            # Up only by request, and not without the lidar: safe again, and why.
+            done = crom_says(env, 'mode', 'set', 'nominal')
+            assert done.returncode != 0, what
+            assert 'nominal: not reached: in safe_stop (failed going to nominal: /' in done.stderr, done.stderr
+
+            # The history: every change, its cause and its end.
+            log = crom_says(env, 'mode', 'log').stdout
+            changes = [line.split('  ')[1] for line in log.splitlines() if not line.startswith('    ')]
+            assert changes == [
+                '(none) -> nominal', 'nominal -> degraded', 'degraded -> nominal', 'nominal -> degraded',
+                'degraded -> safe_stop', 'safe_stop -> nominal', '(none) -> safe_stop'], what + log
+            assert 'rule lost /camera: its process is gone  reached' in log, log
+            assert 'safe_stop -> nominal  crom mode set (' in log and 'failed in' in log, log
+
+            # A node of ROS 2 reads the mode, latched.
+            if n == 0 and shutil.which('ros2'):
+                echo = subprocess.run(
+                    ['ros2', 'topic', 'echo', '--once', '/crom/mode', 'std_msgs/msg/String'],
+                    env=dict(env, RMW_IMPLEMENTATION='rmw_zenoh_cpp'), capture_output=True, text=True,
+                    timeout=60)
+                assert 'data: safe_stop' in echo.stdout, echo.stdout + echo.stderr
+
+            done = crom_says(env, 'mode', 'clear')
+            assert done.returncode == 0, done.stderr
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
 
 
 # Sequences of components, in every language (Ada: Crom.Activities.Sequence).

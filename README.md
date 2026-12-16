@@ -26,6 +26,7 @@ walks through them.
 | `tf_broadcaster`, `tf_listener` | Transforms |
 | `switchboard` | Rewiring a running component from outside, as a GUI would (`crom remap`) |
 | `watchdog` | What a cycle does when it misses its deadline too often (warn, deactivate, fault or stop), and when a step never ends (`stuck`: the process ends with code 70) |
+| `rover` | The parts of a robot with modes declared in `modes.system.yaml`: the daemon changes them by request or by rule ([below](#a-robot-with-modes)) |
 | `lockstep` | A simulator that waits for the cycles: Gazebo driven by CROM in lockstep ([below](#a-simulator-in-lockstep)) |
 | `ros2_with_crom` | C++ only: an `rclcpp` node with a 500 Hz real-time activity of CROM in the same program |
 
@@ -41,6 +42,26 @@ languages, with a chain that must be quick enough. `crom check --file crom.syste
 asks each process what it declares and says whether they fit together.
 `crom check --seal crom.sealed.yaml ...` seals what fits together, and `crom seal
 crom.sealed.yaml` makes a domain run only that (`crom ps` says if all of it runs).
+
+## A robot with modes
+
+`rover lidar|camera|pilot|stopper` are the parts of a robot; none knows about modes.
+[`modes.system.yaml`](modes.system.yaml) declares three: `nominal` (all but the stopper,
+the pilot at 1 m/s), `degraded` (no camera, 0.3 m/s) and `safe_stop` (only the stopper).
+
+```bash
+ros2 run crom_examples rover lidar & ros2 run crom_examples rover_cpp camera &
+ros2 run crom_examples rover_py pilot & ros2 run crom_examples rover stopper &
+crom mode load $(ros2 pkg prefix crom_examples)/share/crom_examples/modes.system.yaml
+crom mode set degraded       # degraded: reached; the pilot says it slows down
+crom mode set nominal
+kill %2                      # the camera: degraded, by its rule
+kill %1                      # the lidar: safe_stop, by its rule; the stopper holds the robot
+crom mode log                # every change: when, why, how it ended
+```
+
+`crom mode set nominal` now fails and says why (the lidar is not running): back in
+`safe_stop`. The pilot is not in Ada yet (it takes a parameter); the other parts are.
 
 ## A simulator in lockstep
 

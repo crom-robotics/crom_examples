@@ -1,0 +1,64 @@
+# Copyright 2026 Intelligent Robotics Lab
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# A robot with modes (D-105): its parts are plain components (rover, rover_cpp, rover_py
+# are the same program) and the modes say which run, and how fast the pilot goes:
+#
+#     ros2 run crom_examples rover lidar & ros2 run crom_examples rover_cpp camera &
+#     ros2 run crom_examples rover_py pilot & ros2 run crom_examples rover stopper &
+#     F=$(ros2 pkg prefix crom_examples)/share/crom_examples/modes.system.yaml
+#     crom mode load $F             # checked, and into the domain: nominal
+#     crom mode set degraded        # the camera stops, the pilot slows down
+#     crom mode                     # where it is, and every mode
+#     crom mode log                 # every change: when, why, how it ended
+#
+# Stop the camera (Ctrl-C in its terminal) while in nominal: degraded, by its rule. Stop the
+# lidar: the pilot has no recent scan, and the robot stops, by its rule. Back up only by
+# asking (crom mode set nominal).
+system: modes
+machines:
+  this_computer:
+    ssh: localhost
+    processes:
+      lidar:
+        run: ros2 run crom_examples rover lidar
+      camera:
+        run: ros2 run crom_examples rover_cpp camera
+      pilot:
+        run: ros2 run crom_examples rover_py pilot
+      stopper:
+        run: ros2 run crom_examples rover stopper
+
+# The pilot and the stopper both write /cmd_vel; no mode has both active.
+multi: [/cmd_vel]
+
+# From the most capable to the safest.
+modes:
+  nominal:
+    active: [/lidar, /camera, /pilot]
+    parameters:
+      /pilot:
+        max_speed: 1.0
+  degraded:
+    active: [/lidar, /pilot]
+    parameters:
+      /pilot:
+        max_speed: 0.3
+  # Safe needs nothing that may be lost: only the stopper.
+  safe_stop:
+    active: [/stopper]
+  within: 500ms
+  when:
+    lost /camera: degraded
+    stale /scan 300ms: safe_stop
