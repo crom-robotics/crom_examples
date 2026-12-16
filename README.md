@@ -26,6 +26,7 @@ walks through them.
 | `tf_broadcaster`, `tf_listener` | Transforms |
 | `switchboard` | Rewiring a running component from outside, as a GUI would (`crom remap`) |
 | `watchdog` | What a cycle does when it misses its deadline too often (warn, deactivate, fault or stop), and when a step never ends (`stuck`: the process ends with code 70) |
+| `lockstep` | A simulator that waits for the cycles: Gazebo driven by CROM in lockstep ([below](#a-simulator-in-lockstep)) |
 | `ros2_with_crom` | C++ only: an `rclcpp` node with a 500 Hz real-time activity of CROM in the same program |
 
 The Rust programs are in `src/bin`, and the others in `cpp/`, `py/` and `ada/`. Run them with
@@ -40,6 +41,42 @@ languages, with a chain that must be quick enough. `crom check --file crom.syste
 asks each process what it declares and says whether they fit together.
 `crom check --seal crom.sealed.yaml ...` seals what fits together, and `crom seal
 crom.sealed.yaml` makes a domain run only that (`crom ps` says if all of it runs).
+
+## A simulator in lockstep
+
+`lockstep` runs ten cycles per second, each step working for 150 ms: more than its period,
+so it cannot keep up in real time. Each second of the domain's time, it says how many
+cycles ran in it. With Gazebo (`ros_gz`), Zenoh and CROM's daemon driving the world:
+
+```bash
+export RMW_IMPLEMENTATION=rmw_zenoh_cpp
+ros2 run rmw_zenoh_cpp rmw_zenohd &                 # the Zenoh router
+gz sim -r -s empty.sdf &                            # a world, without a window
+ros2 run ros_gz_bridge parameter_bridge /clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock \
+  /world/empty/control@ros_gz_interfaces/srv/ControlWorld &
+ros2 run crom_examples lockstep 150 30              # 30 s of the simulation
+```
+
+Its clock follows `/clock` by itself, and Gazebo runs freely: cycles are skipped.
+
+```
+Second 9: 5 cycles, 1.00 s of wall time
+Second 10: 5 cycles, 1.00 s of wall time
+```
+
+Now, while it runs, `crom clock pin gazebo empty` in another terminal: the daemon drives the
+world, which runs only to the instant the next cycle is due and waits there until the step
+is done. Every cycle runs, at its instant of the simulation, and a second of it takes longer
+on the wall: 1.5 s of steps and 1 s of the world moving at its own pace.
+
+```
+Second 8: 10 cycles, 2.52 s of wall time
+Second 9: 10 cycles, 2.52 s of wall time
+```
+
+`crom clock` says what drives the clock, and `crom clock unpin` lets the world run freely
+again. The same with any world: its name goes after `gazebo`, and the playgrounds of EasyNav
+bridge the control of theirs.
 
 ## Build
 

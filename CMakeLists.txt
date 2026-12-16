@@ -56,6 +56,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/switchboard
   ${CROM_EXAMPLES_OUT}/watchdog
   ${CROM_EXAMPLES_OUT}/memory
+  ${CROM_EXAMPLES_OUT}/lockstep
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -81,7 +82,7 @@ foreach(program fibonacci_action_server fibonacci_action_client)
 endforeach()
 
 # Transforms need no message type of their own, and neither does a program that only counts.
-foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog)
+foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog lockstep)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -106,7 +107,7 @@ install(TARGETS ros2_with_crom DESTINATION lib/${PROJECT_NAME})
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
 foreach(program talker local_talker listener relay metronome pipeline ordered heater add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
-    watchdog memory activities)
+    watchdog memory activities lockstep)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -136,6 +137,9 @@ if(crom_ada_AVAILABLE)
   # A watchdog on the deadline, without messages too.
   crom_ada_add_executable(watchdog_ada ada/watchdog.adb)
   install(PROGRAMS ${watchdog_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  # A simulator that waits for the cycles, without messages too.
+  crom_ada_add_executable(lockstep_ada ada/lockstep.adb)
+  install(PROGRAMS ${lockstep_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   string(APPEND test_languages ":ada")
 else()
   message(STATUS "CROM for Ada is not available: the Ada examples are not built")

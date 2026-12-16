@@ -372,6 +372,36 @@ def test_a_watchdog_in_every_language_stops_a_cycle_that_misses_its_deadline_or_
         shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_lockstep_in_every_language_counts_the_cycles_of_each_second():
+    # On the clock of the system: steps of 150 ms cannot keep 10 Hz, and cycles are
+    # skipped; steps of 20 ms can, and each second has its ten. (With Gazebo driven in
+    # lockstep, the first has ten too: tried by hand, see the README.)
+    shm = pathlib.Path(f'/dev/shm/crom-lockstep-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 157)
+    try:
+        for language, suffix in LANGUAGES.items():
+            for work, full in (('150', False), ('20', True)):
+                done = subprocess.run(
+                    [required('crom_examples', 'lockstep' + suffix), work, '3'], env=env,
+                    capture_output=True, text=True, timeout=TIMEOUT)
+                what = f'{language} {work} ms:\n{done.stdout}{done.stderr}'
+                assert done.returncode == 0, what
+                lines = done.stdout.splitlines()
+                seconds = [line.split() for line in lines if line.startswith('Second ')]
+                # Three seconds from a start inside one: two or three whole ones said.
+                assert 2 <= len(seconds) <= 3 and len(seconds) == len(lines) - 1, what
+                for words in seconds:
+                    assert words[3:] == ['cycles,', words[4], 's', 'of', 'wall', 'time'], what
+                    assert (int(words[2]) == 10) == full and 5 <= int(words[2]) <= 10, what
+                    assert abs(float(words[4]) - 1.0) < 0.2, what
+                last = lines[-1].split()
+                assert last[0] == 'Stopped:' and last[2:] == ['steps,', last[3], 'skipped'], what
+                assert (int(last[3]) == 0) == full, what
+    finally:
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 # Sequences of components, in every language (Ada: Crom.Activities.Sequence).
 SEQUENCE_LANGUAGES = LANGUAGES
 # The examples with code for their transitions or parameters (heater, cruise) have no Ada
@@ -1642,7 +1672,7 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
 DESCRIBED = [
     'talker', 'listener', 'local_talker', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
     'pipeline', 'two_rates', 'add_two_ints_server', 'add_two_ints_client',
-    'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener']
+    'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener', 'lockstep']
 
 
 def test_every_example_describes_itself_the_same_in_every_language(tmp_path):
