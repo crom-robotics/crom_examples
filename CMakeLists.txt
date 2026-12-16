@@ -37,6 +37,8 @@ add_custom_target(crom_examples_cargo_build ALL
 install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/talker
   ${CROM_EXAMPLES_OUT}/local_talker
+  ${CROM_EXAMPLES_OUT}/signed_talker
+  ${CROM_EXAMPLES_OUT}/guarded_listener
   ${CROM_EXAMPLES_OUT}/listener
   ${CROM_EXAMPLES_OUT}/relay
   ${CROM_EXAMPLES_OUT}/metronome
@@ -63,7 +65,8 @@ install(PROGRAMS
 )
 
 # The same programs in C++: `ros2 run crom_examples talker_cpp`, `listener_cpp`...
-foreach(program talker local_talker listener relay metronome pipeline ordered heater cruise memory activities rover)
+foreach(program talker local_talker signed_talker guarded_listener listener relay metronome pipeline ordered heater cruise
+    memory activities rover)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -113,7 +116,8 @@ target_link_libraries(ros2_with_crom crom_cpp::crom_cpp crom::geometry_msgs rclc
 install(TARGETS ros2_with_crom DESTINATION lib/${PROJECT_NAME})
 
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
-foreach(program talker local_talker listener relay metronome pipeline ordered heater add_two_ints_server add_two_ints_client
+foreach(program talker local_talker signed_talker guarded_listener listener relay metronome pipeline ordered heater
+    add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
     watchdog memory activities lockstep rover mode_manager)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
@@ -132,7 +136,8 @@ install(FILES crom.system.yaml ordered.system.yaml modes.system.yaml DESTINATION
 find_package(crom_ada QUIET)
 set(test_languages "rust:cpp:python")
 if(crom_ada_AVAILABLE)
-  foreach(program talker local_talker listener relay metronome memory activities ordered pipeline rover)
+  foreach(program talker local_talker signed_talker guarded_listener listener relay metronome memory activities ordered
+      pipeline rover)
     crom_ada_add_executable(${program}_ada ada/${program}.adb TYPES example_interfaces/msg/String)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()

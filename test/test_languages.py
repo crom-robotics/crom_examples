@@ -180,6 +180,36 @@ def test_every_pair_of_languages_talks_through_shared_memory(processes):
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_guarded_listener_in_every_language_takes_only_what_was_signed(processes):
+    # Integrity (D-110): the plain talker is not signed, and is refused; the signed one is heard.
+    for language, suffix in LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-signed-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 21)
+        try:
+            guard = processes.start(
+                f'guarded_listener_{language}', [required('crom_examples', 'guarded_listener' + suffix)], env)
+            plain = processes.start(f'talker_for_{language}', [required('crom_examples', 'talker')], env)
+            refusal = 'refused 1 message(s) of /chatter: it is not signed'
+            wait_until(
+                lambda: refusal in guard.read_text(errors='replace'),
+                f'the {language} guarded listener to refuse what is not signed', [guard, plain])
+            assert heard(guard) == [], f'the {language} guarded listener heard an unsigned talker'
+            signed = processes.start(
+                f'signed_talker_{language}', [required('crom_examples', 'signed_talker' + suffix)], env)
+            wait_until(
+                lambda: len(heard(guard)) >= 3, f'the {language} guarded listener to hear the signed talker',
+                [guard, signed])
+            assert all('Signed hello: ' in line for line in heard(guard)), heard(guard)
+            info = subprocess.run(
+                [required('bin', 'crom'), 'topic', 'info', '/chatter'], env=env, capture_output=True,
+                text=True, timeout=TIMEOUT)
+            assert ', signed, refused ' in info.stdout and '/guarded_listener' in info.stdout, info.stdout
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_topic_grows_when_a_message_does_not_fit_and_a_fixed_one_refuses_it(processes):
     # memory: the same notes on an elastic topic and on a fixed one of 2 KiB, in every
     # language; crom topic info says how often the elastic one was made again.
@@ -1896,7 +1926,7 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
 
 
 DESCRIBED = [
-    'talker', 'listener', 'local_talker', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
+    'talker', 'listener', 'local_talker', 'signed_talker', 'guarded_listener', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
     'pipeline', 'two_rates', 'add_two_ints_server', 'add_two_ints_client',
     'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener', 'lockstep']
 
