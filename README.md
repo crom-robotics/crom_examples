@@ -62,7 +62,19 @@ crom mode log                # every change: when, why, how it ended
 ```
 
 `crom mode set nominal` now fails and says why (the lidar is not running): back in
-`safe_stop`. `ros2 run crom_examples mode_manager` (or `_cpp`, `_py`, `_ada`) brings it back by itself
+`safe_stop`.
+
+Faults made on purpose show the rules at work (D-106). Start the parts with `CROM_FAULTS=1`
+(only those that accept faults apply them):
+
+```bash
+crom fault /scan stop 2s       # the lidar stops publishing: safe_stop, by its rule
+crom mode set nominal          # once it is over
+crom fault /camera kill        # the camera's process dies: degraded, by its rule
+crom fault /pilot slow 150ms   # its steps take longer than their period: crom ps says late
+crom fault list
+crom fault clear
+``` `ros2 run crom_examples mode_manager` (or `_cpp`, `_py`, `_ada`) brings it back by itself
 once the lidar runs again: it reads `/crom/mode` and asks for `nominal` from its step. The pilot is not in Ada yet (it takes a parameter); the other parts are.
 
 ## A simulator in lockstep

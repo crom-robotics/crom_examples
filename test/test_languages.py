@@ -545,6 +545,60 @@ def test_a_mode_manager_in_every_language_brings_the_robot_back(processes, tmp_p
             shutil.rmtree(shm, ignore_errors=True)
 
 
+@pytest.mark.skipif(shutil.which('ros2') is None, reason='crom mode load runs the processes with ros2 run')
+def test_faults_made_on_purpose_make_the_modes_react(processes, tmp_path):
+    # crom fault on the rover: its modes react as declared. Only the processes that accept
+    # faults (CROM_FAULTS=1) see them.
+    system = tmp_path / 'modes.system.yaml'
+    system.write_text(MODES_SYSTEM.read_text())
+    shm = pathlib.Path(f'/dev/shm/crom-faults-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 166)
+    taking = dict(env, CROM_FAULTS='1')
+    try:
+        cromd = processes.start('cromd', [required('crom', 'cromd')], env)
+        parts = {'lidar': ('', taking), 'camera': ('_cpp', taking), 'pilot': ('_py', taking), 'stopper': ('', env)}
+        for part, (program, part_env) in parts.items():
+            processes.start(part, [required('crom_examples', 'rover' + program), part], part_env)
+        done = crom_says(env, 'mode', 'load', str(system), cwd=tmp_path)
+        assert done.returncode == 0, done.stdout + done.stderr
+
+        def mode_line():
+            return crom_says(env, 'mode').stdout.split('\n')[0]
+
+        wait_until(lambda: mode_line() == 'mode: nominal (start)', 'nominal', [cromd])
+        # The lidar stops publishing for 2 s: the robot stops, by its rule.
+        done = crom_says(env, 'fault', '/scan', 'stop', '2s')
+        assert done.returncode == 0 and done.stdout.startswith('fault: /scan stop'), done.stdout + done.stderr
+        assert '/scan  stop (seed 1), ' in crom_says(env, 'fault', 'list').stdout
+        wait_until(lambda: mode_line().startswith('mode: safe_stop (rule stale /scan 300ms'), 'safe', [cromd])
+        lidar = processes.by_tag['lidar']
+        wait_until(lambda: 'fault injected (stop): /scan not published' in
+                   (tmp_path / 'lidar.log').read_text(), 'the lidar to say it', [tmp_path / 'lidar.log'])
+        # Over: back up, by request.
+        time.sleep(2.2)
+        done = crom_says(env, 'mode', 'set', 'nominal')
+        assert done.returncode == 0, done.stdout + done.stderr
+        # The camera killed: degraded, by its rule; its process ended by SIGKILL.
+        done = crom_says(env, 'fault', '/camera', 'kill')
+        assert done.returncode == 0, done.stderr
+        camera = processes.by_tag['camera']
+        camera.wait(timeout=10)
+        assert camera.returncode == -9, camera.returncode
+        wait_until(lambda: mode_line().startswith('mode: degraded (rule lost /camera: its process is gone'),
+                   'degraded', [cromd])
+        # A process that does not accept faults never sees them.
+        done = crom_says(env, 'fault', '/stopper', 'kill')
+        assert done.returncode == 0, done.stderr
+        time.sleep(1.0)
+        assert processes.by_tag['stopper'].poll() is None, 'killed without accepting faults'
+        assert crom_says(env, 'fault', 'clear').stdout == 'no faults\n'
+        assert lidar.poll() is None
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 # Sequences of components, in every language (Ada: Crom.Activities.Sequence).
 SEQUENCE_LANGUAGES = LANGUAGES
 # The examples with code for their transitions or parameters (heater, cruise) have no Ada
