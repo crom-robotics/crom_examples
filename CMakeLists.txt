@@ -63,6 +63,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/rover
   ${CROM_EXAMPLES_OUT}/mode_manager
   ${CROM_EXAMPLES_OUT}/costmap_guard
+  ${CROM_EXAMPLES_OUT}/supervisor
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -89,7 +90,7 @@ foreach(program fibonacci_action_server fibonacci_action_client)
 endforeach()
 
 # Transforms need no message type of their own, and neither does a program that only counts.
-foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog lockstep costmap_guard)
+foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog lockstep costmap_guard supervisor)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -121,7 +122,7 @@ install(TARGETS ros2_with_crom DESTINATION lib/${PROJECT_NAME})
 foreach(program talker local_talker signed_talker guarded_listener listener relay metronome pipeline ordered heater
     add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
-    watchdog memory activities lockstep rover mode_manager)
+    watchdog memory activities lockstep rover mode_manager supervisor)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -146,6 +147,9 @@ if(crom_ada_AVAILABLE)
   # Without messages: components that live as one.
   crom_ada_add_executable(group_ada ada/group.adb)
   install(PROGRAMS ${group_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  # Without messages either: it looks at other components and asks them.
+  crom_ada_add_executable(supervisor_ada ada/supervisor.adb)
+  install(PROGRAMS ${supervisor_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   # Without messages either: two activities that share a costmap in place.
   crom_ada_add_executable(costmap_guard_ada ada/costmap_guard.adb)
   install(PROGRAMS ${costmap_guard_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})

@@ -883,6 +883,35 @@ def test_a_costmap_guarded_between_two_activities():
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_supervisor_in_every_language_sees_and_asks_another_component(processes):
+    # D-123: what crom ps and crom top read, and crom lifecycle set does, from a program.
+    for language, suffix in LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-supervisor-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 39)
+        try:
+            processes.start(f'talker-sup-{language}', [required('crom_examples', 'talker')], env)
+            relay = processes.start(f'relay-sup-{language}', [required('crom_examples', 'relay')], env)
+            done = subprocess.run(
+                [required('crom_examples', 'supervisor' + suffix)],
+                env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            lines = done.stdout.splitlines()
+            assert lines[0] == '/relay: active, 1 cycle(s), the first at 2.0 Hz', what
+            words = lines[1].split()
+            assert lines[1].startswith('/relay (topic): 1 writer(s), ') and 1.0 <= float(words[4]) <= 3.0, what
+            assert lines[2:] == ['deactivate: done', '/relay: inactive', 'activate: done'], what
+            # The relay went on after it: back at work.
+            wait_until(lambda: len(lines_with(relay, '(new)')) + len(lines_with(relay, '(again)')) >= 1,
+                       f'the relay of {language} at work', [relay])
+        finally:
+            for tag in (f'talker-sup-{language}', f'relay-sup-{language}'):
+                if tag in processes.by_tag:
+                    processes.kill(tag)
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_heater_in_every_language_is_taken_through_its_life_from_outside(processes):
     # A component that starts unconfigured and is told what to do with `crom lifecycle`.
     for language, suffix in NOT_ADA_LANGUAGES.items():
