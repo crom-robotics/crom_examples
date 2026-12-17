@@ -62,6 +62,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/lockstep
   ${CROM_EXAMPLES_OUT}/rover
   ${CROM_EXAMPLES_OUT}/mode_manager
+  ${CROM_EXAMPLES_OUT}/costmap_guard
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -88,7 +89,7 @@ foreach(program fibonacci_action_server fibonacci_action_client)
 endforeach()
 
 # Transforms need no message type of their own, and neither does a program that only counts.
-foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog lockstep)
+foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog lockstep costmap_guard)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -145,6 +146,9 @@ if(crom_ada_AVAILABLE)
   # Without messages: components that live as one.
   crom_ada_add_executable(group_ada ada/group.adb)
   install(PROGRAMS ${group_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  # Without messages either: two activities that share a costmap in place.
+  crom_ada_add_executable(costmap_guard_ada ada/costmap_guard.adb)
+  install(PROGRAMS ${costmap_guard_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   # Without messages either: a loop and an activity that only count.
   crom_ada_add_executable(two_rates_ada ada/two_rates.adb)
   install(PROGRAMS ${two_rates_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})

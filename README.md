@@ -20,6 +20,7 @@ walks through them.
 | `ordered` | Three processes in three languages in an order declared in `ordered.system.yaml`, not in their code (`crom schedule set ordered.system.yaml`) |
 | `two_rates` | A fast loop and a slow activity, in threads CROM makes |
 | `activities` | A component with two activities, each in a thread CROM makes |
+| `costmap_guard` | A large state (a costmap) shared in place by two activities, without priority inversion (not in Python) |
 | `heater` | Life cycle, driven with `crom lifecycle` or `ros2 lifecycle` |
 | `add_two_ints_server`, `add_two_ints_client` | Services |
 | `cruise` | Parameters, also from a parameter file (`params/`) |

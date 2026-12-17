@@ -853,6 +853,34 @@ def test_a_component_with_two_activities():
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_costmap_guarded_between_two_activities():
+    # Large state in place (D-98): not in Python, whose lock already serializes everything.
+    for language, suffix in {n: s for n, s in LANGUAGES.items() if n != 'python'}.items():
+        shm = pathlib.Path(f'/dev/shm/crom-costmap-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'costmap_guard' + suffix), '5'],
+                env=domain_env(shm, 38), capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            lines = done.stdout.splitlines()
+            maps = [line for line in lines if line.startswith('Map ')]
+            assert [line.split(':')[0] for line in maps] == [f'Map {n}' for n in range(1, 6)], what
+            assert [line.split(': ')[1].split(',')[0] for line in maps] == [
+                f'row {n} painted' for n in range(5)], what
+            words = lines[-1].split()
+            assert words[:3] == ['Stopped:', '5', 'rows,'], what
+            # Five rows at 5 Hz are a second: about 100 checks at 100 Hz.
+            checks = int(words[3])
+            assert checks >= 50, what
+            # Every row and every check used it once.
+            used = int(words[words.index('used') + 1])
+            assert used == 5 + checks, what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_heater_in_every_language_is_taken_through_its_life_from_outside(processes):
     # A component that starts unconfigured and is told what to do with `crom lifecycle`.
     for language, suffix in NOT_ADA_LANGUAGES.items():
