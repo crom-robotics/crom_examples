@@ -54,7 +54,8 @@ int main()
           }
         } else if (now == "safe_stop" && since >= 3) {
           std::cout << "Cycle " << cycle.number() << ": in safe_stop, trying nominal" << std::endl;
-          asked.emplace(modes.set("nominal"));
+          // Why, for `crom mode log`.
+          asked.emplace(modes.set("nominal", "three cycles in safe_stop"));
           since = 0;
         }
       });

@@ -38,7 +38,7 @@ fn main() -> Result<(), crom::Error> {
             if let Some(outcome) = request.outcome()? {
                 match outcome {
                     Outcome::Reached => println!("Cycle {}: back in nominal", ctx.cycle()),
-                    Outcome::NotReached { now, why } => {
+                    Outcome::NotReached { now, why, .. } => {
                         println!("Cycle {}: not yet, in {} ({why})", ctx.cycle(), now.unwrap_or_default())
                     }
                 }
@@ -46,7 +46,8 @@ fn main() -> Result<(), crom::Error> {
             }
         } else if now == "safe_stop" && since >= 3 {
             println!("Cycle {}: in safe_stop, trying nominal", ctx.cycle());
-            asked = Some(modes.set("nominal"));
+            // Why, for `crom mode log`.
+            asked = Some(modes.set_because("nominal", "three cycles in safe_stop"));
             since = 0;
         }
         Ok(())

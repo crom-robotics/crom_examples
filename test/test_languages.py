@@ -566,7 +566,9 @@ def test_a_mode_manager_in_every_language_brings_the_robot_back(processes, tmp_p
                        f'the {language} manager to try', [manager, cromd])
             # The lidar back: the manager brings the robot back to nominal.
             processes.start(f'lidar{n}b', [required('crom_examples', 'rover'), 'lidar'], env)
-            wait_until(lambda: mode_line() == 'mode: nominal (/mode_manager)', 'nominal again', [manager, cromd])
+            # Asked with a reason, which the cause says (D-121).
+            wait_until(lambda: mode_line() == 'mode: nominal (/mode_manager: three cycles in safe_stop)',
+                       'nominal again', [manager, cromd])
             wait_until(lambda: 'back in nominal' in manager.read_text(), f'the {language} manager to say it',
                        [manager])
             assert 'in safe_stop, trying nominal' in manager.read_text(), language

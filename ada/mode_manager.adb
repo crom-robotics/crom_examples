@@ -78,7 +78,8 @@ procedure Mode_Manager is
          end;
       elsif Found and then To_String (Said.data) = "safe_stop" and then Since >= 3 then
          Say ("Cycle " & Image (Cycle.Number) & ": in safe_stop, trying nominal");
-         Modes.Set ("nominal", Asked);
+         --  Why, for `crom mode log`.
+         Modes.Set ("nominal", Asked, Reason => "three cycles in safe_stop");
          Asking := True;
          Since := 0;
       end if;

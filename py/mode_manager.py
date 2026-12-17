@@ -51,7 +51,8 @@ def main():
                 state['asked'] = None
         elif now == 'safe_stop' and state['since'] >= 3:
             print(f'Cycle {cycle.number}: in safe_stop, trying nominal', flush=True)
-            state['asked'] = modes.set('nominal')
+            # Why, for `crom mode log`.
+            state['asked'] = modes.set('nominal', 'three cycles in safe_stop')
             state['since'] = 0
 
     component.run(step, hz=1.0, inputs=[mode])
