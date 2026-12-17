@@ -58,6 +58,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/switchboard
   ${CROM_EXAMPLES_OUT}/watchdog
   ${CROM_EXAMPLES_OUT}/memory
+  ${CROM_EXAMPLES_OUT}/camera
   ${CROM_EXAMPLES_OUT}/lockstep
   ${CROM_EXAMPLES_OUT}/rover
   ${CROM_EXAMPLES_OUT}/mode_manager

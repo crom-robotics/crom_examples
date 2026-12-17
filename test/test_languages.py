@@ -872,7 +872,8 @@ def test_a_heater_in_every_language_is_taken_through_its_life_from_outside(proce
             wait_until(
                 lambda: crom_command('get', '/heater') == (0, 'unconfigured'),
                 f'the {language} heater to be there, unconfigured', [log])
-            assert crom_command('list')[1].split()[-3:] == ['/heater', str(
+            # The component, where it runs, its process and its state.
+            assert crom_command('list')[1].split()[-4:] == ['/heater', 'local', str(
                 processes.by_tag[f'heater-{language}'].pid), 'unconfigured']
             # What does not start from where it is is refused, and nothing runs.
             code, text = crom_command('set', '/heater', 'activate')
@@ -904,7 +905,7 @@ def test_a_heater_in_every_language_is_taken_through_its_life_from_outside(proce
             assert len(lines) >= 6 and all(line.startswith(('[INFO] [', '[WARN] [')) for line in lines), text
             assert any(line.startswith('[WARN] [') and 'Refusing to clean up' in line for line in lines), text
             code, text = crom_command('get', '/heater')
-            assert code == 1 and 'no local component' in text, text
+            assert code == 1 and "no component called '/heater' runs cycles" in text, text
         finally:
             processes.stop()
             shutil.rmtree(shm, ignore_errors=True)
@@ -2375,7 +2376,7 @@ def test_a_ros_2_node_with_a_real_time_loop_of_crom_in_the_same_program(processe
 
 def test_a_camera_publishes_images_on_a_topic_of_declared_size():
     # 900 KiB images on a fixed topic: declared once, every frame fits.
-    for suffix in ('_cpp', '_py'):
+    for suffix in ('', '_cpp', '_py'):
         shm = pathlib.Path(f'/dev/shm/crom-camera-{os.getpid()}{suffix}')
         shutil.rmtree(shm, ignore_errors=True)
         try:

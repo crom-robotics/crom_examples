@@ -12,7 +12,7 @@ walks through them.
 | `talker`, `listener` | Publishing and reading a topic, also with ROS 2 nodes |
 | `local_talker` | A topic that never leaves this machine (`Options::local`) |
 | `signed_talker`, `guarded_listener` | Signed messages (`Options::integrity`): the listener takes what was signed and refuses the rest, such as what `talker` says, as if it had not come |
-| `camera` | Images (900 KiB) on a topic whose size is declared, C++ and Python |
+| `camera` | Images (900 KiB) on a topic whose size is declared, Rust, C++ and Python. Declaring it is optional (a topic grows by itself); it is what real time needs: memory taken once |
 | `memory` | How much memory a topic takes: it grows when a message does not fit, or is fixed for real time |
 | `relay` | A component that runs at a rate: cycles, deadlines, `crom ps` |
 | `metronome` | Real time: `metronome rt` |
