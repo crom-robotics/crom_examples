@@ -55,7 +55,10 @@ fn main() -> Result<(), crom::Error> {
         Answer::Done => "done".to_string(),
         Answer::NotDone { why, .. } => format!("not done ({why})"),
     };
-    println!("deactivate: {}", said(manager.transition("/relay", Transition::Deactivate).wait(Duration::from_secs(5))?));
+    println!(
+        "deactivate: {}",
+        said(manager.transition("/relay", Transition::Deactivate).wait(Duration::from_secs(5))?)
+    );
     let now = observe(&domain, "/relay").ok().and_then(|v| v.state).map_or("unknown", State::name);
     println!("/relay: {}", now.to_lowercase());
     println!("activate: {}", said(manager.transition("/relay", Transition::Activate).wait(Duration::from_secs(5))?));
