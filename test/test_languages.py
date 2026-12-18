@@ -38,7 +38,20 @@ TIMEOUT = 30.0
 TYPESCRIPT = {'typescript': '_ts'} if os.environ.get('CROM_TEST_TYPESCRIPT', '1') == '1' else {}
 # The languages with services, actions and parameters: Rust, C++, Python and TypeScript.
 WITH_TYPESCRIPT = {**{name: suffix for name, suffix in LANGUAGES.items() if name != 'ada'}, **TYPESCRIPT}
-SERVICE_LANGUAGES = list(WITH_TYPESCRIPT)
+# What Ada has of the services, actions, parameters and transforms (D-126), as it gets them.
+ADA_HAS = {'services'}
+
+
+def speaking(feature):
+    """The languages (and the suffix of their programs) that have `feature`."""
+    return {name: suffix for name, suffix in {**LANGUAGES, **TYPESCRIPT}.items()
+            if name != 'ada' or feature in ADA_HAS}
+
+
+SERVICE_SUFFIXES = speaking('services')
+SERVICE_LANGUAGES = list(SERVICE_SUFFIXES)
+ACTION_SUFFIXES = speaking('actions')
+ACTION_LANGUAGES = list(ACTION_SUFFIXES)
 
 
 def executable(package, name):
@@ -1140,14 +1153,14 @@ def test_a_cruise_in_every_language_takes_and_changes_its_parameters(processes):
             shutil.rmtree(shm, ignore_errors=True)
 
 
-@pytest.mark.parametrize('server', SERVICE_LANGUAGES)
+@pytest.mark.parametrize('server', ACTION_LANGUAGES)
 def test_an_action_is_served_and_asked(processes, server):
     # The action of the ROS 2 tutorials, between CROM components: no daemon, no network.
     # The server of each language is asked by the client of every language.
     shm = pathlib.Path(f'/dev/shm/crom-action-{os.getpid()}')
     shutil.rmtree(shm, ignore_errors=True)
     env = domain_env(shm, 35)
-    suffixes = WITH_TYPESCRIPT
+    suffixes = ACTION_SUFFIXES
     languages = list(suffixes)
     clients = {
         name: [required('crom_examples', 'fibonacci_action_client' + suffixes[name])]
@@ -1223,7 +1236,8 @@ def where(log, frame='moon'):
     return found
 
 
-TF_LANGUAGES = SERVICE_LANGUAGES
+TF_SUFFIXES = speaking('tf')
+TF_LANGUAGES = list(TF_SUFFIXES)
 
 
 @pytest.mark.parametrize('teller', TF_LANGUAGES)
@@ -1235,9 +1249,9 @@ def test_transforms_are_told_and_asked(processes, teller):
     env = domain_env(shm, 36)
     try:
         told = processes.start(
-            'broadcaster', [required('crom_examples', 'tf_broadcaster' + WITH_TYPESCRIPT[teller])], env)
+            'broadcaster', [required('crom_examples', 'tf_broadcaster' + TF_SUFFIXES[teller])], env)
         for language in TF_LANGUAGES:
-            listener = required('crom_examples', 'tf_listener' + WITH_TYPESCRIPT[language])
+            listener = required('crom_examples', 'tf_listener' + TF_SUFFIXES[language])
             log = processes.start(f'listener_{language}', [listener], env)
             wait_until(
                 lambda: len(where(log)) >= 4, f'the {language} listener to find the moon',
@@ -1358,7 +1372,7 @@ def test_a_recording_played_with_its_clock_is_the_time_of_everybody(processes, l
         record_the_moon(processes, crom, env, file)
         assert clock_says(crom, env).startswith('Source: system\n')
         log = processes.start(
-            'listener', [required('crom_examples', 'tf_listener' + WITH_TYPESCRIPT[language])], env)
+            'listener', [required('crom_examples', 'tf_listener' + TF_SUFFIXES[language])], env)
         time.sleep(0.5)
         play = processes.start('play', [crom, 'bag', 'play', file, '--clock'], env)
         wait_until(lambda: len(where(log)) >= 3, 'the listener to find the moon', [log, play])
@@ -1394,7 +1408,7 @@ def test_a_recording_played_in_lockstep_gives_the_same_every_time(processes, lan
     try:
         record_the_moon(processes, crom, env, file)
         log = processes.start(
-            'listener', [required('crom_examples', 'tf_listener' + WITH_TYPESCRIPT[language])], env)
+            'listener', [required('crom_examples', 'tf_listener' + TF_SUFFIXES[language])], env)
         time.sleep(0.6)
         seen = []
         for _ in range(3):
@@ -1426,11 +1440,11 @@ def test_a_service_is_served_and_asked(processes, server):
     shutil.rmtree(shm, ignore_errors=True)
     env = domain_env(shm, 33)
     clients = {
-        name: [required('crom_examples', 'add_two_ints_client' + WITH_TYPESCRIPT[name])]
+        name: [required('crom_examples', 'add_two_ints_client' + SERVICE_SUFFIXES[name])]
         for name in SERVICE_LANGUAGES}
     try:
         log = processes.start(
-            'server', [required('crom_examples', 'add_two_ints_server' + WITH_TYPESCRIPT[server])], env)
+            'server', [required('crom_examples', 'add_two_ints_server' + SERVICE_SUFFIXES[server])], env)
         asked = 0
         for client in clients.values():
             # The last one wraps around, as the sum of two 64-bit numbers does.
@@ -1672,7 +1686,7 @@ def test_services_are_asked_and_served_across_ros_2(processes):
         for language in SERVICE_LANGUAGES:
             tag = f'server_{language}'
             server = processes.start(
-                tag, [required('crom_examples', 'add_two_ints_server' + WITH_TYPESCRIPT[language])], env)
+                tag, [required('crom_examples', 'add_two_ints_server' + SERVICE_SUFFIXES[language])], env)
             for _ in range(2):
                 done = run_to_the_end(ros_client, env, [server, cromd, router])
                 heard_back = done.stdout + done.stderr
@@ -1690,7 +1704,7 @@ def test_services_are_asked_and_served_across_ros_2(processes):
             'ros_server', [required('demo_nodes_cpp', 'add_two_ints_server')], env)
         asked = 0
         for language in SERVICE_LANGUAGES:
-            client = [required('crom_examples', 'add_two_ints_client' + WITH_TYPESCRIPT[language])]
+            client = [required('crom_examples', 'add_two_ints_client' + SERVICE_SUFFIXES[language])]
             for a, b in ((20, 22), (-5, 3)):
                 done = run_to_the_end(
                     client + [str(a), str(b)], env, [ros_server, cromd, router])
@@ -2341,7 +2355,7 @@ def test_a_switchboard_in_every_language_moves_a_server_while_it_runs(processes)
     # A service moves as one, from outside: the switchboard points the server at /sum for a
     # while, a client asks there, and then the server goes back where it was declared.
     for language in SERVICE_LANGUAGES:
-        suffix = WITH_TYPESCRIPT[language]
+        suffix = SERVICE_SUFFIXES[language]
         shm = pathlib.Path(f'/dev/shm/crom-switchboard-srv-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 157)
@@ -2399,7 +2413,7 @@ def test_crom_remap_rewires_running_components_of_every_language(processes):
             before = len(heard(listener))
             time.sleep(2.5)
             assert len(heard(listener)) == before, f'{language}: still heard after --reset'
-            if language not in SERVICE_LANGUAGES:
+            if language not in ACTION_LANGUAGES:
                 continue
             # An action server, while it serves: moved with all its parts, asked there.
             processes.start(

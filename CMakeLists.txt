@@ -194,6 +194,12 @@ if(crom_ada_AVAILABLE)
   # A program that manages the modes, reading them on /crom/mode.
   crom_ada_add_executable(mode_manager_ada ada/mode_manager.adb TYPES std_msgs/msg/String)
   install(PROGRAMS ${mode_manager_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  # Services: the server and the client of the ROS 2 demos.
+  foreach(program add_two_ints_server add_two_ints_client)
+    crom_ada_add_executable(${program}_ada ada/${program}.adb
+      TYPES example_interfaces/srv/AddTwoInts_Request example_interfaces/srv/AddTwoInts_Response)
+    install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  endforeach()
   # A simulator that waits for the cycles, without messages too.
   crom_ada_add_executable(lockstep_ada ada/lockstep.adb)
   install(PROGRAMS ${lockstep_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
