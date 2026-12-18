@@ -720,9 +720,13 @@ def test_a_rover_part_that_dies_is_started_again_and_lost_when_it_does_not_come_
         wait_until(lambda: mode_line().startswith('mode: degraded (rule lost /camera: its restarts gave up'),
                    'degraded', [cromd])
         log = (tmp_path / 'cromd.log').read_text(errors='replace')
-        for said in ['cromd: restart: /camera came back at work (its process was started again): 1 of 1',
-                     'cromd: restart: /camera is lost: its process did not come back in 3 s']:
-            assert said in log, f'{said!r} not in the log of cromd'
+        # Seen already at work, or still in its first state and taken to work by cromd: which
+        # depends on when cromd looks; counted the same.
+        back = ['cromd: restart: /camera came back at work (its process was started again): 1 of 1',
+                'cromd: restart: /camera put back to work (its process came back): 1 of 1']
+        assert any(said in log for said in back), f'neither of {back!r} in the log of cromd'
+        said = 'cromd: restart: /camera is lost: its process did not come back in 3 s'
+        assert said in log, f'{said!r} not in the log of cromd'
     finally:
         processes.stop()
         shutil.rmtree(shm, ignore_errors=True)

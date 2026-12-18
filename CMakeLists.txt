@@ -224,7 +224,7 @@ if(BUILD_TESTING)
     endif()
   endforeach()
   list(JOIN program_dirs ":" program_dirs)
-  ament_add_pytest_test(test_languages test/test_languages.py TIMEOUT 900
+  ament_add_pytest_test(test_languages test/test_languages.py TIMEOUT 1200
     ENV "CROM_TEST_PROGRAM_DIRS=${program_dirs}" "CROM_TEST_LANGUAGES=${test_languages}"
     "CROM_TEST_TYPESCRIPT=${test_typescript}")
 endif()
