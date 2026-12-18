@@ -872,7 +872,7 @@ def test_a_component_with_a_fast_loop_and_a_slow_one():
 
 def test_a_component_with_two_activities():
     # Each activity in a thread CROM makes; when one ends, the other ends with it.
-    for language, suffix in LANGUAGES.items():
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-activities-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         try:
@@ -1013,7 +1013,7 @@ def test_a_heater_in_every_language_is_taken_through_its_life_from_outside(proce
 def test_a_group_in_every_language_lives_as_one_and_in_order(processes):
     # A robot that leads its base and its arm: their code runs in order, all or none going
     # up, and the group is taken through its life from outside by asking the leader.
-    for language, suffix in LANGUAGES.items():
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-group-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 33)

@@ -138,8 +138,10 @@ if(crom_ts_AVAILABLE)
   set(types_fibonacci_action_server example_interfaces/action/Fibonacci)
   set(types_fibonacci_action_client example_interfaces/action/Fibonacci)
   set(types_mode_manager std_msgs/msg/String)
+  set(types_activities example_interfaces/msg/String)
   foreach(program talker listener add_two_ints_server add_two_ints_client
-      fibonacci_action_server fibonacci_action_client cruise tf_broadcaster tf_listener switchboard mode_manager)
+      fibonacci_action_server fibonacci_action_client cruise tf_broadcaster tf_listener switchboard mode_manager
+      activities group)
     if(types_${program})
       crom_ts_add_program(${program}_ts ts/${program}.ts TYPES ${types_${program}})
     else()
