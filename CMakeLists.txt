@@ -200,6 +200,9 @@ if(crom_ada_AVAILABLE)
       TYPES example_interfaces/srv/AddTwoInts_Request example_interfaces/srv/AddTwoInts_Response)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()
+  # Parameters, declared with their limits.
+  crom_ada_add_executable(cruise_ada ada/cruise.adb TYPES example_interfaces/msg/String)
+  install(PROGRAMS ${cruise_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   # A simulator that waits for the cycles, without messages too.
   crom_ada_add_executable(lockstep_ada ada/lockstep.adb)
   install(PROGRAMS ${lockstep_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})

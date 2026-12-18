@@ -39,7 +39,7 @@ TYPESCRIPT = {'typescript': '_ts'} if os.environ.get('CROM_TEST_TYPESCRIPT', '1'
 # The languages with services, actions and parameters: Rust, C++, Python and TypeScript.
 WITH_TYPESCRIPT = {**{name: suffix for name, suffix in LANGUAGES.items() if name != 'ada'}, **TYPESCRIPT}
 # What Ada has of the services, actions, parameters and transforms (D-126), as it gets them.
-ADA_HAS = {'services'}
+ADA_HAS = {'services', 'parameters'}
 
 
 def speaking(feature):
@@ -765,8 +765,7 @@ def test_crom_hello_is_an_extension_of_crom_installed_by_this_package(processes)
 
 # Sequences of components, in every language (Ada: Crom.Activities.Sequence).
 SEQUENCE_LANGUAGES = LANGUAGES
-# The examples with code for their transitions or parameters (heater, cruise) have no Ada
-# version.
+# The example with code for its transitions (heater) has no Ada version.
 NOT_ADA_LANGUAGES = {name: suffix for name, suffix in LANGUAGES.items() if name != 'ada'}
 
 
@@ -1074,7 +1073,7 @@ def test_a_group_in_every_language_lives_as_one_and_in_order(processes):
 def test_a_cruise_in_every_language_takes_and_changes_its_parameters(processes):
     # A component with parameters, given a value when it starts and told others with
     # `crom param` while it runs: no daemon, no network.
-    for language, suffix in WITH_TYPESCRIPT.items():
+    for language, suffix in speaking('parameters').items():
         shm = pathlib.Path(f'/dev/shm/crom-cruise-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 34)
@@ -1823,7 +1822,9 @@ def test_the_parameters_of_a_cruise_are_those_of_a_ros_2_node(processes):
         cromd = processes.start('cromd', [required('crom', 'cromd')], env)
         time.sleep(0.5)
         first = True
-        for language, suffix in NOT_ADA_LANGUAGES.items():
+        for language, suffix in LANGUAGES.items():
+            if language == 'ada' and 'parameters' not in ADA_HAS:
+                continue
             tag = f'cruise-{language}'
             log = processes.start(
                 tag, [required('crom_examples', 'cruise' + suffix), '--ros-args', '-p',
