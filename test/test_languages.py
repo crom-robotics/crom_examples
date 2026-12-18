@@ -1551,6 +1551,59 @@ def test_every_language_talks_with_ros_2_nodes(processes):
 
 
 @pytest.mark.skipif(
+    executable('rmw_zenoh_cpp', 'rmw_zenohd') is None or executable('demo_nodes_cpp', 'talker') is None,
+    reason='needs rmw_zenoh_cpp and demo_nodes_cpp')
+def test_a_remap_while_running_reaches_the_nodes_of_rclcpp(processes):
+    # Hot remapping from outside, with rclcpp nodes on the other side: a talker of every
+    # language moved to /chatter2, where a demo listener hears it; and a listener of every
+    # language moved to /chatter2, where a demo talker publishes.
+    port = free_port()
+    shm = pathlib.Path(f'/dev/shm/crom-ros-remap-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 26)
+    env.update(
+        RMW_IMPLEMENTATION='rmw_zenoh_cpp', ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST',
+        CROM_ZENOH_ROUTER=f'tcp/127.0.0.1:{port}', ROS_LOG_DIR=str(processes.tmp_path / 'ros_log'))
+    router_env = dict(env, ZENOH_CONFIG_OVERRIDE=(
+        f'listen/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false'))
+    env['ZENOH_CONFIG_OVERRIDE'] = (
+        f'connect/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false')
+    try:
+        router = processes.start('router', [required('rmw_zenoh_cpp', 'rmw_zenohd')], router_env)
+        time.sleep(2.0)
+        cromd = processes.start('cromd', [required('crom', 'cromd')], env)
+        time.sleep(0.5)
+        ros_listener = processes.start(
+            'ros_listener', [required('demo_nodes_cpp', 'listener'), '--ros-args', '-r', 'chatter:=chatter2'], env)
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+            # One writer of /chatter2 at a time, so that who is heard is who was moved.
+            processes.start(f'talker_{language}', [required('crom_examples', 'talker' + suffix)], env)
+            listener = processes.start(f'listener_{language}', [required('crom_examples', 'listener' + suffix)], env)
+            wait_until(lambda: len(heard(listener)) >= 1, f'the {language} listener on /chatter', [listener])
+            # The talker, to /chatter2: the demo listener hears it there.
+            before = len(heard(ros_listener))
+            done = crom_says(env, 'remap', '/talker', '/chatter:=/chatter2')
+            assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+            wait_until(lambda: len(heard(ros_listener)) >= before + 2,
+                       f'the demo listener to hear the {language} talker on /chatter2', [ros_listener, cromd, router])
+            processes.kill(f'talker_{language}')
+            # The listener, to /chatter2, where a demo talker of rclcpp is the only writer now.
+            ros_talker = f'ros_talker_{language}'
+            processes.start(
+                ros_talker, [required('demo_nodes_cpp', 'talker'), '--ros-args', '-r', 'chatter:=chatter2'], env)
+            done = crom_says(env, 'remap', '/listener', '/chatter:=/chatter2')
+            assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+            before = len(heard(listener))
+            wait_until(lambda: len(heard(listener)) >= before + 2,
+                       f'the {language} listener to hear the demo talker on /chatter2', [listener, cromd])
+            processes.kill(ros_talker)
+            processes.kill(f'listener_{language}')
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
+
+
+@pytest.mark.skipif(
     executable('rmw_zenoh_cpp', 'rmw_zenohd') is None or executable('demo_nodes_cpp', 'listener') is None,
     reason='needs rmw_zenoh_cpp and demo_nodes_cpp')
 def test_a_local_topic_is_heard_here_and_never_by_ros_2(processes):
@@ -2319,6 +2372,55 @@ def test_a_switchboard_in_every_language_moves_a_server_while_it_runs(processes)
 
 
 @pytest.mark.skipif(executable('rmw_zenoh_cpp', 'rmw_zenohd') is None, reason='needs rmw_zenoh_cpp (its router)')
+def test_crom_remap_rewires_running_components_of_every_language(processes):
+    # The hot remapping of the command line (crom remap), on components of every language
+    # while they run: the output of a talker, and an action server with all its parts; then
+    # --reset puts them back where they were declared.
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+        shm = pathlib.Path(f'/dev/shm/crom-remap-cli-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 36)
+        try:
+            listener = processes.start(
+                f'listener-{language}',
+                [required('crom_examples', 'listener'), '--ros-args', '-r', 'chatter:=/chatter2'], env)
+            processes.start(f'talker-{language}', [required('crom_examples', 'talker' + suffix)], env)
+            wait_until(lambda: '/chatter' in crom_says(env, 'remap', '/talker').stdout,
+                       f'the {language} talker to be seen', [listener])
+            assert heard(listener) == [], f'{language}: heard before the remap'
+            # Its output, to where the listener reads: heard there.
+            done = crom_says(env, 'remap', '/talker', '/chatter:=/chatter2')
+            assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+            wait_until(lambda: len(heard(listener)) >= 2, f'the {language} talker heard on /chatter2', [listener])
+            # Back where it was declared: no longer heard there.
+            done = crom_says(env, 'remap', '/talker', '--reset')
+            assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+            time.sleep(1.5)
+            before = len(heard(listener))
+            time.sleep(2.5)
+            assert len(heard(listener)) == before, f'{language}: still heard after --reset'
+            if language not in SERVICE_LANGUAGES:
+                continue
+            # An action server, while it serves: moved with all its parts, asked there.
+            processes.start(
+                f'server-{language}', [required('crom_examples', 'fibonacci_action_server' + suffix)], env)
+            client = [required('crom_examples', 'fibonacci_action_client'), '4']
+            ready = subprocess.run(client, env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            assert ready.stdout.splitlines()[-1] == 'Result: 0 1 1 2 3 5', f'{language}: {ready.stdout}{ready.stderr}'
+            done = crom_says(env, 'remap', '/fibonacci_action_server', '/fibonacci:=/fib2')
+            assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+            moved = subprocess.run(client + ['--ros-args', '-r', 'fibonacci:=/fib2'], env=env,
+                                   capture_output=True, text=True, timeout=TIMEOUT)
+            assert moved.stdout.splitlines()[-1] == 'Result: 0 1 1 2 3 5', f'{language}: {moved.stdout}{moved.stderr}'
+            done = crom_says(env, 'remap', '/fibonacci_action_server', '--reset')
+            assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+            back = subprocess.run(client, env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            assert back.stdout.splitlines()[-1] == 'Result: 0 1 1 2 3 5', f'{language}: {back.stdout}{back.stderr}'
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_switchboard_in_every_language_rewires_a_listener_of_another_machine(processes):
     # Two machines: two shared memory directories, each with its cromd, joined by a router.
     # The listener and the talker run on B; the switchboard runs on A, unchanged.
