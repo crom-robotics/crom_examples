@@ -126,6 +126,20 @@ foreach(program talker local_talker signed_talker guarded_listener listener rela
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
+# And in TypeScript, for Node (D-120): `ros2 run crom_examples talker_ts`, `listener_ts`.
+find_package(crom_ts QUIET)
+if(crom_ts_AVAILABLE)
+  foreach(program talker listener add_two_ints_server add_two_ints_client
+      fibonacci_action_server fibonacci_action_client cruise tf_broadcaster tf_listener switchboard mode_manager)
+    crom_ts_add_program(${program}_ts ts/${program}.ts)
+    install(PROGRAMS ${${program}_ts_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  endforeach()
+  set(test_typescript 1)
+else()
+  set(test_typescript 0)
+  message(STATUS "CROM for TypeScript is not available: the TypeScript examples are not built")
+endif()
+
 # An extension of crom: installed as `crom-hello`, it makes `crom hello` (D-107).
 install(PROGRAMS py/crom_hello.py DESTINATION lib/${PROJECT_NAME} RENAME crom-hello)
 
@@ -197,8 +211,9 @@ if(BUILD_TESTING)
     endif()
   endforeach()
   list(JOIN program_dirs ":" program_dirs)
-  ament_add_pytest_test(test_languages test/test_languages.py TIMEOUT 600
-    ENV "CROM_TEST_PROGRAM_DIRS=${program_dirs}" "CROM_TEST_LANGUAGES=${test_languages}")
+  ament_add_pytest_test(test_languages test/test_languages.py TIMEOUT 900
+    ENV "CROM_TEST_PROGRAM_DIRS=${program_dirs}" "CROM_TEST_LANGUAGES=${test_languages}"
+    "CROM_TEST_TYPESCRIPT=${test_typescript}")
 endif()
 
 ament_package()

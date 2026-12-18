@@ -15,6 +15,7 @@
   <depend>crom</depend>
   <!-- The C++ API -->
   <depend>crom_cpp</depend>
+  <depend>crom_ts</depend>
   <!-- The Python API -->
   <exec_depend>crom_py</exec_depend>
   <!-- The Ada API; its examples are built only where it found an Ada compiler -->
