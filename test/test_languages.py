@@ -2537,11 +2537,12 @@ def speeds(log):
 @pytest.mark.skipif(
     executable('rmw_zenoh_cpp', 'rmw_zenohd') is None or not has_ros2('ros2topic'),
     reason='needs rmw_zenoh_cpp and ros2 topic')
-def test_a_ros_2_node_with_a_real_time_loop_of_crom_in_the_same_program(processes):
-    # rclcpp takes /cmd_vel, a 500 Hz activity of CROM drives the motor, rclcpp tells
+@pytest.mark.parametrize('suffix', ['', '_py'])
+def test_a_ros_2_node_with_a_real_time_loop_of_crom_in_the_same_program(processes, suffix):
+    # rclcpp (rclpy) takes /cmd_vel, a 500 Hz activity of CROM drives the motor, rclcpp tells
     # /motor/velocity: ROS 2 tools on both ends, CROM in between, one process.
     port = free_port()
-    shm = pathlib.Path(f'/dev/shm/crom-ros-mixed-{os.getpid()}')
+    shm = pathlib.Path(f'/dev/shm/crom-ros-mixed-{os.getpid()}{suffix}')
     shutil.rmtree(shm, ignore_errors=True)
     env = domain_env(shm, 25)
     env.update(
@@ -2554,7 +2555,7 @@ def test_a_ros_2_node_with_a_real_time_loop_of_crom_in_the_same_program(processe
     try:
         router = processes.start('router', [required('rmw_zenoh_cpp', 'rmw_zenohd')], router_env)
         time.sleep(2.0)
-        log = processes.start('mixed', [required('crom_examples', 'ros2_with_crom')], env)
+        log = processes.start('mixed', [required('crom_examples', 'ros2_with_crom' + suffix)], env)
         logs = [log, router]
         # Nobody asks yet: stopped, and said why.
         wait_until(lambda: len(lines_with(log, 'braking')) >= 3, 'the motor to wait braked', logs)
@@ -2568,7 +2569,7 @@ def test_a_ros_2_node_with_a_real_time_loop_of_crom_in_the_same_program(processe
         logs += [echo, pub]
         wait_until(lambda: 0.5 in speeds(log), 'the motor to reach what ROS 2 asked', logs)
         # Its activities are of the process (D-124): CROM sees it as the program, at work.
-        state = subprocess.run([required('bin', 'crom'), 'lifecycle', 'get', '/ros2_with_crom'], env=env,
+        state = subprocess.run([required('bin', 'crom'), 'lifecycle', 'get', '/ros2_with_crom' + suffix], env=env,
                                capture_output=True, text=True, timeout=TIMEOUT)
         assert state.stdout.strip() == 'active', state.stdout + state.stderr
         wait_until(lambda: '0.5' in echo.read_text().split(), 'ROS 2 to see the motor at 0.5', logs)
@@ -2588,6 +2589,33 @@ def test_a_ros_2_node_with_a_real_time_loop_of_crom_in_the_same_program(processe
     finally:
         processes.stop()
         shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_a_motor_loop_on_a_schedule_in_a_program_that_is_not_a_component():
+    # Activities of the process: a 500 Hz loop takes the orders of a teleop that dies after
+    # two seconds, reaches what it asks, and brakes by itself once its last order is old.
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+        shm = pathlib.Path(f'/dev/shm/crom-motor-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'motor' + suffix), '30'],
+                env=domain_env(shm, 38), capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            told = [float(line.split('speed ')[1].split()[0])
+                    for line in done.stdout.splitlines() if line.startswith('Report ')]
+            assert len(told) >= 25, what
+            # Up to what was asked, never faster than 2 m/s² (0.2 m/s between two reports,
+            # and something for a report that came late), and never past it.
+            assert max(told) == 0.5, what
+            assert all(abs(b - a) <= 0.3 for a, b in zip(told, told[1:])), what
+            # The teleop went silent at 2 s: braked well before the end, at 3 s.
+            assert told[-1] == 0.0, what
+            stopped = [line for line in done.stdout.splitlines() if line.startswith('Stopped: ')]
+            assert stopped and int(stopped[0].split()[1]) >= 1000, what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
 
 
 def test_a_camera_publishes_images_on_a_topic_of_declared_size():

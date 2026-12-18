@@ -25,6 +25,7 @@
   <!-- Its CROM types, for the examples in C++ -->
   <depend>crom_example_interfaces</depend>
   <depend>rclcpp</depend>
+  <exec_depend>rclpy</exec_depend>
   <depend>geometry_msgs</depend>
   <depend>crom_geometry_msgs</depend>
   <depend>sensor_msgs</depend>

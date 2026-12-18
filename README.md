@@ -33,10 +33,11 @@ walks through them.
 | `mode_manager` | A program that manages the modes: it brings the rover back from `safe_stop` once it can, which rules never do |
 | `crom-hello` | An extension of `crom`: installed by this package, it makes `crom hello`, which reads `crom ps --json` and greets each component |
 | `lockstep` | A simulator that waits for the cycles: Gazebo driven by CROM in lockstep ([below](#a-simulator-in-lockstep)) |
-| `ros2_with_crom` | C++ only: an `rclcpp` node with a 500 Hz real-time activity of CROM in the same program |
+| `motor` | A program that is not a component: a 500 Hz loop with a deadline, orders through a mailbox and its state in a shared value, as activities of the process |
+| `ros2_with_crom` | C++ and Python: an `rclcpp` (or `rclpy`) node with a 500 Hz activity of CROM in the same program, in real time in C++ |
 
 The Rust programs are in `src/bin`, and the others in `cpp/`, `py/` and `ada/`. Run them with
-`ros2 run crom_examples <program>`, adding `_cpp`, `_py` or `_ada` for the other languages.
+`ros2 run crom_examples <program>`, adding `_cpp`, `_py`, `_ada` or `_ts` for the other languages.
 
 Any of them says what it declares, as YAML, without running:
 `CROM_DESCRIBE=1 ros2 run crom_examples relay`. The same program says the same in every
