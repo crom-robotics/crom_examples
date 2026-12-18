@@ -16,7 +16,9 @@
 //
 // The ROS 2 part is written as ever: an rclcpp node with its subscription (/cmd_vel), its
 // publisher (/motor/velocity) and its parameter (max_accel), seen by every ROS 2 tool.
-// What ROS 2 does not give, CROM gives in the same program, without writing a thread:
+// What ROS 2 does not give, CROM gives in the same program, without writing a thread and
+// without making a component: the activities are of the process (D-124), which CROM sees
+// as /ros2_with_crom and ROS 2 does not see at all:
 //
 //   control, 500 Hz, real time:  drives a (simulated) motor toward the speed asked on
 //                                /cmd_vel, within max_accel; brakes when the order is
@@ -33,8 +35,8 @@
 //
 //     ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/TwistStamped "{twist: {linear: {x: 0.5}}}"
 //     ros2 topic echo /motor/velocity
-//     crom ps                                    # /motor:control at 500 Hz, its deadline, late cycles
-//     ros2 lifecycle set /motor deactivate       # the loop stops, the motor braked
+//     crom ps                                         # /ros2_with_crom:control at 500 Hz, its deadline, late cycles
+//     crom lifecycle set /ros2_with_crom deactivate   # the loop stops, the motor braked
 
 #include <algorithm>
 #include <atomic>
@@ -69,9 +71,8 @@ int main(int argc, char ** argv)
     const double max_accel = node->declare_parameter("max_accel", 2.0);  // m/s²
     auto velocity = node->create_publisher<geometry_msgs::msg::TwistStamped>("/motor/velocity", 10);
 
-    // The component with the real-time part, and where the two meet: the latest order and
-    // the latest state of the motor, with their memory taken now.
-    crom::Component motor("motor");
+    // Where the two meet: the latest order and the latest state of the motor, with their
+    // memory taken now.
     crom::Shared<crom::geometry_msgs::msg::TwistStamped> order(
       "order", crom::geometry_msgs::msg::TwistStamped{}, 256);
     crom::Shared<crom::geometry_msgs::msg::TwistStamped> state(
@@ -85,7 +86,7 @@ int main(int argc, char ** argv)
     auto subscription = node->create_subscription<geometry_msgs::msg::TwistStamped>(
       "/cmd_vel", 10, [&](const geometry_msgs::msg::TwistStamped & asked) {
         order_writer.write() = crom::from_ros(asked);
-        order_writer.write().header.stamp = motor.now().to_msg<crom::builtin_interfaces::msg::Time>();
+        order_writer.write().header.stamp = crom::now().to_msg<crom::builtin_interfaces::msg::Time>();
         order_writer.publish();
       });
 
@@ -96,7 +97,7 @@ int main(int argc, char ** argv)
     const crom::Duration too_old = 200ms;
     const double period = 0.002;
 
-    auto control = motor.activity(
+    crom::Activity control(
       "control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
     control.step(
       crom::Ports(order_reader, state_writer), [&](crom::Cycle & cycle) {
@@ -119,10 +120,10 @@ int main(int argc, char ** argv)
     // ROS 2 itself, scheduled by CROM: its callbacks run in this activity's steps.
     rclcpp::executors::SingleThreadedExecutor executor;
     executor.add_node(node);
-    auto ros = motor.activity("ros", crom::Schedule::hz(100.0));
+    crom::Activity ros("ros", crom::Schedule::hz(100.0));
     ros.step(crom::Ports(order_writer), [&](crom::Cycle &) {executor.spin_some(0ms);});
 
-    auto report = motor.activity("report", crom::Schedule::hz(10.0));
+    crom::Activity report("report", crom::Schedule::hz(10.0));
     report.step(
       crom::Ports(state_reader), [&](crom::Cycle & cycle) {
         if (const crom::geometry_msgs::msg::TwistStamped * now_state = state_reader.get()) {
@@ -139,9 +140,9 @@ int main(int argc, char ** argv)
         }
       });
 
-    // The life cycle, from CROM or from ROS 2 (`ros2 lifecycle`): out of work, braked.
+    // The life cycle of the process (`crom lifecycle set /ros2_with_crom ...`): out of work, braked.
     const auto reports_of = crom::run(
-      motor, {&control, &ros, &report}, {}, crom::State::Active, [&](crom::Transition t) {
+      {&control, &ros, &report}, crom::State::Active, [&](crom::Transition t) {
         if (t == crom::Transition::Deactivate || t == crom::Transition::Shutdown) {
           speed = 0.0;
         }

@@ -2450,6 +2450,10 @@ def test_a_ros_2_node_with_a_real_time_loop_of_crom_in_the_same_program(processe
             '{twist: {linear: {x: 0.5}}}'], env)
         logs += [echo, pub]
         wait_until(lambda: 0.5 in speeds(log), 'the motor to reach what ROS 2 asked', logs)
+        # Its activities are of the process (D-124): CROM sees it as the program, at work.
+        state = subprocess.run([required('bin', 'crom'), 'lifecycle', 'get', '/ros2_with_crom'], env=env,
+                               capture_output=True, text=True, timeout=TIMEOUT)
+        assert state.stdout.strip() == 'active', state.stdout + state.stderr
         wait_until(lambda: '0.5' in echo.read_text().split(), 'ROS 2 to see the motor at 0.5', logs)
         # The ramp: never more than max_accel (2 m/s²) between two reports, 0.1 s apart.
         ramp = speeds(log)
