@@ -2665,3 +2665,25 @@ def test_a_component_with_the_message_types_of_ros_2_talks_to_the_others(process
     finally:
         processes.stop()
         shutil.rmtree(shm, ignore_errors=True)
+
+
+
+def test_a_tool_in_every_language_sees_the_domain_as_crom_does(processes):
+    # look_around asks the core what crom topic list and crom ps say (D-125), as their --json.
+    shm = pathlib.Path(f'/dev/shm/crom-look-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 38)
+    try:
+        log = processes.start('talker', [required('crom_examples', 'talker')], env)
+        wait_until(lambda: lines_with(log, 'Publishing'), 'the talker', [log])
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+            done = subprocess.run(
+                [required('crom_examples', 'look_around' + suffix)], env=env, capture_output=True, text=True,
+                timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            assert '/chatter' in done.stdout and '/talker' in done.stdout, what
+            assert 'std_msgs/msg/String' in done.stdout or 'example_interfaces/msg/String' in done.stdout, what
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
