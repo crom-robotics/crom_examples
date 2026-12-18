@@ -925,7 +925,7 @@ def test_a_costmap_guarded_between_two_activities():
 
 def test_a_supervisor_in_every_language_sees_and_asks_another_component(processes):
     # D-123: what crom ps and crom top read, and crom lifecycle set does, from a program.
-    for language, suffix in LANGUAGES.items():
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-supervisor-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 39)
