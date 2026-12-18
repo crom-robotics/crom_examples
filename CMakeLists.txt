@@ -119,6 +119,11 @@ target_link_libraries(ros2_with_crom crom_cpp::crom_cpp crom::geometry_msgs rclc
   ${geometry_msgs_TARGETS})
 install(TARGETS ros2_with_crom DESTINATION lib/${PROJECT_NAME})
 
+# Topics with the message types of ROS 2, converted at the port (A-22): no rclcpp needed.
+add_executable(ros_types_cpp cpp/ros_types.cpp)
+target_link_libraries(ros_types_cpp crom_cpp::crom_cpp crom::geometry_msgs ${geometry_msgs_TARGETS})
+install(TARGETS ros_types_cpp DESTINATION lib/${PROJECT_NAME})
+
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
 foreach(program talker local_talker signed_talker guarded_listener listener relay metronome pipeline ordered heater
     add_two_ints_server add_two_ints_client

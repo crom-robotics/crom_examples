@@ -16,13 +16,17 @@
 
 #include <gtest/gtest.h>
 
+#include <unistd.h>
+
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
 #include <limits>
 #include <string>
 #include <type_traits>
 #include <vector>
 
+#include "crom/crom.hpp"
 #include "crom/ros/geometry_msgs/msg/twist_stamped.hpp"
 #include "crom/ros/nav_msgs/msg/path.hpp"
 #include "crom/ros/sensor_msgs/msg/camera_info.hpp"
@@ -128,4 +132,63 @@ TEST(RosConvert, fixed_arrays_are_copied_whole)
   EXPECT_EQ(ours.distortion_model, "plumb_bob");
   EXPECT_TRUE(ours.roi.do_rectify);
   EXPECT_EQ(crom::to_ros(ours), theirs);
+}
+
+// A-22 (D-128): a port of a message of ROS 2. It carries the message of CROM with that name
+// (the same type in the graph, the same bytes), converted at the border: a program with
+// rclcpp writes and reads its own types.
+TEST(RosConvert, ports_take_and_give_messages_of_ros_2)
+{
+  const std::string dir = "/dev/shm/crom-rosport-" + std::to_string(getpid());
+  std::filesystem::remove_all(dir);
+  {
+    crom::Component component("ros_types", "/", 6, dir);
+    auto ros_out = component.connect_out<geometry_msgs::msg::TwistStamped>("/cmd");
+    auto crom_in = component.connect<crom::geometry_msgs::msg::TwistStamped>("/cmd");
+    auto ros_in = component.connect<geometry_msgs::msg::TwistStamped>("/cmd");
+    geometry_msgs::msg::TwistStamped cmd;
+    cmd.header.frame_id = "base_link";
+    cmd.twist.linear.x = 0.25;
+    cmd.twist.angular.z = -1.5;
+    EXPECT_EQ(ros_out.set(cmd), 1u);
+    // Read as CROM's type: the same message.
+    const crom::geometry_msgs::msg::TwistStamped * ours = crom_in.get();
+    ASSERT_NE(ours, nullptr);
+    EXPECT_EQ(*ours, crom::from_ros(cmd));
+    // Read as ROS 2's type: what was written.
+    const geometry_msgs::msg::TwistStamped * theirs = ros_in.get();
+    ASSERT_NE(theirs, nullptr);
+    EXPECT_EQ(*theirs, cmd);
+    // And the other way: CROM writes, ROS 2's type reads; a big one, on a topic that grows.
+    auto crom_out = component.connect_out<crom::sensor_msgs::msg::PointCloud2>(
+      "/cloud", crom::Options::with_capacity(64));
+    auto cloud_in = component.connect<sensor_msgs::msg::PointCloud2>("/cloud");
+    crom::sensor_msgs::msg::PointCloud2 cloud;
+    cloud.header.frame_id = "lidar";
+    cloud.width = 1000;
+    cloud.point_step = 16;
+    cloud.data.assign(16000, 7);
+    crom_out.set(cloud);
+    const auto * got = cloud_in.get();
+    ASSERT_NE(got, nullptr);
+    EXPECT_EQ(got->header.frame_id, "lidar");
+    EXPECT_EQ(got->data.size(), 16000u);
+    EXPECT_EQ(got->data[15999], 7);
+    // A big ROS 2 message written on a topic that grows: converted once, all of it arrives.
+    auto ros_cloud_out = component.connect_out<sensor_msgs::msg::PointCloud2>(
+      "/cloud2", crom::Options::with_capacity(64));
+    auto cloud2_in = component.connect<crom::sensor_msgs::msg::PointCloud2>("/cloud2");
+    sensor_msgs::msg::PointCloud2 ros_cloud;
+    ros_cloud.data.assign(50000, 3);
+    ros_cloud_out.set(ros_cloud);
+    ASSERT_NE(cloud2_in.get(), nullptr);
+    EXPECT_EQ(cloud2_in.get()->data, std::vector<std::uint8_t>(50000, 3));
+    // A view of a ROS 2 port reads CROM's view: in place.
+    ros_cloud_out.set(ros_cloud);
+    auto ros_cloud_in = component.connect<sensor_msgs::msg::PointCloud2>("/cloud2");
+    const auto view = ros_cloud_in.view();
+    ASSERT_TRUE(view.has_value());
+    EXPECT_EQ(view->data.size(), 50000u);
+  }
+  std::filesystem::remove_all(dir);
 }

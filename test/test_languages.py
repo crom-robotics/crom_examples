@@ -2634,3 +2634,34 @@ def test_a_camera_publishes_images_on_a_topic_of_declared_size():
                               'Frame 20: 640x480 rgb8, 921600 bytes'], what
         finally:
             shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_a_component_with_the_message_types_of_ros_2_talks_to_the_others(processes):
+    # ros_types_cpp reads and writes geometry_msgs::msg::TwistStamped of rosidl (A-22): the
+    # topics are those of CROM's type of that name, so a program in another language reads
+    # and writes them as ever.
+    import crom
+    shm = pathlib.Path(f'/dev/shm/crom-ros-types-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 37)
+    try:
+        log = processes.start('limiter', [required('crom_examples', 'ros_types_cpp')], env)
+        wait_until(lambda: lines_with(log, 'Limiting /cmd_vel to 0.5 m/s'), 'the limiter', [log])
+        component = crom.Component('teleop', '/', domain_id=37, shm_dir=str(shm))
+        TwistStamped = crom.message('geometry_msgs/msg/TwistStamped')
+        orders = component.connect_out(TwistStamped, '/cmd_vel')
+        limited = component.connect(TwistStamped, '/cmd_vel_limited')
+        for asked, sent in ((2.0, 0.5), (0.25, 0.25), (-3.0, -0.5)):
+            order = TwistStamped()
+            order.header.frame_id = 'base_link'
+            order.twist.linear.x = asked
+            order.twist.angular.z = 0.75
+            orders.set(order)
+            wait_until(lambda: limited.updated(), f'the order {asked} limited', [log])
+            got = limited.get()
+            assert (got.twist.linear.x, got.twist.angular.z, got.header.frame_id) == (sent, 0.75, 'base_link')
+        assert lines_with(log, 'Asked 2 m/s, sent 0.5 m/s'), log.read_text()
+        component.close()
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)

@@ -35,6 +35,7 @@ walks through them.
 | `lockstep` | A simulator that waits for the cycles: Gazebo driven by CROM in lockstep ([below](#a-simulator-in-lockstep)) |
 | `motor` | A program that is not a component: a 500 Hz loop with a deadline, orders through a mailbox and its state in a shared value, as activities of the process |
 | `ros2_with_crom` | C++ and Python: an `rclcpp` (or `rclpy`) node with a 500 Hz activity of CROM in the same program, in real time in C++ |
+| `ros_types` | C++: topics with the message types of ROS 2 (`geometry_msgs::msg::TwistStamped` of `rosidl`), converted at the port: a speed limiter |
 
 The Rust programs are in `src/bin`, and the others in `cpp/`, `py/` and `ada/`. Run them with
 `ros2 run crom_examples <program>`, adding `_cpp`, `_py`, `_ada` or `_ts` for the other languages.
