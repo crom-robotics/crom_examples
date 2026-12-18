@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "crom/crom.hpp"
+#include "crom/ros/example_interfaces/msg/w_string.hpp"
 #include "crom/ros/geometry_msgs/msg/twist_stamped.hpp"
 #include "crom/ros/nav_msgs/msg/path.hpp"
 #include "crom/ros/sensor_msgs/msg/camera_info.hpp"
@@ -191,4 +192,19 @@ TEST(RosConvert, ports_take_and_give_messages_of_ros_2)
     EXPECT_EQ(view->data.size(), 50000u);
   }
   std::filesystem::remove_all(dir);
+}
+
+// A wstring is UTF-8 in CROM and UTF-16 in rosidl (std::u16string): converted both ways,
+// beyond the basic plane too; what is not UTF-16 is refused, not passed on.
+TEST(RosConvert, a_wstring_goes_between_utf8_and_utf16)
+{
+  crom::example_interfaces::msg::WString ours;
+  ours.data = "a\xc3\xb1\xe2\x82\xac\xf0\x9f\x98\x80";  // a ñ € 😀
+  const auto theirs = crom::to_ros(ours);
+  EXPECT_EQ(theirs.data, std::u16string(u"a\u00f1\u20ac\U0001F600"));
+  EXPECT_EQ(crom::from_ros(theirs), ours);
+  EXPECT_TRUE(crom::to_ros(crom::example_interfaces::msg::WString{}).data.empty());
+  example_interfaces::msg::WString half;
+  half.data = std::u16string(1, static_cast<char16_t>(0xd83d));
+  EXPECT_THROW(crom::from_ros(half), crom::Error);
 }

@@ -113,6 +113,7 @@ install(PROGRAMS py/camera.py DESTINATION lib/${PROJECT_NAME} RENAME camera_py)
 # ROS 2 and CROM in one program: an rclcpp node with real-time activities of CROM.
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(example_interfaces REQUIRED)
 find_package(crom_geometry_msgs REQUIRED)
 add_executable(ros2_with_crom cpp/ros2_with_crom.cpp)
 target_link_libraries(ros2_with_crom crom_cpp::crom_cpp crom::geometry_msgs rclcpp::rclcpp
@@ -240,7 +241,8 @@ if(BUILD_TESTING)
   endforeach()
   ament_add_gtest(test_ros_convert test/test_ros_convert.cpp)
   target_link_libraries(test_ros_convert crom_cpp::crom_cpp crom::geometry_msgs crom::sensor_msgs crom::nav_msgs
-    ${geometry_msgs_TARGETS} ${sensor_msgs_TARGETS} ${nav_msgs_TARGETS})
+    crom::example_interfaces ${geometry_msgs_TARGETS} ${sensor_msgs_TARGETS} ${nav_msgs_TARGETS}
+    ${example_interfaces_TARGETS})
   # Where each program is, told explicitly so that the test does not depend on how the
   # environment is set up. The ROS 2 side is optional: without it that part is skipped.
   get_filename_component(crom_prefix "${crom_DIR}/../../.." ABSOLUTE)
