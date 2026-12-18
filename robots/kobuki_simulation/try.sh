@@ -35,7 +35,9 @@ export CROM_SSH_OPTIONS="-i $WORK/key -o UserKnownHostsFile=$WORK/known_hosts"
 
 ROS="source $SIM_SETUP && export ROS_DOMAIN_ID=$DOMAIN RMW_IMPLEMENTATION=rmw_zenoh_cpp"
 setsid env -i HOME="$HOME" PATH=/usr/bin:/bin bash -c "$ROS && exec ros2 launch easynav_playground_kobuki_worlds gazebo_sim.launch.yaml gui:=false" > "$WORK/gazebo.log" 2>&1 &
-SIM_PGID=$(ps -o pgid= -p $! | tr -d ' ')
+# Its own group is its pid (setsid does not fork here); read with ps before the child calls
+# setsid, it would be the group of this script.
+SIM_PGID=$!
 for i in $(seq 1 60); do
   env -i HOME="$HOME" PATH=/usr/bin:/bin bash -c "$ROS && timeout -s KILL 10 ros2 topic list --no-daemon" 2>/dev/null | grep -qx /clock && break
   sleep 1
