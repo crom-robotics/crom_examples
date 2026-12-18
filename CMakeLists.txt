@@ -200,6 +200,18 @@ if(crom_ada_AVAILABLE)
       TYPES example_interfaces/srv/AddTwoInts_Request example_interfaces/srv/AddTwoInts_Response)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()
+  # An action: its goal, its result and its news.
+  foreach(program fibonacci_action_server fibonacci_action_client)
+    crom_ada_add_executable(${program}_ada ada/${program}.adb
+      TYPES example_interfaces/action/Fibonacci_Goal example_interfaces/action/Fibonacci_Result
+      example_interfaces/action/Fibonacci_Feedback)
+    install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  endforeach()
+  # Transforms between frames.
+  foreach(program tf_broadcaster tf_listener)
+    crom_ada_add_executable(${program}_ada ada/${program}.adb)
+    install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  endforeach()
   # Parameters, declared with their limits.
   crom_ada_add_executable(cruise_ada ada/cruise.adb TYPES example_interfaces/msg/String)
   install(PROGRAMS ${cruise_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})

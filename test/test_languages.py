@@ -39,7 +39,7 @@ TYPESCRIPT = {'typescript': '_ts'} if os.environ.get('CROM_TEST_TYPESCRIPT', '1'
 # The languages with services, actions and parameters: Rust, C++, Python and TypeScript.
 WITH_TYPESCRIPT = {**{name: suffix for name, suffix in LANGUAGES.items() if name != 'ada'}, **TYPESCRIPT}
 # What Ada has of the services, actions, parameters and transforms (D-126), as it gets them.
-ADA_HAS = {'services', 'parameters'}
+ADA_HAS = {'services', 'parameters', 'actions', 'tf'}
 
 
 def speaking(feature):
