@@ -26,14 +26,14 @@ async function main(): Promise<void> {
   const component = new Component('fibonacci_action_server');
   // The orders whose numbers fit in the message: the others never reach the step.
   const fibonacci = component.serveAction('/fibonacci', 'example_interfaces/action/Fibonacci', {
-    accept: (goal) => (goal['order'] as number) >= 0 && (goal['order'] as number) <= 45,
+    accept: (goal) => goal.order >= 0 && goal.order <= 45,
   });
   console.log('Ready to compute Fibonacci sequences');
   let sequence: number[] = [];
   await component.run({ hz: 5 }, () => {
     const goal = fibonacci.goal();
     if (!goal) return;
-    const order = goal['order'] as number;
+    const order = goal.order;
     if (fibonacci.started) {
       console.log(`Working on a goal: order ${order}`);
       sequence = [0, 1];

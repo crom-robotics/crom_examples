@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   let since = 0;
   console.log('Watching the mode of the system');
   await component.run({ hz: 1, inputs: [mode] }, (cycle) => {
-    const now = (mode.get()?.['data'] as string | undefined) ?? '';
+    const now = mode.get()?.data ?? '';
     since += 1;
     if (asked) {
       const outcome = asked.outcome();

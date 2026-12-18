@@ -26,7 +26,7 @@ async function main(): Promise<void> {
   const chatter = component.connect('/chatter', 'example_interfaces/msg/String');
   await component.run({ hz: 100 }, () => {
     const message = chatter.take();
-    if (message) console.log(`I heard: [${message['data'] as string}]`);
+    if (message) console.log(`I heard: [${message.data}]`);
   });
 }
 

@@ -26,7 +26,7 @@ async function main(): Promise<void> {
   console.log('Ready to add two ints');
   await component.run({ hz: 100 }, () => {
     for (let taken = service.take(); taken; taken = service.take()) {
-      const { a, b } = taken.request as { a: bigint; b: bigint };
+      const { a, b } = taken.request;
       console.log(`Incoming request a: ${a} b: ${b}`);
       // The sum of two 64-bit numbers, as it is everywhere else.
       service.reply(taken, { sum: BigInt.asIntN(64, a + b) });

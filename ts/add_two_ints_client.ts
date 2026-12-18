@@ -26,7 +26,7 @@ async function main(): Promise<void> {
   const service = component.client('/add_two_ints', 'example_interfaces/srv/AddTwoInts');
   // One call: wait for the server, ask, and get the answer, away from the thread of Node.
   const response = await service.ask({ a: BigInt(a), b: BigInt(b) }, 10);
-  console.log(`Result of add_two_ints: ${response['sum']}`);
+  console.log(`Result of add_two_ints: ${response.sum}`);
   service.close();
   component.close();
 }

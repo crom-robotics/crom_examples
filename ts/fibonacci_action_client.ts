@@ -19,9 +19,9 @@
 // the news while they are computed, and the result. With a second number, it asks the
 // server to stop after that many news: `fibonacci_action_client_ts 30 3`.
 
-import { Component, type Message, type Outcome } from '@crom/node';
+import { Component, type Outcome, type ResultOf } from '@crom/node';
 
-const text = (m: Message) => (m['sequence'] as number[]).join(' ');
+const text = (m: { sequence: number[] }) => m.sequence.join(' ');
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 async function main(): Promise<number> {
@@ -29,7 +29,7 @@ async function main(): Promise<number> {
   const component = new Component('fibonacci_action_client');
   const fibonacci = component.actionClient('/fibonacci', 'example_interfaces/action/Fibonacci');
   console.log(`Sending goal: order ${order}`);
-  let outcome: Outcome | undefined;
+  let outcome: Outcome<ResultOf<'example_interfaces/action/Fibonacci'>> | undefined;
   if (stopAfter === undefined) {
     // One call: wait for the server, send the goal, hear the news, get the result.
     outcome = await fibonacci.ask({ order }, { news: (news) => console.log(`Feedback: ${text(news)}`) });
