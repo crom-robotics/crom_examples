@@ -2687,3 +2687,29 @@ def test_a_tool_in_every_language_sees_the_domain_as_crom_does(processes):
     finally:
         processes.stop()
         shutil.rmtree(shm, ignore_errors=True)
+
+
+
+def test_a_relay_of_bytes_carries_any_type_as_it_came(processes):
+    # raw_relay reads /chatter by the name of its type, as CDR bytes, and publishes them on
+    # /chatter_raw untouched (D-94, D-125): in Python and Ada, the languages that got it.
+    import crom
+    for language, suffix in (('python', '_py'), ('ada', '_ada')):
+        if language not in LANGUAGES:
+            continue
+        shm = pathlib.Path(f'/dev/shm/crom-raw-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 39)
+        try:
+            talker = processes.start(f'talker-{language}', [required('crom_examples', 'talker')], env)
+            relay = processes.start(f'relay-{language}', [required('crom_examples', 'raw_relay' + suffix)], env)
+            wait_until(lambda: lines_with(relay, 'Relayed'), f'the {language} relay', [relay, talker])
+            assert lines_with(relay, 'bytes of example_interfaces/msg/String'), relay.read_text()
+            reader = crom.Component('raw_check', '/', domain_id=39, shm_dir=str(shm))
+            raw = reader.connect(crom.message('example_interfaces/msg/String'), '/chatter_raw')
+            wait_until(lambda: (m := raw.get()) is not None and m.data.startswith('Hello World'),
+                       f'what the {language} relay sent', [relay])
+            reader.close()
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)

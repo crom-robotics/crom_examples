@@ -131,7 +131,7 @@ install(TARGETS ros_types_cpp DESTINATION lib/${PROJECT_NAME})
 foreach(program talker local_talker signed_talker guarded_listener listener relay metronome pipeline ordered heater
     add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
-    watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around)
+    watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around raw_relay)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -191,6 +191,9 @@ if(crom_ada_AVAILABLE)
   # Neither: it asks what the commands of crom say (D-125).
   crom_ada_add_executable(look_around_ada ada/look_around.adb)
   install(PROGRAMS ${look_around_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  # Neither: what it relays are bytes, of any type (D-94, D-125).
+  crom_ada_add_executable(raw_relay_ada ada/raw_relay.adb)
+  install(PROGRAMS ${raw_relay_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   # Without messages either: two activities that share a costmap in place.
   crom_ada_add_executable(costmap_guard_ada ada/costmap_guard.adb)
   install(PROGRAMS ${costmap_guard_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
