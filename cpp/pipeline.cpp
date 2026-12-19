@@ -51,9 +51,9 @@ int main(int argc, char ** argv)
   crom::Component filter("filter");
   crom::Component controller("controller");
   auto raw = sensor.connect_out<String>("/raw");
-  auto raw_in = filter.connect<String>("/raw");
+  auto raw_in = filter.connect_in<String>("/raw");
   auto filtered = filter.connect_out<String>("/filtered");
-  auto filtered_in = controller.connect<String>("/filtered");
+  auto filtered_in = controller.connect_in<String>("/filtered");
 
   // The steps. Each reading is the number of its cycle.
   const std::function<void(crom::Cycle &)> read = [&](crom::Cycle & cycle) {

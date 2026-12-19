@@ -34,7 +34,7 @@ def main():
     # Pretended work per step, to see what a step that takes too long looks like.
     work = float(sys.argv[1]) / 1000.0 if len(sys.argv) > 1 else 0.0
     component = crom.Component('relay')
-    chatter = component.connect(String, '/chatter')
+    chatter = component.connect_in(String, '/chatter')
     relay = component.connect_out(String, '/relay')
     # The contract: the step only runs on data this recent.
     chatter.max_age = 2.5

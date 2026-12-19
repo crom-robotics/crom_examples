@@ -75,10 +75,10 @@ int main(int argc, char ** argv)
     limits.description = "How fast to drive, in m/s";
     limits.range = {0.0, 2.0};
     auto max_speed = pilot.param("max_speed", 1.0, limits);
-    auto scan = pilot.connect<String>("/scan");
+    auto scan = pilot.connect_in<String>("/scan");
     // No step without a recent scan: driving blind is not an option.
     scan.set_max_age(300ms);
-    auto image = pilot.connect<String>("/image");
+    auto image = pilot.connect_in<String>("/image");
     auto cmd = pilot.connect_out<String>("/cmd_vel");
     std::optional<std::pair<double, bool>> said;
     pilot.run(

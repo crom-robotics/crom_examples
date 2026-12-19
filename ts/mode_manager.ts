@@ -26,7 +26,7 @@ async function main(): Promise<void> {
   const component = new Component('mode_manager');
   // Made before it runs: it has a thread of its own, which sends what the step asks.
   const modes = component.modes();
-  const mode = component.connect('/crom/mode', 'std_msgs/msg/String');
+  const mode = component.connectIn('/crom/mode', 'std_msgs/msg/String');
   let asked: ModeRequest | undefined;
   let since = 0;
   console.log('Watching the mode of the system');

@@ -2653,7 +2653,7 @@ def test_a_component_with_the_message_types_of_ros_2_talks_to_the_others(process
         component = crom.Component('teleop', '/', domain_id=37, shm_dir=str(shm))
         TwistStamped = crom.message('geometry_msgs/msg/TwistStamped')
         orders = component.connect_out(TwistStamped, '/cmd_vel')
-        limited = component.connect(TwistStamped, '/cmd_vel_limited')
+        limited = component.connect_in(TwistStamped, '/cmd_vel_limited')
         for asked, sent in ((2.0, 0.5), (0.25, 0.25), (-3.0, -0.5)):
             order = TwistStamped()
             order.header.frame_id = 'base_link'
@@ -2776,7 +2776,7 @@ def test_a_relay_of_bytes_carries_any_type_as_it_came(processes):
             wait_until(lambda: lines_with(relay, 'Relayed'), f'the {language} relay', [relay, talker])
             assert lines_with(relay, 'bytes of example_interfaces/msg/String'), relay.read_text()
             reader = crom.Component('raw_check', '/', domain_id=39, shm_dir=str(shm))
-            raw = reader.connect(crom.message('example_interfaces/msg/String'), '/chatter_raw')
+            raw = reader.connect_in(crom.message('example_interfaces/msg/String'), '/chatter_raw')
             wait_until(lambda: (m := raw.get()) is not None and m.data.startswith('Hello World'),
                        f'what the {language} relay sent', [relay])
             reader.close()

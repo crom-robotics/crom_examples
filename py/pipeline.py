@@ -41,9 +41,9 @@ def main():
     filter_ = crom.Component('filter')
     controller = crom.Component('controller')
     raw = sensor.connect_out(String, '/raw')
-    raw_in = filter_.connect(String, '/raw')
+    raw_in = filter_.connect_in(String, '/raw')
     filtered = filter_.connect_out(String, '/filtered')
-    filtered_in = controller.connect(String, '/filtered')
+    filtered_in = controller.connect_in(String, '/filtered')
 
     # The steps. Each reading is the number of its cycle.
     def read(cycle):

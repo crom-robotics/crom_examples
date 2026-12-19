@@ -38,7 +38,7 @@ int main(int argc, char ** argv)
   using geometry_msgs::msg::TwistStamped;  // ROS 2's type, not crom::geometry_msgs
   constexpr double max_speed = 0.5;
   crom::Component component("limiter");
-  auto cmd = component.connect<TwistStamped>("/cmd_vel");
+  auto cmd = component.connect_in<TwistStamped>("/cmd_vel");
   auto limited = component.connect_out<TwistStamped>("/cmd_vel_limited");
   auto schedule = crom::Schedule::hz(20.0);
   if (argc > 1) {

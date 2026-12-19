@@ -23,7 +23,7 @@ use crom::{Component, Rate};
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let mut component = Component::new("listener")?;
-    let mut chatter = component.connect::<ExampleString>("/chatter")?;
+    let mut chatter = component.connect_in::<ExampleString>("/chatter")?;
     let mut rate = Rate::new(100.0);
     while crom::ok() {
         // Every writer of the topic is heard, even when several publish between two looks.

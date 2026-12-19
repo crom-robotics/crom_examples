@@ -31,7 +31,7 @@ def main():
     component = crom.Component('mode_manager')
     # Made before it runs: it has a thread of its own, which sends what the step asks.
     modes = component.modes()
-    mode = component.connect(String, '/crom/mode')
+    mode = component.connect_in(String, '/crom/mode')
     state = {'asked': None, 'since': 0}
     print('Watching the mode of the system', flush=True)
 

@@ -30,7 +30,7 @@ fn main() -> Result<(), crom::Error> {
     // Pretended work per step, to see what a step that takes too long looks like.
     let work = std::env::args().nth(1).and_then(|ms| ms.parse().ok()).map(Duration::from_millis);
     let mut component = Component::new("relay")?;
-    let mut chatter = component.connect::<ExampleString>("/chatter")?;
+    let mut chatter = component.connect_in::<ExampleString>("/chatter")?;
     let mut relay = component.connect_out::<ExampleString>("/relay")?;
     // The contract: the step only runs on data this recent.
     chatter.set_max_age(Some(Duration::from_millis(2500)));

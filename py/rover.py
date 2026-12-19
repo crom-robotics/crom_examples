@@ -43,10 +43,10 @@ def main():
         pilot = crom.Component('pilot')
         max_speed = pilot.param(
             'max_speed', 1.0, description='How fast to drive, in m/s', range=(0.0, 2.0))
-        scan = pilot.connect(String, '/scan')
+        scan = pilot.connect_in(String, '/scan')
         # No step without a recent scan: driving blind is not an option.
         scan.max_age = 0.3
-        image = pilot.connect(String, '/image')
+        image = pilot.connect_in(String, '/image')
         cmd = pilot.connect_out(String, '/cmd_vel')
         said = [None]
 

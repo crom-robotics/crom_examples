@@ -44,10 +44,10 @@ fn main() -> Result<(), crom::Error> {
             let mut pilot = Component::new("pilot")?;
             let limits = ParamOptions::new().description("How fast to drive, in m/s").range(0.0, 2.0);
             let mut max_speed = pilot.param_with("max_speed", 1.0, limits)?;
-            let mut scan = pilot.connect::<ExampleString>("/scan")?;
+            let mut scan = pilot.connect_in::<ExampleString>("/scan")?;
             // No step without a recent scan: driving blind is not an option.
             scan.set_max_age(Some(Duration::from_millis(300)));
-            let mut image = pilot.connect::<ExampleString>("/image")?;
+            let mut image = pilot.connect_in::<ExampleString>("/image")?;
             let mut cmd = pilot.connect_out::<ExampleString>("/cmd_vel")?;
             let mut said = None;
             pilot.run(schedule, (&mut scan, &mut image, &mut cmd), |ctx, (_, image, cmd)| {

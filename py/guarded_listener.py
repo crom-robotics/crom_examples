@@ -26,7 +26,7 @@ import crom
 def main():
     String = crom.message('example_interfaces/msg/String')
     component = crom.Component('guarded_listener')
-    chatter = component.connect(String, '/chatter', crom.Options(integrity=True))
+    chatter = component.connect_in(String, '/chatter', crom.Options(integrity=True))
     rate = crom.Rate(100.0)
     while crom.ok():
         # Every writer of the topic is heard, even when several publish between two looks.

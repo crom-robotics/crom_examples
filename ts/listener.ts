@@ -23,7 +23,7 @@ import { Component, init } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('listener');
-  const chatter = component.connect('/chatter', 'example_interfaces/msg/String');
+  const chatter = component.connectIn('/chatter', 'example_interfaces/msg/String');
   await component.run({ hz: 100 }, () => {
     const message = chatter.take();
     if (message) console.log(`I heard: [${message.data}]`);

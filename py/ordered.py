@@ -47,7 +47,7 @@ def main():
         camera.run(take, **schedule)
     elif role == 'smoother':
         smoother = crom.Component('smoother')
-        raw = smoother.connect(String, '/raw')
+        raw = smoother.connect_in(String, '/raw')
         smooth = smoother.connect_out(String, '/smooth')
 
         def pass_on(_cycle):
@@ -58,7 +58,7 @@ def main():
         smoother.run(pass_on, inputs=[raw], **schedule)
     elif role == 'pilot':
         pilot = crom.Component('pilot')
-        smooth = pilot.connect(String, '/smooth')
+        smooth = pilot.connect_in(String, '/smooth')
 
         def drive(cycle):
             reading = smooth.get()

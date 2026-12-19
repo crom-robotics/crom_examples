@@ -29,7 +29,7 @@ fn main() -> Result<(), crom::Error> {
     let mut component = Component::new("mode_manager")?;
     // Made before it runs: it has a thread of its own, which sends what the step asks.
     let modes = component.modes()?;
-    let mut mode = component.connect::<StdString>("/crom/mode")?;
+    let mut mode = component.connect_in::<StdString>("/crom/mode")?;
     let (mut asked, mut since): (Option<crom::modes::ModeRequest>, u32) = (None, 0);
     println!("Watching the mode of the system");
     component.run(Schedule::hz(1.0).expect("a valid rate"), &mut mode, |ctx, mode| {

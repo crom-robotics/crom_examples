@@ -33,7 +33,7 @@ int main(int argc, char ** argv)
   crom::Component component("mode_manager");
   // Made before it runs: it has a thread of its own, which sends what the step asks.
   auto modes = component.modes();
-  auto mode = component.connect<crom::std_msgs::msg::String>("/crom/mode");
+  auto mode = component.connect_in<crom::std_msgs::msg::String>("/crom/mode");
   std::optional<crom::ModeRequest> asked;
   unsigned since = 0;
   std::cout << "Watching the mode of the system" << std::endl;

@@ -37,7 +37,7 @@ int main(int argc, char ** argv)
   // Pretended work per step, to see what a step that takes too long looks like.
   const std::chrono::milliseconds work(argc > 1 ? std::atol(argv[1]) : 0);
   crom::Component component("relay");
-  auto chatter = component.connect<crom::example_interfaces::msg::String>("/chatter");
+  auto chatter = component.connect_in<crom::example_interfaces::msg::String>("/chatter");
   auto relay = component.connect_out<crom::example_interfaces::msg::String>("/relay");
   // The contract: the step only runs on data this recent.
   chatter.set_max_age(2500ms);

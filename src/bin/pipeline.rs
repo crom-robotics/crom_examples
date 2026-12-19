@@ -38,9 +38,9 @@ fn main() -> Result<(), crom::Error> {
     let mut filter = Component::new("filter")?;
     let mut controller = Component::new("controller")?;
     let mut raw = sensor.connect_out::<ExampleString>("/raw")?;
-    let mut raw_in = filter.connect::<ExampleString>("/raw")?;
+    let mut raw_in = filter.connect_in::<ExampleString>("/raw")?;
     let mut filtered = filter.connect_out::<ExampleString>("/filtered")?;
-    let mut filtered_in = controller.connect::<ExampleString>("/filtered")?;
+    let mut filtered_in = controller.connect_in::<ExampleString>("/filtered")?;
 
     let mut sequence = Sequence::new();
     // The steps, in the order they are added. Each reading is the number of its cycle.

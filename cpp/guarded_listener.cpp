@@ -26,7 +26,7 @@ int main(int argc, char ** argv)
 {
   crom::init(argc, argv);
   crom::Component component("guarded_listener");
-  auto chatter = component.connect<crom::example_interfaces::msg::String>(
+  auto chatter = component.connect_in<crom::example_interfaces::msg::String>(
     "/chatter", crom::Options{}.with_integrity());
   crom::Rate rate(100.0);
   while (crom::ok()) {

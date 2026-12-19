@@ -58,7 +58,7 @@ int main(int argc, char ** argv)
       });
   } else if (role == "smoother") {
     crom::Component smoother("smoother");
-    auto raw = smoother.connect<String>("/raw");
+    auto raw = smoother.connect_in<String>("/raw");
     auto smooth = smoother.connect_out<String>("/smooth", crom::Options::with_capacity(64));
     smoother.run(
       schedule, crom::Inputs(raw), [&](crom::Cycle &) {
@@ -68,7 +68,7 @@ int main(int argc, char ** argv)
       });
   } else if (role == "pilot") {
     crom::Component pilot("pilot");
-    auto smooth = pilot.connect<String>("/smooth");
+    auto smooth = pilot.connect_in<String>("/smooth");
     pilot.run(
       schedule, crom::Inputs(smooth), [&](crom::Cycle & cycle) {
         if (const auto * reading = smooth.get()) {

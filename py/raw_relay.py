@@ -27,7 +27,7 @@ import crom
 
 def main(topic, type_name):
     me = crom.Component('raw_relay')
-    source = me.connect_generic(topic, type_name)
+    source = me.connect_in_generic(topic, type_name)
     sink = me.connect_out_generic(topic + '_raw', type_name)
     relayed = 0
     while relayed < 10:

@@ -145,8 +145,8 @@ TEST(RosConvert, ports_take_and_give_messages_of_ros_2)
   {
     crom::Component component("ros_types", "/", 6, dir);
     auto ros_out = component.connect_out<geometry_msgs::msg::TwistStamped>("/cmd");
-    auto crom_in = component.connect<crom::geometry_msgs::msg::TwistStamped>("/cmd");
-    auto ros_in = component.connect<geometry_msgs::msg::TwistStamped>("/cmd");
+    auto crom_in = component.connect_in<crom::geometry_msgs::msg::TwistStamped>("/cmd");
+    auto ros_in = component.connect_in<geometry_msgs::msg::TwistStamped>("/cmd");
     geometry_msgs::msg::TwistStamped cmd;
     cmd.header.frame_id = "base_link";
     cmd.twist.linear.x = 0.25;
@@ -163,7 +163,7 @@ TEST(RosConvert, ports_take_and_give_messages_of_ros_2)
     // And the other way: CROM writes, ROS 2's type reads; a big one, on a topic that grows.
     auto crom_out = component.connect_out<crom::sensor_msgs::msg::PointCloud2>(
       "/cloud", crom::Options::with_capacity(64));
-    auto cloud_in = component.connect<sensor_msgs::msg::PointCloud2>("/cloud");
+    auto cloud_in = component.connect_in<sensor_msgs::msg::PointCloud2>("/cloud");
     crom::sensor_msgs::msg::PointCloud2 cloud;
     cloud.header.frame_id = "lidar";
     cloud.width = 1000;
@@ -178,7 +178,7 @@ TEST(RosConvert, ports_take_and_give_messages_of_ros_2)
     // A big ROS 2 message written on a topic that grows: converted once, all of it arrives.
     auto ros_cloud_out = component.connect_out<sensor_msgs::msg::PointCloud2>(
       "/cloud2", crom::Options::with_capacity(64));
-    auto cloud2_in = component.connect<crom::sensor_msgs::msg::PointCloud2>("/cloud2");
+    auto cloud2_in = component.connect_in<crom::sensor_msgs::msg::PointCloud2>("/cloud2");
     sensor_msgs::msg::PointCloud2 ros_cloud;
     ros_cloud.data.assign(50000, 3);
     ros_cloud_out.set(ros_cloud);
@@ -186,7 +186,7 @@ TEST(RosConvert, ports_take_and_give_messages_of_ros_2)
     EXPECT_EQ(cloud2_in.get()->data, std::vector<std::uint8_t>(50000, 3));
     // A view of a ROS 2 port reads CROM's view: in place.
     ros_cloud_out.set(ros_cloud);
-    auto ros_cloud_in = component.connect<sensor_msgs::msg::PointCloud2>("/cloud2");
+    auto ros_cloud_in = component.connect_in<sensor_msgs::msg::PointCloud2>("/cloud2");
     const auto view = ros_cloud_in.view();
     ASSERT_TRUE(view.has_value());
     EXPECT_EQ(view->data.size(), 50000u);

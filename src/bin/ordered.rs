@@ -54,7 +54,7 @@ fn main() -> Result<(), crom::Error> {
         }
         "smoother" => {
             let mut smoother = Component::new("smoother")?;
-            let mut raw = smoother.connect::<ExampleString>("/raw")?;
+            let mut raw = smoother.connect_in::<ExampleString>("/raw")?;
             let mut smooth = smoother.connect_out_with::<ExampleString>("/smooth", Options::with_capacity(64))?;
             smoother.run(schedule, (&mut raw, &mut smooth), |_, (raw, smooth)| {
                 if let Some(reading) = raw.get()? {
@@ -65,7 +65,7 @@ fn main() -> Result<(), crom::Error> {
         }
         "pilot" => {
             let mut pilot = Component::new("pilot")?;
-            let mut smooth = pilot.connect::<ExampleString>("/smooth")?;
+            let mut smooth = pilot.connect_in::<ExampleString>("/smooth")?;
             pilot.run(schedule, &mut smooth, |ctx, smooth| {
                 if let Some(reading) = smooth.get()? {
                     let taken: i64 = reading.data.parse().unwrap_or(0);
