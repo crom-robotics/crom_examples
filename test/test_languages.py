@@ -763,6 +763,27 @@ def test_crom_hello_is_an_extension_of_crom_installed_by_this_package(processes)
         shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_command_of_crom_can_be_written_again_as_an_extension(processes):
+    # crom-topics is `crom topic list` written with the public API only (D-125 Ext-8): the
+    # two say the same, with and without the types, and the extension is no component.
+    shm = pathlib.Path(f'/dev/shm/crom-topics-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 168)
+    try:
+        processes.start('talker', [required('crom_examples', 'talker')], env)
+        processes.start('relay', [required('crom_examples', 'relay')], env)
+        wait_until(lambda: '/relay' in crom_says(env, 'topic', 'list').stdout, 'the topics of the relay')
+        for words in (['topic', 'list'], ['topic', 'list', '-t']):
+            ours, theirs = crom_says(env, *words), crom_says(env, 'topics', *words[2:])
+            assert theirs.returncode == 0, theirs.stderr
+            assert theirs.stdout == ours.stdout and ours.stdout, f'{words}:\n{ours.stdout}---\n{theirs.stdout}'
+        assert '/crom_topics' not in crom_says(env, 'node', 'list').stdout
+        assert 'The topics of the domain' in crom_says(env, 'help').stdout
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 # Sequences of components, in every language (Ada: Crom.Activities.Sequence).
 SEQUENCE_LANGUAGES = LANGUAGES
 # The example with code for its transitions (heater) has no Ada version.

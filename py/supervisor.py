@@ -11,6 +11,7 @@
 # distributed under the License is distributed on an "AS IS" BASIS,
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
+# limitations under the License.
 """A supervisor of other components: `ros2 run crom_examples supervisor_py`.
 
 It looks at `relay` without touching it: its life cycle and its cycles (what `crom ps`

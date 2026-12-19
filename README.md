@@ -36,6 +36,7 @@ walks through them.
 | `rover` | The parts of a robot with modes declared in `modes.system.yaml`: the daemon changes them by request or by rule ([below](#a-robot-with-modes)) |
 | `mode_manager` | A program that manages the modes: it brings the rover back from `safe_stop` once it can, which rules never do |
 | `crom-hello` | An extension of `crom`: installed by this package, it makes `crom hello`, which reads `crom ps --json` and greets each component |
+| `crom-topics` | `crom topic list` written again as an extension, with the public API only (`crom.system_view`, no component): `crom topics`, and a test that the two say the same |
 | `lockstep` | A simulator that waits for the cycles: Gazebo driven by CROM in lockstep ([below](#a-simulator-in-lockstep)) |
 | `motor` | A program that is not a component: a 500 Hz loop with a deadline, orders through a mailbox and its state in a shared value, as activities of the process |
 | `ros2_with_crom` | C++ and Python: an `rclcpp` (or `rclpy`) node with a 500 Hz activity of CROM in the same program, in real time in C++ |

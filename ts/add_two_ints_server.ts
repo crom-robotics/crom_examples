@@ -11,6 +11,7 @@
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
+// limitations under the License.
 
 // The ROS 2 demo service, served by a CROM component in TypeScript:
 // `ros2 run crom_examples add_two_ints_server_ts`.

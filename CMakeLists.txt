@@ -169,6 +169,8 @@ endif()
 
 # An extension of crom: installed as `crom-hello`, it makes `crom hello` (D-107).
 install(PROGRAMS py/crom_hello.py DESTINATION lib/${PROJECT_NAME} RENAME crom-hello)
+# `crom topic list` written again with the public API only: `crom topics` (D-125).
+install(PROGRAMS py/crom_topics.py DESTINATION lib/${PROJECT_NAME} RENAME crom-topics)
 
 # The parameters of `cruise` in a file: `--ros-args --params-file <this>`
 install(DIRECTORY params DESTINATION share/${PROJECT_NAME})

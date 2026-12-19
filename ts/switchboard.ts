@@ -11,6 +11,7 @@
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
+// limitations under the License.
 
 // A switchboard, in TypeScript: points a port of a running component at one topic after
 // another. From outside, as a GUI that rewires a system would (or `crom remap`):

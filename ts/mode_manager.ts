@@ -11,6 +11,7 @@
 // distributed under the License is distributed on an "AS IS" BASIS,
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
+// limitations under the License.
 
 // A program that manages the modes of the system (D-105), in TypeScript:
 // `ros2 run crom_examples mode_manager_ts`, beside the rover of `modes.system.yaml`.
