@@ -68,12 +68,13 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/type_info
   ${CROM_EXAMPLES_OUT}/clock_pin
   ${CROM_EXAMPLES_OUT}/motor
+  ${CROM_EXAMPLES_OUT}/deadman
   DESTINATION lib/${PROJECT_NAME}
 )
 
 # The same programs in C++: `ros2 run crom_examples talker_cpp`, `listener_cpp`...
 foreach(program talker local_talker signed_talker guarded_listener listener relay metronome pipeline ordered heater cruise
-    memory activities rover motor)
+    memory activities rover motor deadman)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -134,7 +135,7 @@ foreach(program talker local_talker signed_talker guarded_listener listener rela
     add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
     watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around raw_relay
-    type_info clock_pin)
+    type_info clock_pin deadman)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -183,7 +184,7 @@ find_package(crom_ada QUIET)
 set(test_languages "rust:cpp:python")
 if(crom_ada_AVAILABLE)
   foreach(program talker local_talker signed_talker guarded_listener listener relay metronome memory activities ordered
-      pipeline rover motor)
+      pipeline rover motor deadman)
     crom_ada_add_executable(${program}_ada ada/${program}.adb TYPES example_interfaces/msg/String)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()

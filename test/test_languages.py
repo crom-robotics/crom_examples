@@ -259,6 +259,42 @@ def test_a_guarded_listener_in_every_language_takes_only_what_was_signed(process
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_dead_mans_handle_in_every_language_stops_the_driver_when_the_operator_lets_go(processes):
+    # Aud-8: the teleop's orders are good for 300 ms; the driver declares nothing, and still
+    # stops once the last one is older. Each language drives the other's teleop too.
+    for language, suffix in LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-deadman-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 22)
+        try:
+            driver = processes.start(
+                f'deadman_driver_{language}', [required('crom_examples', 'deadman' + suffix), 'driver'], env)
+            wait_until(
+                lambda: len(lines_with(driver, 'no valid order, stopped')) >= 2,
+                f'the {language} driver to wait stopped', [driver])
+            teleop = processes.start(
+                f'deadman_teleop_{language}',
+                [required('crom_examples', 'deadman' + suffix), 'teleop', '15'], env)
+            wait_until(
+                lambda: len(lines_with(driver, 'Driver: forward 0.5')) >= 3,
+                f'the {language} driver to follow the orders', [driver, teleop])
+            wait_until(
+                lambda: 'the operator let go after 15 orders' in teleop.read_text(errors='replace'),
+                f'the {language} operator to let go', [teleop])
+            after = len(driver.read_text(errors='replace').splitlines())
+            # Within the 300 ms and a cycle of the driver, it stops: the teleop is still there.
+            wait_until(
+                lambda: any('no valid order, stopped' in line
+                            for line in driver.read_text(errors='replace').splitlines()[after:]),
+                f'the {language} driver to stop once the last order is past its 300 ms', [driver, teleop])
+            lines = driver.read_text(errors='replace').splitlines()
+            last_order = max(i for i, line in enumerate(lines) if 'forward 0.5' in line)
+            assert all('stopped' in line for line in lines[last_order + 1:]), lines[last_order:]
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_topic_grows_when_a_message_does_not_fit_and_a_fixed_one_refuses_it(processes):
     # memory: the same notes on an elastic topic and on a fixed one of 2 KiB, in every
     # language; crom topic info says how often the elastic one was made again.
