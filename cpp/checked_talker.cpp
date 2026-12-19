@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// A talker that signs what it says, in C++ (D-110).
+// A talker that adds a check to what it says, in C++ (D-110).
 //
-// Writes example_interfaces/msg/String on /chatter once per second, each message signed
+// Writes example_interfaces/msg/String on /chatter once per second, each message checked
 // (Options::integrity): a reader that checks takes it, and refuses what is damaged on its
-// way or written by someone who does not sign.
+// way or written by someone who adds no check.
 
 #include <cstdint>
 #include <iostream>
@@ -28,15 +28,15 @@
 int main(int argc, char ** argv)
 {
   crom::init(argc, argv);
-  crom::Component component("signed_talker");
+  crom::Component component("checked_talker");
   crom::Options options;
   options.integrity = true;
   auto chatter = component.connect_out<crom::example_interfaces::msg::String>("/chatter", options);
   crom::Rate rate(1.0);
   crom::example_interfaces::msg::String message;
   for (std::uint64_t count = 1; crom::ok(); ++count) {
-    message.data = "Signed hello: " + std::to_string(count);
-    std::cout << "Publishing signed: '" << message.data << "'" << std::endl;
+    message.data = "Checked hello: " + std::to_string(count);
+    std::cout << "Publishing checked: '" << message.data << "'" << std::endl;
     chatter.set(message);
     rate.sleep();
   }

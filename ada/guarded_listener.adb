@@ -12,7 +12,7 @@
 --  See the License for the specific language governing permissions and
 --  limitations under the License.
 
---  Prints what it hears of what was signed (D-110): `ros2 run crom_examples guarded_listener_ada`.
+--  Prints what it hears of what carries its check (D-110): `ros2 run crom_examples guarded_listener_ada`.
 --  The rest it refuses as if it had not come, and CROM says so.
 
 with Ada.Command_Line;
@@ -41,13 +41,13 @@ procedure Guarded_Listener is
    Chatter   : Strings.Input;
    Rate      : Crom.Rate;
    Count     : Natural;
-   Signed    : Crom.Options := Crom.Default_Options;
+   Checked    : Crom.Options := Crom.Default_Options;
 
 begin
    Crom.Init;
-   Signed.Integrity := True;
+   Checked.Integrity := True;
    Crom.Create (Component, "guarded_listener");
-   Strings.Connect (Chatter, Component, "/chatter", Signed);
+   Strings.Connect (Chatter, Component, "/chatter", Checked);
    Crom.Start (Rate, 100.0);
    while Crom.Ok loop
       --  Every writer of the topic is heard, even when several publish between two looks.

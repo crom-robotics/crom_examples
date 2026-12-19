@@ -37,7 +37,7 @@ add_custom_target(crom_examples_cargo_build ALL
 install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/talker
   ${CROM_EXAMPLES_OUT}/local_talker
-  ${CROM_EXAMPLES_OUT}/signed_talker
+  ${CROM_EXAMPLES_OUT}/checked_talker
   ${CROM_EXAMPLES_OUT}/guarded_listener
   ${CROM_EXAMPLES_OUT}/listener
   ${CROM_EXAMPLES_OUT}/relay
@@ -73,7 +73,7 @@ install(PROGRAMS
 )
 
 # The same programs in C++: `ros2 run crom_examples talker_cpp`, `listener_cpp`...
-foreach(program talker local_talker signed_talker guarded_listener listener relay metronome pipeline ordered heater cruise
+foreach(program talker local_talker checked_talker guarded_listener listener relay metronome pipeline ordered heater cruise
     memory activities rover motor deadman)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp crom::example_interfaces)
@@ -131,7 +131,7 @@ target_link_libraries(ros_types_cpp crom_cpp::crom_cpp crom::geometry_msgs ${geo
 install(TARGETS ros_types_cpp DESTINATION lib/${PROJECT_NAME})
 
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
-foreach(program talker local_talker signed_talker guarded_listener listener relay metronome pipeline ordered heater
+foreach(program talker local_talker checked_talker guarded_listener listener relay metronome pipeline ordered heater
     add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
     watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around raw_relay
@@ -183,7 +183,7 @@ install(FILES crom.system.yaml ordered.system.yaml modes.system.yaml DESTINATION
 find_package(crom_ada QUIET)
 set(test_languages "rust:cpp:python")
 if(crom_ada_AVAILABLE)
-  foreach(program talker local_talker signed_talker guarded_listener listener relay metronome memory activities ordered
+  foreach(program talker local_talker checked_talker guarded_listener listener relay metronome memory activities ordered
       pipeline rover motor deadman)
     crom_ada_add_executable(${program}_ada ada/${program}.adb TYPES example_interfaces/msg/String)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})

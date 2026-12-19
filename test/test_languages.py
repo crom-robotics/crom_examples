@@ -229,31 +229,31 @@ def test_typescript_talks_with_every_language_through_shared_memory(processes):
             shutil.rmtree(shm, ignore_errors=True)
 
 
-def test_a_guarded_listener_in_every_language_takes_only_what_was_signed(processes):
-    # Integrity (D-110): the plain talker is not signed, and is refused; the signed one is heard.
+def test_a_guarded_listener_in_every_language_takes_only_what_carries_its_check(processes):
+    # Integrity (D-110): the plain talker carries no check, and is refused; the checked one is heard.
     for language, suffix in LANGUAGES.items():
-        shm = pathlib.Path(f'/dev/shm/crom-signed-{os.getpid()}-{language}')
+        shm = pathlib.Path(f'/dev/shm/crom-checked-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 21)
         try:
             guard = processes.start(
                 f'guarded_listener_{language}', [required('crom_examples', 'guarded_listener' + suffix)], env)
             plain = processes.start(f'talker_for_{language}', [required('crom_examples', 'talker')], env)
-            refusal = 'refused 1 message(s) of /chatter: it is not signed'
+            refusal = 'refused 1 message(s) of /chatter: it carries no check'
             wait_until(
                 lambda: refusal in guard.read_text(errors='replace'),
-                f'the {language} guarded listener to refuse what is not signed', [guard, plain])
+                f'the {language} guarded listener to refuse what carries no check', [guard, plain])
             assert heard(guard) == [], f'the {language} guarded listener heard an unsigned talker'
-            signed = processes.start(
-                f'signed_talker_{language}', [required('crom_examples', 'signed_talker' + suffix)], env)
+            checked = processes.start(
+                f'checked_talker_{language}', [required('crom_examples', 'checked_talker' + suffix)], env)
             wait_until(
-                lambda: len(heard(guard)) >= 3, f'the {language} guarded listener to hear the signed talker',
-                [guard, signed])
-            assert all('Signed hello: ' in line for line in heard(guard)), heard(guard)
+                lambda: len(heard(guard)) >= 3, f'the {language} guarded listener to hear the checked talker',
+                [guard, checked])
+            assert all('Checked hello: ' in line for line in heard(guard)), heard(guard)
             info = subprocess.run(
                 [required('bin', 'crom'), 'topic', 'info', '/chatter'], env=env, capture_output=True,
                 text=True, timeout=TIMEOUT)
-            assert ', signed, refused ' in info.stdout and '/guarded_listener' in info.stdout, info.stdout
+            assert ', checked, refused ' in info.stdout and '/guarded_listener' in info.stdout, info.stdout
         finally:
             processes.stop()
             shutil.rmtree(shm, ignore_errors=True)
@@ -2230,7 +2230,7 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
 
 
 DESCRIBED = [
-    'talker', 'listener', 'local_talker', 'signed_talker', 'guarded_listener', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
+    'talker', 'listener', 'local_talker', 'checked_talker', 'guarded_listener', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
     'pipeline', 'two_rates', 'add_two_ints_server', 'add_two_ints_client',
     'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener', 'lockstep']
 

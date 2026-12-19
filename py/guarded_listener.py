@@ -13,10 +13,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""A listener that only takes what was signed, in Python (D-110).
+"""A listener that only takes what carries its check, in Python (D-110).
 
 Reads example_interfaces/msg/String from /chatter with Options(integrity=True): what a
-writer that signs publishes it hears; the rest it refuses as if it had not come, and CROM
+writer that adds a check publishes it hears; the rest it refuses as if it had not come, and CROM
 says so.
 """
 

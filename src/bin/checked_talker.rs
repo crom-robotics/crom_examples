@@ -12,26 +12,26 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! A talker that signs what it says (D-110).
+//! A talker that adds a check to what it says (D-110).
 //!
 //! Publishes `example_interfaces/msg/String` on `/chatter` once per second, each message
-//! signed with a CRC of what it is and says (`Options::integrity`). A reader that checks
+//! checked with a CRC of what it is and says (`Options::integrity`). A reader that checks
 //! (`guarded_listener`) takes it; what is damaged on its way, or written by someone who
-//! does not sign, it refuses. ROS 2 nodes hear it as any topic.
+//! adds no check, it refuses. ROS 2 nodes hear it as any topic.
 
 use crom::msg::ExampleString;
 use crom::{Component, Options, Rate};
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
-    let mut component = Component::new("signed_talker")?;
+    let mut component = Component::new("checked_talker")?;
     let mut chatter = component.connect_out_with::<ExampleString>("/chatter", Options::default().integrity())?;
     let mut rate = Rate::new(1.0);
     let mut count = 0u64;
     while crom::ok() {
         count += 1;
-        let message = ExampleString::new(format!("Signed hello: {count}"));
-        println!("Publishing signed: '{}'", message.data);
+        let message = ExampleString::new(format!("Checked hello: {count}"));
+        println!("Publishing checked: '{}'", message.data);
         chatter.set(&message)?;
         rate.sleep();
     }

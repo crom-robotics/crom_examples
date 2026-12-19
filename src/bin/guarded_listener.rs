@@ -12,10 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! A listener that only takes what was signed (D-110).
+//! A listener that only takes what carries its check (D-110).
 //!
 //! Reads `example_interfaces/msg/String` from `/chatter` with `Options::integrity`: what
-//! `signed_talker` writes it hears; what `talker` writes (not signed), or what is damaged on
+//! `checked_talker` writes it hears; what `talker` writes (without a check), or what is damaged on
 //! its way, it refuses as if it had not come, and CROM says so on its console, in its
 //! black box and in `crom topic info /chatter`.
 

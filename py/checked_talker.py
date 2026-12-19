@@ -13,11 +13,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""A talker that signs what it says, in Python (D-110).
+"""A talker that adds a check to what it says, in Python (D-110).
 
-Writes example_interfaces/msg/String on /chatter once per second, each message signed
+Writes example_interfaces/msg/String on /chatter once per second, each message checked
 (Options(integrity=True)): a reader that checks takes it, and refuses what is damaged on
-its way or written by someone who does not sign.
+its way or written by someone who adds no check.
 """
 
 import crom
@@ -25,14 +25,14 @@ import crom
 
 def main():
     String = crom.message('example_interfaces/msg/String')
-    component = crom.Component('signed_talker')
+    component = crom.Component('checked_talker')
     chatter = component.connect_out(String, '/chatter', crom.Options(integrity=True))
     rate = crom.Rate(1.0)
     count = 0
     while crom.ok():
         count += 1
-        message = String(data=f'Signed hello: {count}')
-        print(f"Publishing signed: '{message.data}'", flush=True)
+        message = String(data=f'Checked hello: {count}')
+        print(f"Publishing checked: '{message.data}'", flush=True)
         chatter.set(message)
         rate.sleep()
 
