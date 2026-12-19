@@ -21,6 +21,7 @@
 //!     watchdog         stops when it misses its deadline too often
 //!     watchdog warn    only warns, and runs its 60 cycles
 //!     watchdog stuck   its step 10 never ends: after 0.5 s the process ends with code 70
+//!     watchdog daemon  no slow steps; it stops 2 s after the daemon of the domain is gone
 //!
 //! The other reactions: `Miss::Deactivate` (inactive until activated again, with
 //! `crom lifecycle set`) and `Miss::Fault` (the error processing of ROS 2). `crom ps`
@@ -31,6 +32,10 @@
 //! a thread of CROM watches the steps instead. With nothing declared it says it after ten
 //! times the deadline (at least one second) and `crom ps` shows it stuck; `on_stuck` with
 //! `Stuck::Exit` ends the process, for whoever supervises it to start it again.
+//!
+//! The modes, the restarts and the network are kept by the daemon (`cromd`): without it a
+//! cycle goes on, and with nothing declared says it once, when the daemon has been gone
+//! for 3 s. `on_daemon_lost` reacts as the others do.
 
 use crom::{Component, Miss, Schedule, Stop, Stuck};
 use std::time::Duration;
@@ -43,21 +48,25 @@ fn main() -> Result<(), crom::Error> {
     match mode.as_str() {
         "warn" => {}
         "stuck" => schedule = schedule.on_stuck(Duration::from_millis(500), Stuck::Exit),
+        "daemon" => schedule = schedule.max_cycles(1500).on_daemon_lost(Miss::Stop, Duration::from_secs(2)),
         _ => schedule = schedule.on_miss(Miss::Stop, 3, 5),
     }
-    let stuck = mode == "stuck";
+    let (stuck, slow) = (mode == "stuck", mode != "daemon");
     let report = component.run(schedule, (), move |ctx, _| {
         // As a call that never returns.
         while stuck && ctx.cycle() == 10 {
             std::thread::sleep(Duration::from_secs(1));
         }
-        if ctx.cycle() >= 20 && ctx.cycle() % 2 == 0 {
+        if slow && ctx.cycle() >= 20 && ctx.cycle() % 2 == 0 {
             std::thread::sleep(Duration::from_millis(15));
         }
         Ok(())
     })?;
-    let why =
-        if report.stop == Stop::DeadlineMissed { "the deadline was missed too often" } else { "its cycles were done" };
+    let why = match report.stop {
+        Stop::DeadlineMissed => "the deadline was missed too often",
+        Stop::DaemonLost => "the daemon of the domain was gone",
+        _ => "its cycles were done",
+    };
     println!("Stopped: {why}, after {} steps ({} late)", report.steps, report.deadline_misses);
     Ok(())
 }

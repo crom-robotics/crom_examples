@@ -488,6 +488,33 @@ def test_a_watchdog_in_every_language_stops_a_cycle_that_misses_its_deadline_or_
         shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_watchdog_in_every_language_stops_when_the_daemon_it_saw_is_gone(processes):
+    # Aud-9: the daemon runs, the watchdog sees it; the daemon dies, and two seconds after
+    # its beat is not believed any more (a second), the watchdog stops, saying why.
+    for language, suffix in LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-daemon-lost-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 158)
+        try:
+            cromd = processes.start(f'cromd_{language}', [required('crom', 'cromd')], env)
+            wait_until(lambda: (shm / '.lifelines.watch').exists(), 'the daemon to beat', [cromd])
+            watchdog = processes.start(
+                f'watchdog_daemon_{language}', [required('crom_examples', 'watchdog' + suffix), 'daemon'], env)
+            time.sleep(1.5)
+            assert processes.by_tag[f'watchdog_daemon_{language}'].poll() is None, watchdog.read_text()
+            began = time.monotonic()
+            processes.kill(f'cromd_{language}')
+            wait_until(lambda: 'Stopped: the daemon of the domain was gone' in watchdog.read_text(errors='replace'),
+                       f'the {language} watchdog to stop without its daemon', [watchdog])
+            took = time.monotonic() - began
+            text = watchdog.read_text(errors='replace')
+            assert 2.5 <= took < 8, f'{took}\n{text}'
+            assert 'the daemon of the domain is gone for 2s' in text and ': stopped' in text, text
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_lockstep_in_every_language_counts_the_cycles_of_each_second():
     # On the clock of the system: steps of 150 ms cannot keep 10 Hz, and cycles are
     # skipped; steps of 20 ms can, and each second has its ten. (With Gazebo driven in
