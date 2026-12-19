@@ -822,7 +822,7 @@ ORDERED_SYSTEM = pathlib.Path(__file__).resolve().parent.parent / 'ordered.syste
 
 def run_ordered(env, languages, cycles=30):
     # The camera, the smoother and the pilot, each in its process and language; what the
-    # pilot said and the ages it saw, in ms.
+    # pilot said (and, after it, what the other two said on stderr) and the ages it saw, in ms.
     camera, smoother, pilot = (
         required('crom_examples', 'ordered' + LANGUAGES[language]) for language in languages)
     others = [
@@ -833,11 +833,14 @@ def run_ordered(env, languages, cycles=30):
         done = subprocess.run(
             [pilot, 'pilot', str(cycles)], env=env, capture_output=True, text=True, timeout=TIMEOUT)
     finally:
-        for other in others:
+        said = []
+        for other, role in zip(others, ('camera', 'smoother')):
             other.kill()
-            other.wait(timeout=10)
+            _, err = other.communicate(timeout=10)
+            said.append(f'[{role}, exit {other.returncode}] {err.strip()}')
     ages = [int(line.split(' a reading ')[1].split(' ms')[0])
             for line in done.stdout.splitlines() if 'the pilot works on a reading' in line]
+    done.stderr += '\n' + '\n'.join(said)
     return done, ages
 
 
