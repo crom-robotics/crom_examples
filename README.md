@@ -22,6 +22,7 @@ walks through them.
 | `activities` | A component with two activities, each in a thread CROM makes |
 | `supervisor` | Looks at another component and its topic without touching them, and asks it a transition without waiting |
 | `look_around` | Sees the domain as `crom topic list` and `crom ps` do, through the core (`--json`), in every language: what a tool outside CROM needs |
+| `type_info` | The message types installed and the text of one, as ROS 2 bags keep it, through the core, in every language: what a recorder or a bridge needs |
 | `raw_relay` | Python and Ada: relays a topic by the name of its type, as CDR bytes, without a class for it |
 | `costmap_guard` | A large state (a costmap) shared in place by two activities, without priority inversion (not in Python) |
 | `heater` | Life cycle, driven with `crom lifecycle` or `ros2 lifecycle` |

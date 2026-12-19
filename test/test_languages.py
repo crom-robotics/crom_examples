@@ -2693,6 +2693,22 @@ def test_a_tool_in_every_language_sees_the_domain_as_crom_does(processes):
 
 
 
+def test_every_language_tells_the_installed_types_and_the_text_of_one():
+    # type_info asks the core what is installed and the definition of a type (D-125).
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+        done = subprocess.run(
+            [required('crom_examples', 'type_info' + suffix), 'geometry_msgs/msg/PoseStamped'],
+            capture_output=True, text=True, timeout=TIMEOUT)
+        what = f'{language}:\n{done.stdout}{done.stderr}'
+        assert done.returncode == 0, what
+        assert 'installed' in done.stdout.splitlines()[0], what
+        assert 'Pose pose' in done.stdout and 'MSG: geometry_msgs/Point' in done.stdout, what
+        refused = subprocess.run(
+            [required('crom_examples', 'type_info' + suffix), 'no_pkg/msg/Nothing'],
+            capture_output=True, text=True, timeout=TIMEOUT)
+        assert refused.returncode == 1 and 'type_info:' in refused.stderr, f'{language}: {refused.stderr}'
+
+
 def test_a_relay_of_bytes_carries_any_type_as_it_came(processes):
     # raw_relay reads /chatter by the name of its type, as CDR bytes, and publishes them on
     # /chatter_raw untouched (D-94, D-125): in Python and Ada, the languages that got it.
