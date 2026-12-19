@@ -2693,6 +2693,31 @@ def test_a_tool_in_every_language_sees_the_domain_as_crom_does(processes):
 
 
 
+def test_every_language_pins_the_clock_of_the_domain(processes):
+    # clock_pin pins the clock as crom clock pin does and takes the pin away (D-125): the
+    # pin needs a daemon, started here.
+    shm = pathlib.Path(f'/dev/shm/crom-clockpin-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 39)
+    try:
+        cromd = processes.start('cromd', [required('crom', 'cromd')], env)
+        wait_until(lambda: daemon_running(shm), 'the daemon', [cromd])
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+            run = lambda *args: subprocess.run(  # noqa: E731
+                [required('crom_examples', 'clock_pin' + suffix), *args], env=env, capture_output=True, text=True,
+                timeout=TIMEOUT)
+            done = run('gazebo small_house')
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            assert 'pinned to gazebo small_house' in done.stdout and 'unpinned: None' in done.stdout, what
+            refused = run('gazebo 2w')
+            assert refused.returncode == 1 and 'clock_pin:' in refused.stderr, f'{language}: {refused.stderr}'
+            assert not (shm / '.cromd.clock_pin').exists(), language
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_every_language_tells_the_installed_types_and_the_text_of_one():
     # type_info asks the core what is installed and the definition of a type (D-125).
     for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():

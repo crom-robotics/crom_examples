@@ -66,6 +66,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/supervisor
   ${CROM_EXAMPLES_OUT}/look_around
   ${CROM_EXAMPLES_OUT}/type_info
+  ${CROM_EXAMPLES_OUT}/clock_pin
   ${CROM_EXAMPLES_OUT}/motor
   DESTINATION lib/${PROJECT_NAME}
 )
@@ -94,7 +95,7 @@ endforeach()
 
 # Transforms need no message type of their own, and neither does a program that only counts.
 foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog lockstep costmap_guard supervisor
-    look_around type_info)
+    look_around type_info clock_pin)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom_cpp::crom_cpp)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -133,7 +134,7 @@ foreach(program talker local_talker signed_talker guarded_listener listener rela
     add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
     watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around raw_relay
-    type_info)
+    type_info clock_pin)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -152,7 +153,7 @@ if(crom_ts_AVAILABLE)
   set(types_activities example_interfaces/msg/String)
   foreach(program talker listener add_two_ints_server add_two_ints_client
       fibonacci_action_server fibonacci_action_client cruise tf_broadcaster tf_listener switchboard mode_manager
-      activities group supervisor motor look_around type_info)
+      activities group supervisor motor look_around type_info clock_pin)
     if(types_${program})
       crom_ts_add_program(${program}_ts ts/${program}.ts TYPES ${types_${program}})
     else()
@@ -195,6 +196,8 @@ if(crom_ada_AVAILABLE)
   install(PROGRAMS ${look_around_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   crom_ada_add_executable(type_info_ada ada/type_info.adb)
   install(PROGRAMS ${type_info_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  crom_ada_add_executable(clock_pin_ada ada/clock_pin.adb)
+  install(PROGRAMS ${clock_pin_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   # Neither: what it relays are bytes, of any type (D-94, D-125).
   crom_ada_add_executable(raw_relay_ada ada/raw_relay.adb)
   install(PROGRAMS ${raw_relay_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
