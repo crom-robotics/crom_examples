@@ -89,6 +89,7 @@ procedure Relay is
    procedure Run is new Crom.Run (Step);
 
 begin
+   Crom.Init;
    if Ada.Command_Line.Argument_Count >= 1 then
       Work := Duration (Natural'Value (Ada.Command_Line.Argument (1))) / 1000.0;
    end if;

@@ -25,20 +25,16 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   using namespace std::chrono_literals;
   using crom::example_interfaces::srv::AddTwoInts;
   AddTwoInts::Request request;
   request.a = argc > 1 ? std::atoll(argv[1]) : 2;
   request.b = argc > 2 ? std::atoll(argv[2]) : 3;
-  try {
-    crom::Component component("add_two_ints_client");
-    auto service = component.client<AddTwoInts>("/add_two_ints");
-    // One call: wait for the server, ask, and get the answer.
-    const auto response = service.ask(request, 10s);
-    std::cout << "Result of add_two_ints: " << response.sum << std::endl;
-  } catch (const crom::Error & error) {
-    std::cerr << "add_two_ints_client: " << error.what() << std::endl;
-    return 1;
-  }
+  crom::Component component("add_two_ints_client");
+  auto service = component.client<AddTwoInts>("/add_two_ints");
+  // One call: wait for the server, ask, and get the answer.
+  const auto response = service.ask(request, 10s);
+  std::cout << "Result of add_two_ints: " << response.sum << std::endl;
   return 0;
 }

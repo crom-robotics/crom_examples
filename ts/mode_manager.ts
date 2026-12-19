@@ -20,7 +20,7 @@
 // is safe_stop, asks for nominal every 3 s and says how it went. Asking never waits, inside
 // the step too; the outcome comes in a later step.
 
-import { Component, type ModeRequest } from '@crom/node';
+import { Component, init, type ModeRequest } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('mode_manager');
@@ -50,7 +50,5 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch((error: unknown) => {
-  console.error(`mode_manager: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

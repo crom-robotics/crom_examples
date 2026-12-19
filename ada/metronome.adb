@@ -54,6 +54,7 @@ procedure Metronome is
    Seconds   : Positive := 5;
 
 begin
+   Crom.Init;
    for Index in 1 .. Ada.Command_Line.Argument_Count loop
       declare
          Argument : constant String := Ada.Command_Line.Argument (Index);

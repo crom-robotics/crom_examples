@@ -2693,6 +2693,28 @@ def test_a_tool_in_every_language_sees_the_domain_as_crom_does(processes):
 
 
 
+def test_ctrl_c_stops_a_talker_and_a_listener_in_order_in_every_language(processes):
+    # D-129: their loops go on while crom::ok(); Ctrl-C ends them in order, with 0, and
+    # nothing but what they say on the way.
+    shm = pathlib.Path(f'/dev/shm/crom-ctrlc-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 37)
+    try:
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+            talker = processes.start(f'talker-{language}', [required('crom_examples', 'talker' + suffix)], env)
+            listener = processes.start(f'listener-{language}', [required('crom_examples', 'listener' + suffix)], env)
+            wait_until(lambda: heard(listener), f'{language}: the listener hears', [talker, listener])
+            for tag, log in ((f'listener-{language}', listener), (f'talker-{language}', talker)):
+                status = processes.interrupt(tag)
+                said = log.read_text(errors='replace')
+                assert status == 0, f'{tag}: {status}\n{said}'
+                for noise in ('Traceback', 'KeyboardInterrupt', 'terminate called', 'panicked'):
+                    assert noise not in said, f'{tag}:\n{said}'
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_every_language_pins_the_clock_of_the_domain(processes):
     # clock_pin pins the clock as crom clock pin does and takes the pin away (D-125): the
     # pin needs a daemon, started here.
@@ -2711,7 +2733,9 @@ def test_every_language_pins_the_clock_of_the_domain(processes):
             assert done.returncode == 0, what
             assert 'pinned to gazebo small_house' in done.stdout and 'unpinned: None' in done.stdout, what
             refused = run('gazebo 2w')
-            assert refused.returncode == 1 and 'clock_pin:' in refused.stderr, f'{language}: {refused.stderr}'
+            said = refused.stderr
+            assert refused.returncode == 1, f'{language}: {said}'
+            assert said.startswith('clock_pin') and 'not the name of a world' in said, f'{language}: {said}'
             assert not (shm / '.cromd.clock_pin').exists(), language
     finally:
         processes.stop()
@@ -2731,7 +2755,9 @@ def test_every_language_tells_the_installed_types_and_the_text_of_one():
         refused = subprocess.run(
             [required('crom_examples', 'type_info' + suffix), 'no_pkg/msg/Nothing'],
             capture_output=True, text=True, timeout=TIMEOUT)
-        assert refused.returncode == 1 and 'type_info:' in refused.stderr, f'{language}: {refused.stderr}'
+        said = refused.stderr
+        assert refused.returncode == 1, f'{language}: {said}'
+        assert said.startswith('type_info') and 'not found' in said, f'{language}: {said}'
 
 
 def test_a_relay_of_bytes_carries_any_type_as_it_came(processes):

@@ -23,8 +23,6 @@ is safe_stop, asks for nominal every 3 s and says how it went. Asking never wait
 the step too; the outcome comes in a later step.
 """
 
-import sys
-
 import crom
 
 
@@ -59,10 +57,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        print(f'mode_manager: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

@@ -28,6 +28,7 @@
 use crom::{Component, Error, Event, Schedule, State, Transition};
 
 fn main() -> Result<(), Error> {
+    crom::init();
     let mut component = Component::new("heater")?;
     // What it has to say goes to the console and to /rosout.
     let mut log = component.logger();

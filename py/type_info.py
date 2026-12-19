@@ -31,8 +31,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except crom.Error as error:
-        print(f'type_info: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

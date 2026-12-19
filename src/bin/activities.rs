@@ -37,6 +37,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let plans: Option<u64> = std::env::args().skip(1).find_map(|a| a.parse().ok()).filter(|n| *n > 0);
     let mut base = Component::new("base")?;
     let motors = base.connect_out::<ExampleString>("/wheels/command")?;

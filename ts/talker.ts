@@ -19,7 +19,7 @@
 // through shared memory; ROS 2 nodes, through cromd. The step runs in the thread of Node; a
 // thread of CROM keeps the rate.
 
-import { Component } from '@crom/node';
+import { Component, init } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('talker');
@@ -31,7 +31,5 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch((error: unknown) => {
-  console.error(`talker: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

@@ -20,8 +20,6 @@ Writes example_interfaces/msg/String on /chatter once per second, each message s
 its way or written by someone who does not sign.
 """
 
-import sys
-
 import crom
 
 
@@ -31,7 +29,7 @@ def main():
     chatter = component.connect_out(String, '/chatter', crom.Options(integrity=True))
     rate = crom.Rate(1.0)
     count = 0
-    while True:
+    while crom.ok():
         count += 1
         message = String(data=f'Signed hello: {count}')
         print(f"Publishing signed: '{message.data}'", flush=True)
@@ -40,9 +38,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        sys.exit(f'signed_talker: {error}')
+    crom.init()
+    main()

@@ -86,6 +86,7 @@ procedure Group is
 
    procedure Run is new Crom.Run_Alone (Step);
 begin
+   Crom.Init;
    Crom.Create (Robot, "robot");
    Crom.Create (Base, "base");
    Crom.Create (The_Arm, "arm");

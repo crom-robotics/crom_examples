@@ -27,6 +27,7 @@ procedure Type_Info is
      (if Ada.Command_Line.Argument_Count > 0 then Ada.Command_Line.Argument (1) else "std_msgs/msg/Header");
    Installed : constant String := Crom.Generic_Topics.Installed_Types;
 begin
+   Crom.Init;
    Ada.Text_IO.Put_Line ("installed:" & Natural'Image (Installed'Length) & " bytes of JSON");
    Ada.Text_IO.Put (Crom.Generic_Topics.Type_Definition (Asked));
 exception

@@ -114,9 +114,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        sys.exit(f'motor: {error}')
+    crom.init()
+    main()

@@ -88,6 +88,7 @@ procedure Fibonacci_Action_Client is
    end Tell_The_News;
 
 begin
+   Crom.Init;
    Crom.Create (Component, "fibonacci_action_client");
    Fibonacci.Connect (Client, Component, "/fibonacci");
    Ada.Text_IO.Put_Line ("Sending goal: order " & Image (Asked.order));
@@ -99,7 +100,7 @@ begin
       delay 0.02;
    end loop;
    Fibonacci.Send (Client, Asked);
-   loop
+   while Crom.Ok loop
       if Fibonacci.Wait (Client, 0.05) then
          Tell_The_News;
       end if;

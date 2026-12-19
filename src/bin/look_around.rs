@@ -22,6 +22,7 @@ use crom::system::json::{parse, Value};
 use crom::Component;
 
 fn main() {
+    crom::init();
     if let Err(e) = look() {
         eprintln!("look_around: {e}");
         std::process::exit(1);

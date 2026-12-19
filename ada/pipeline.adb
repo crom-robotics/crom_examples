@@ -127,6 +127,7 @@ procedure Pipeline is
    end Add_Controller;
 
 begin
+   Crom.Init;
    for I in 1 .. Ada.Command_Line.Argument_Count loop
       declare
          Argument : constant String := Ada.Command_Line.Argument (I);

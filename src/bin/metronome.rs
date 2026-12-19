@@ -26,6 +26,7 @@
 use crom::{Component, Realtime, Schedule};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let real_time = arguments.iter().any(|a| a == "rt");
     let seconds: u64 = arguments.iter().find_map(|a| a.parse().ok()).unwrap_or(5);

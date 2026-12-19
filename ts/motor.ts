@@ -36,7 +36,7 @@
 //   crom ps                                 # /motor_ts at 500 Hz, /motor_ts:teleop, /motor_ts:report
 //   crom lifecycle set /motor_ts deactivate # the loop stops, the motor braked
 
-import { run } from '@crom/node';
+import { init, run } from '@crom/node';
 
 async function main(): Promise<void> {
   const reports = process.argv.slice(2).map(Number).find((n) => Number.isInteger(n) && n > 0);
@@ -91,7 +91,5 @@ async function main(): Promise<void> {
   console.log(`Stopped: ${done.steps} control steps, ${done.deadlineMisses} late`);
 }
 
-main().catch((error: unknown) => {
-  console.error(`motor: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

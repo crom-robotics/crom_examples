@@ -26,6 +26,7 @@ use crom::{Component, Schedule};
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     // Pretended work per step, to see what a step that takes too long looks like.
     let work = std::env::args().nth(1).and_then(|ms| ms.parse().ok()).map(Duration::from_millis);
     let mut component = Component::new("relay")?;

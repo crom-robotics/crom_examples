@@ -22,23 +22,19 @@
 #include "crom/crom.hpp"
 #include "crom/example_interfaces/msg/string.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
-  try {
-    crom::Component component("guarded_listener");
-    auto chatter = component.connect<crom::example_interfaces::msg::String>(
-      "/chatter", crom::Options{}.with_integrity());
-    crom::Rate rate(100.0);
-    while (true) {
-      // Every writer of the topic is heard, even when several publish between two looks.
-      chatter.drain(
-        [](const crom::example_interfaces::msg::String & message, const crom::SampleInfo &) {
-          std::cout << "I heard: [" << message.data << "]" << std::endl;
-        });
-      rate.sleep();
-    }
-  } catch (const crom::Error & error) {
-    std::cerr << "guarded_listener: " << error.what() << std::endl;
-    return 1;
+  crom::init(argc, argv);
+  crom::Component component("guarded_listener");
+  auto chatter = component.connect<crom::example_interfaces::msg::String>(
+    "/chatter", crom::Options{}.with_integrity());
+  crom::Rate rate(100.0);
+  while (crom::ok()) {
+    // Every writer of the topic is heard, even when several publish between two looks.
+    chatter.drain(
+      [](const crom::example_interfaces::msg::String & message, const crom::SampleInfo &) {
+        std::cout << "I heard: [" << message.data << "]" << std::endl;
+      });
+    rate.sleep();
   }
 }

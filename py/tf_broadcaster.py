@@ -22,7 +22,6 @@ on /tf; where the moon is with respect to the planet never changes, and is told 
 """
 
 import math
-import sys
 
 import crom
 
@@ -47,10 +46,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        print(f'tf_broadcaster: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

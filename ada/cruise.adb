@@ -91,6 +91,7 @@ procedure Cruise is
    Report : Crom.Run_Report;
 
 begin
+   Crom.Init;
    Crom.Create (Component, "cruise");
    Create
      (Max_Speed, Component, "max_speed", 1.0,

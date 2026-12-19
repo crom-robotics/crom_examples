@@ -40,11 +40,12 @@ procedure Local_Talker is
    Here_Only : Crom.Options := Crom.Default_Options;
 
 begin
+   Crom.Init;
    Here_Only.Local := True;
    Crom.Create (Component, "local_talker");
    Strings.Connect (Chatter, Component, "/chatter", Here_Only);
    Crom.Start (Rate, 1.0);
-   loop
+   while Crom.Ok loop
       Message.data :=
         To_Unbounded_String
           ("Hello World: " & Ada.Strings.Fixed.Trim (Long_Long_Integer'Image (Count), Ada.Strings.Left));

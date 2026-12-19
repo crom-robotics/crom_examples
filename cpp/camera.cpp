@@ -33,38 +33,34 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   using crom::sensor_msgs::msg::Image;
   const std::uint64_t frames = argc > 1 ? std::stoull(argv[1]) : 0;
   constexpr std::uint32_t width = 640;
   constexpr std::uint32_t height = 480;
-  try {
-    crom::Component component("camera");
-    // The pixels and some room for the header.
-    const std::size_t pixels = std::size_t{width} * height * 3;
-    auto image_out = component.connect_out<Image>("/image", crom::Options::with_capacity(pixels + 1024).as_fixed());
-    Image image;
-    image.header.frame_id = "camera";
-    image.width = width;
-    image.height = height;
-    image.encoding = "rgb8";
-    image.step = width * 3;
-    image.data.resize(pixels);
-    crom::Rate rate(10.0);
-    for (std::uint64_t n = 1; frames == 0 || n <= frames; ++n) {
-      // Colors that move a little each frame.
-      for (std::size_t i = 0; i < pixels; ++i) {
-        image.data[i] = static_cast<std::uint8_t>((i / 3 % width + n * 4) & 0xff);
-      }
-      image.header.stamp = component.now().to_msg<crom::builtin_interfaces::msg::Time>();
-      image_out.set(image);
-      if (n % 10 == 0) {
-        std::cout << "Frame " << n << ": " << width << "x" << height << " rgb8, " << pixels << " bytes" << std::endl;
-      }
-      rate.sleep();
+  crom::Component component("camera");
+  // The pixels and some room for the header.
+  const std::size_t pixels = std::size_t{width} * height * 3;
+  auto image_out = component.connect_out<Image>("/image", crom::Options::with_capacity(pixels + 1024).as_fixed());
+  Image image;
+  image.header.frame_id = "camera";
+  image.width = width;
+  image.height = height;
+  image.encoding = "rgb8";
+  image.step = width * 3;
+  image.data.resize(pixels);
+  crom::Rate rate(10.0);
+  for (std::uint64_t n = 1; frames == 0 || n <= frames; ++n) {
+    // Colors that move a little each frame.
+    for (std::size_t i = 0; i < pixels; ++i) {
+      image.data[i] = static_cast<std::uint8_t>((i / 3 % width + n * 4) & 0xff);
     }
-  } catch (const crom::Error & error) {
-    std::cerr << "camera: " << error.what() << std::endl;
-    return 1;
+    image.header.stamp = component.now().to_msg<crom::builtin_interfaces::msg::Time>();
+    image_out.set(image);
+    if (n % 10 == 0) {
+      std::cout << "Frame " << n << ": " << width << "x" << height << " rgb8, " << pixels << " bytes" << std::endl;
+    }
+    rate.sleep();
   }
   return 0;
 }

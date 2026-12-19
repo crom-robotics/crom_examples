@@ -67,6 +67,7 @@ procedure Watchdog is
    Schedule  : Crom.Schedule := Crom.Hz (50.0);
    Report    : Crom.Run_Report;
 begin
+   Crom.Init;
    Crom.Create (Component, "watchdog");
    Schedule.Deadline := 0.010;
    Schedule.Max_Cycles := 60;

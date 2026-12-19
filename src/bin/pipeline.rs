@@ -29,6 +29,7 @@ use crom::msg::ExampleString;
 use crom::{Component, Schedule, Sequence};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let reverse = arguments.iter().any(|a| a == "reverse");
     let cycles: Option<u64> = arguments.iter().find_map(|a| a.parse().ok());

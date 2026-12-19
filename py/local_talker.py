@@ -20,8 +20,6 @@ components of this machine hear it, ROS 2 nodes and other machines do not, even 
 subscribe to /chatter. `crom why /chatter` says so.
 """
 
-import sys
-
 import crom
 
 
@@ -31,7 +29,7 @@ def main():
     chatter = component.connect_out(String, '/chatter', crom.Options(local=True))
     rate = crom.Rate(1.0)
     count = 0
-    while True:
+    while crom.ok():
         count += 1
         message = String(data=f'Hello World: {count}')
         print(f"Publishing here only: '{message.data}'", flush=True)
@@ -40,9 +38,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        sys.exit(f'local_talker: {error}')
+    crom.init()
+    main()

@@ -20,8 +20,6 @@ writer that signs publishes it hears; the rest it refuses as if it had not come,
 says so.
 """
 
-import sys
-
 import crom
 
 
@@ -30,7 +28,7 @@ def main():
     component = crom.Component('guarded_listener')
     chatter = component.connect(String, '/chatter', crom.Options(integrity=True))
     rate = crom.Rate(100.0)
-    while True:
+    while crom.ok():
         # Every writer of the topic is heard, even when several publish between two looks.
         for message, _info in chatter.drain():
             print(f'I heard: [{message.data}]', flush=True)
@@ -38,9 +36,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        sys.exit(f'guarded_listener: {error}')
+    crom.init()
+    main()

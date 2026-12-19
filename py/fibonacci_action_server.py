@@ -22,8 +22,6 @@ callback and no thread: five times per second the step asks for the goal to work
 moves it one number forward, and says how it is going or how it ended.
 """
 
-import sys
-
 import crom
 
 
@@ -58,10 +56,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        print(f'fibonacci_action_server: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

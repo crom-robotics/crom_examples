@@ -46,13 +46,14 @@ procedure Memory is
    Rigid     : Crom.Options := Crom.Default_Options;
 
 begin
+   Crom.Init;
    Rigid.Capacity := 2048;
    Rigid.Fixed := True;
    Crom.Create (Component, "memory");
    Strings.Connect (Notes, Component, "/notes");
    Strings.Connect (Strict, Component, "/notes_fixed", Rigid);
    Crom.Start (Rate, 1.0);
-   loop
+   while Crom.Ok loop
       Note.data := To_Unbounded_String ("note " & Image (Count) & ": " & (1 .. 1500 * Count => 'x'));
       Strings.Set (Notes, Note);
       Ada.Text_IO.Put_Line

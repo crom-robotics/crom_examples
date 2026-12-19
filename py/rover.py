@@ -76,10 +76,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        print(f'rover: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

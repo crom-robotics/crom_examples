@@ -25,6 +25,7 @@ use crom::msg::StdString;
 use crom::{Component, Schedule};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let mut component = Component::new("mode_manager")?;
     // Made before it runs: it has a thread of its own, which sends what the step asks.
     let modes = component.modes()?;

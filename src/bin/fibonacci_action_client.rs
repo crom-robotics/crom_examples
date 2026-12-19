@@ -73,6 +73,7 @@ fn run() -> Result<GoalStatus, crom::Error> {
 }
 
 fn main() {
+    crom::init();
     match run() {
         Ok(status) => std::process::exit(i32::from(status == GoalStatus::Aborted)),
         Err(e) => {

@@ -18,7 +18,7 @@
 // Serves example_interfaces/srv/AddTwoInts on /add_two_ints. There is no callback: a
 // hundred times per second the step looks at the requests that arrived and answers them.
 
-import { Component } from '@crom/node';
+import { Component, init } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('add_two_ints_server');
@@ -34,7 +34,5 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch((error: unknown) => {
-  console.error(`add_two_ints_server: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

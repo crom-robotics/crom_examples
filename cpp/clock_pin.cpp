@@ -25,15 +25,11 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   const std::string which = argc > 1 ? argv[1] : "system";
-  try {
-    crom::clock::pin(which);
-    std::cout << "pinned to " << crom::clock::pinned().value_or("None") << std::endl;
-    crom::clock::unpin();
-    std::cout << "unpinned: " << crom::clock::pinned().value_or("None") << std::endl;
-  } catch (const crom::Error & error) {
-    std::cerr << "clock_pin: " << error.what() << std::endl;
-    return 1;
-  }
+  crom::clock::pin(which);
+  std::cout << "pinned to " << crom::clock::pinned().value_or("None") << std::endl;
+  crom::clock::unpin();
+  std::cout << "unpinned: " << crom::clock::pinned().value_or("None") << std::endl;
   return 0;
 }

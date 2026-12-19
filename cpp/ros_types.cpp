@@ -34,31 +34,27 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   using geometry_msgs::msg::TwistStamped;  // ROS 2's type, not crom::geometry_msgs
   constexpr double max_speed = 0.5;
-  try {
-    crom::Component component("limiter");
-    auto cmd = component.connect<TwistStamped>("/cmd_vel");
-    auto limited = component.connect_out<TwistStamped>("/cmd_vel_limited");
-    auto schedule = crom::Schedule::hz(20.0);
-    if (argc > 1) {
-      schedule.max_cycles(static_cast<std::uint64_t>(std::atoll(argv[1])));
-    }
-    std::cout << "Limiting /cmd_vel to " << max_speed << " m/s" << std::endl;
-    component.run(
-      schedule, crom::Inputs(cmd), [&](crom::Cycle &) {
-        if (!cmd.updated()) {
-          return;
-        }
-        TwistStamped order = *cmd.get();
-        const double asked = order.twist.linear.x;
-        order.twist.linear.x = std::clamp(asked, -max_speed, max_speed);
-        limited.set(order);
-        std::cout << "Asked " << asked << " m/s, sent " << order.twist.linear.x << " m/s" << std::endl;
-      });
-  } catch (const crom::Error & error) {
-    std::cerr << "ros_types: " << error.what() << std::endl;
-    return 1;
+  crom::Component component("limiter");
+  auto cmd = component.connect<TwistStamped>("/cmd_vel");
+  auto limited = component.connect_out<TwistStamped>("/cmd_vel_limited");
+  auto schedule = crom::Schedule::hz(20.0);
+  if (argc > 1) {
+    schedule.max_cycles(static_cast<std::uint64_t>(std::atoll(argv[1])));
   }
+  std::cout << "Limiting /cmd_vel to " << max_speed << " m/s" << std::endl;
+  component.run(
+    schedule, crom::Inputs(cmd), [&](crom::Cycle &) {
+      if (!cmd.updated()) {
+        return;
+      }
+      TwistStamped order = *cmd.get();
+      const double asked = order.twist.linear.x;
+      order.twist.linear.x = std::clamp(asked, -max_speed, max_speed);
+      limited.set(order);
+      std::cout << "Asked " << asked << " m/s, sent " << order.twist.linear.x << " m/s" << std::endl;
+    });
   return 0;
 }

@@ -28,6 +28,7 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   std::vector<std::string> frames;
   for (int i = 1; i < argc; ++i) {
     if (argv[i][0] != '-') {
@@ -36,26 +37,21 @@ int main(int argc, char ** argv)
   }
   const std::string target = frames.size() > 0 ? frames[0] : "world";
   const std::string source = frames.size() > 1 ? frames[1] : "moon";
-  try {
-    crom::Component component("tf_listener");
-    auto tf = component.tf();
-    component.run(
-      crom::Schedule::hz(2.0), crom::Inputs(), [&](crom::Cycle & cycle) {
-        if (const auto found = tf.at(target, source, cycle.now())) {
-          const auto & at = found->transform.translation;
-          char text[160];
-          std::snprintf(
-            text, sizeof(text), "(%.2f, %.2f, %.2f) in %s, turned %.2f rad", at[0], at[1], at[2],
-            target.c_str(), found->transform.yaw());
-          std::cout << "Cycle " << cycle.number() << ": " << source << " is at " << text <<
-          (found->extrapolated ? " (a little ahead of what was told)" : "") << std::endl;
-        } else {
-          std::cout << "Cycle " << cycle.number() << ": not known yet: " << tf.why() << std::endl;
-        }
-      });
-  } catch (const crom::Error & e) {
-    std::cerr << "tf_listener: " << e.what() << std::endl;
-    return 1;
-  }
+  crom::Component component("tf_listener");
+  auto tf = component.tf();
+  component.run(
+    crom::Schedule::hz(2.0), crom::Inputs(), [&](crom::Cycle & cycle) {
+      if (const auto found = tf.at(target, source, cycle.now())) {
+        const auto & at = found->transform.translation;
+        char text[160];
+        std::snprintf(
+          text, sizeof(text), "(%.2f, %.2f, %.2f) in %s, turned %.2f rad", at[0], at[1], at[2],
+          target.c_str(), found->transform.yaw());
+        std::cout << "Cycle " << cycle.number() << ": " << source << " is at " << text <<
+        (found->extrapolated ? " (a little ahead of what was told)" : "") << std::endl;
+      } else {
+        std::cout << "Cycle " << cycle.number() << ": not known yet: " << tf.why() << std::endl;
+      }
+    });
   return 0;
 }

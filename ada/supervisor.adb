@@ -51,6 +51,7 @@ procedure Supervisor is
    Found   : Boolean := False;
 
 begin
+   Crom.Init;
    Crom.Create (Me, "supervisor");
    --  Until relay runs.
    for Attempt in 1 .. 100 loop

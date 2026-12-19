@@ -96,6 +96,7 @@ procedure Two_Rates is
    Reports    : Crom.Activities.Report_List (1 .. 4);
 
 begin
+   Crom.Init;
    for I in 1 .. Ada.Command_Line.Argument_Count loop
       begin
          Plans := Interfaces.Unsigned_64'Value (Ada.Command_Line.Argument (I));

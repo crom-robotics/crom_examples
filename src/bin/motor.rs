@@ -41,6 +41,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let reports: Option<u64> = std::env::args().skip(1).find_map(|a| a.parse().ok()).filter(|n| *n > 0);
     // The component of the process: made the first time it is asked for.
     let me = crom::process::component()?;

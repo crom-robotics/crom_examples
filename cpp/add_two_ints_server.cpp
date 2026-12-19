@@ -23,29 +23,25 @@
 #include "crom/crom.hpp"
 #include "crom/example_interfaces/srv/add_two_ints.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   using crom::example_interfaces::srv::AddTwoInts;
-  try {
-    crom::Component component("add_two_ints_server");
-    auto service = component.serve<AddTwoInts>("/add_two_ints");
-    component.info("Ready to add two ints");
-    component.run(
-      crom::Schedule::hz(100.0), crom::Inputs(), [&](crom::Cycle &) {
-        service.serve(
-          [&](const AddTwoInts::Request & request) {
-            component.info(
-              "Incoming request a: " + std::to_string(request.a) + " b: " + std::to_string(request.b));
-            AddTwoInts::Response response;
-            // Wrapping, as the sum of two 64-bit numbers does everywhere else.
-            response.sum = static_cast<std::int64_t>(
-              static_cast<std::uint64_t>(request.a) + static_cast<std::uint64_t>(request.b));
-            return response;
-          });
-      });
-  } catch (const crom::Error & error) {
-    std::cerr << "add_two_ints_server: " << error.what() << std::endl;
-    return 1;
-  }
+  crom::Component component("add_two_ints_server");
+  auto service = component.serve<AddTwoInts>("/add_two_ints");
+  component.info("Ready to add two ints");
+  component.run(
+    crom::Schedule::hz(100.0), crom::Inputs(), [&](crom::Cycle &) {
+      service.serve(
+        [&](const AddTwoInts::Request & request) {
+          component.info(
+            "Incoming request a: " + std::to_string(request.a) + " b: " + std::to_string(request.b));
+          AddTwoInts::Response response;
+          // Wrapping, as the sum of two 64-bit numbers does everywhere else.
+          response.sum = static_cast<std::int64_t>(
+            static_cast<std::uint64_t>(request.a) + static_cast<std::uint64_t>(request.b));
+          return response;
+        });
+    });
   return 0;
 }

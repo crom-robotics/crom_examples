@@ -44,50 +44,46 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   constexpr std::size_t side = 200;
   const std::uint64_t rows = argc > 1 && std::atoll(argv[1]) > 0 ? static_cast<std::uint64_t>(std::atoll(argv[1])) : 0;
-  try {
-    crom::Component base("base");
-    auto map = base.activity("map", crom::Schedule::hz(5.0));
-    auto control = base.activity("control", crom::Schedule::hz(100.0).realtime(crom::Realtime::IfPermitted));
-    // All its memory now; map and control use it, nobody else while they run.
-    crom::Guarded<std::vector<std::uint8_t>> costmap("costmap", std::vector<std::uint8_t>(side * side, 0), {&map, &control});
-    std::atomic<std::uint64_t> checks{0};
+  crom::Component base("base");
+  auto map = base.activity("map", crom::Schedule::hz(5.0));
+  auto control = base.activity("control", crom::Schedule::hz(100.0).realtime(crom::Realtime::IfPermitted));
+  // All its memory now; map and control use it, nobody else while they run.
+  crom::Guarded<std::vector<std::uint8_t>> costmap("costmap", std::vector<std::uint8_t>(side * side, 0), {&map, &control});
+  std::atomic<std::uint64_t> checks{0};
 
-    map.step(
-      crom::Inputs(), [&](crom::Cycle & cycle) {
-        const std::size_t row = (cycle.number() - 1) % side;
-        // Inside, only the painting: anything slow goes before or after.
-        costmap.with([&](std::vector<std::uint8_t> & cells) {
-            std::fill(cells.begin() + row * side, cells.begin() + (row + 1) * side, 100);
-          });
-        std::cout << "Map " + std::to_string(cycle.number()) + ": row " + std::to_string(row) + " painted, " +
-          std::to_string(checks.load()) + " checks so far\n" << std::flush;
-        if (rows > 0 && cycle.number() >= rows) {
-          cycle.stop();
-        }
-      });
+  map.step(
+    crom::Inputs(), [&](crom::Cycle & cycle) {
+      const std::size_t row = (cycle.number() - 1) % side;
+      // Inside, only the painting: anything slow goes before or after.
+      costmap.with([&](std::vector<std::uint8_t> & cells) {
+          std::fill(cells.begin() + row * side, cells.begin() + (row + 1) * side, 100);
+        });
+      std::cout << "Map " + std::to_string(cycle.number()) + ": row " + std::to_string(row) + " painted, " +
+        std::to_string(checks.load()) + " checks so far\n" << std::flush;
+      if (rows > 0 && cycle.number() >= rows) {
+        cycle.stop();
+      }
+    });
 
-    control.step(
-      crom::Inputs(), [&](crom::Cycle & cycle) {
-        const std::size_t row = (cycle.number() / 20) % side;
-        // Inside, only what is needed: the cost of one cell, copied out.
-        const std::uint8_t cost = costmap.with([&](const std::vector<std::uint8_t> & cells) {return cells[row * side + side / 2];});
-        if (cost >= 100 && cycle.number() % 100 == 0) {
-          std::cout << "Control " + std::to_string(cycle.number()) + ": obstacle under the robot\n" << std::flush;
-        }
-        ++checks;
-      });
+  control.step(
+    crom::Inputs(), [&](crom::Cycle & cycle) {
+      const std::size_t row = (cycle.number() / 20) % side;
+      // Inside, only what is needed: the cost of one cell, copied out.
+      const std::uint8_t cost = costmap.with([&](const std::vector<std::uint8_t> & cells) {return cells[row * side + side / 2];});
+      if (cost >= 100 && cycle.number() % 100 == 0) {
+        std::cout << "Control " + std::to_string(cycle.number()) + ": obstacle under the robot\n" << std::flush;
+      }
+      ++checks;
+    });
 
-    // Both run until one ends (here, map): the other ends with it.
-    const auto reports = crom::run(base, {&map, &control});
-    const auto stats = costmap.stats();
-    std::cout << "Stopped: " << reports.activities[0].steps << " rows, " << reports.activities[1].steps <<
-      " checks; the costmap was used " << stats.uses << " times, waited for " << stats.waits << " times (longest " <<
-      std::chrono::duration_cast<std::chrono::microseconds>(stats.max_wait).count() << "us)" << std::endl;
-  } catch (const crom::Error & error) {
-    std::cerr << "costmap_guard: " << error.what() << std::endl;
-    return 1;
-  }
+  // Both run until one ends (here, map): the other ends with it.
+  const auto reports = crom::run(base, {&map, &control});
+  const auto stats = costmap.stats();
+  std::cout << "Stopped: " << reports.activities[0].steps << " rows, " << reports.activities[1].steps <<
+    " checks; the costmap was used " << stats.uses << " times, waited for " << stats.waits << " times (longest " <<
+    std::chrono::duration_cast<std::chrono::microseconds>(stats.max_wait).count() << "us)" << std::endl;
   return 0;
 }

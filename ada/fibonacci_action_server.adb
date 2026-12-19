@@ -97,6 +97,7 @@ procedure Fibonacci_Action_Server is
    Report : Crom.Run_Report;
 
 begin
+   Crom.Init;
    Crom.Create (Component, "fibonacci_action_server");
    Fibonacci.Serve (Server, Component, "/fibonacci");
    Crom.Log_Info (Component, "Ready to compute Fibonacci sequences");

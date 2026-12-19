@@ -27,8 +27,6 @@ starts inactive, and is taken further from outside::
     crom lifecycle set /robot shutdown
 """
 
-import sys
-
 import crom
 
 
@@ -68,8 +66,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except crom.Error as error:
-        print(f'group: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

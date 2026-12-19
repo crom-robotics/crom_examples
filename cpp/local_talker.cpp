@@ -25,23 +25,19 @@
 #include "crom/crom.hpp"
 #include "crom/example_interfaces/msg/string.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
-  try {
-    crom::Component component("local_talker");
-    crom::Options options;
-    options.local = true;
-    auto chatter = component.connect_out<crom::example_interfaces::msg::String>("/chatter", options);
-    crom::Rate rate(1.0);
-    crom::example_interfaces::msg::String message;
-    for (std::uint64_t count = 1;; ++count) {
-      message.data = "Hello World: " + std::to_string(count);
-      std::cout << "Publishing here only: '" << message.data << "'" << std::endl;
-      chatter.set(message);
-      rate.sleep();
-    }
-  } catch (const crom::Error & error) {
-    std::cerr << "local_talker: " << error.what() << std::endl;
-    return 1;
+  crom::init(argc, argv);
+  crom::Component component("local_talker");
+  crom::Options options;
+  options.local = true;
+  auto chatter = component.connect_out<crom::example_interfaces::msg::String>("/chatter", options);
+  crom::Rate rate(1.0);
+  crom::example_interfaces::msg::String message;
+  for (std::uint64_t count = 1; crom::ok(); ++count) {
+    message.data = "Hello World: " + std::to_string(count);
+    std::cout << "Publishing here only: '" << message.data << "'" << std::endl;
+    chatter.set(message);
+    rate.sleep();
   }
 }

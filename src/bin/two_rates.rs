@@ -34,6 +34,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let plans: Option<u64> = std::env::args().skip(1).find_map(|a| a.parse().ok()).filter(|n| *n > 0);
     let sensor = Component::new("sensor")?;
     let controller = Component::new("controller")?;

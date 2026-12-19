@@ -23,15 +23,11 @@
 
 #include "crom/crom.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
-  try {
-    crom::Component me("look_around");
-    std::cout << "topic list: " << me.system_view("topic list");
-    std::cout << "ps: " << me.system_view("ps");
-  } catch (const crom::Error & error) {
-    std::cerr << "look_around: " << error.what() << std::endl;
-    return 1;
-  }
+  crom::init(argc, argv);
+  crom::Component me("look_around");
+  std::cout << "topic list: " << me.system_view("topic list");
+  std::cout << "ps: " << me.system_view("ps");
   return 0;
 }

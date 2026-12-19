@@ -33,6 +33,7 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   using crom::example_interfaces::msg::String;
   using namespace std::chrono_literals;
   const std::string role = argc > 1 ? argv[1] : "";
@@ -44,46 +45,41 @@ int main(int argc, char ** argv)
   if (cycles > 0) {
     schedule.max_cycles(static_cast<std::uint64_t>(cycles));
   }
-  try {
-    if (role == "camera") {
-      crom::Component camera("camera");
-      // In real time, what it writes has room for it from the start: 64 bytes.
-      auto raw = camera.connect_out<String>("/raw", crom::Options::with_capacity(64));
-      // A reading is the instant it was taken.
-      camera.run(
-        schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
-          String reading;
-          reading.data = std::to_string(cycle.now().nanoseconds());
-          raw.set(reading);
-        });
-    } else if (role == "smoother") {
-      crom::Component smoother("smoother");
-      auto raw = smoother.connect<String>("/raw");
-      auto smooth = smoother.connect_out<String>("/smooth", crom::Options::with_capacity(64));
-      smoother.run(
-        schedule, crom::Inputs(raw), [&](crom::Cycle &) {
-          if (const auto * reading = raw.get()) {
-            smooth.set(*reading);
-          }
-        });
-    } else if (role == "pilot") {
-      crom::Component pilot("pilot");
-      auto smooth = pilot.connect<String>("/smooth");
-      pilot.run(
-        schedule, crom::Inputs(smooth), [&](crom::Cycle & cycle) {
-          if (const auto * reading = smooth.get()) {
-            const long long age = (cycle.now().nanoseconds() - std::stoll(reading->data)) / 1000000;
-            std::cout << "Cycle " << cycle.number() << ": the pilot works on a reading " << age << " ms old" <<
-              std::endl;
-          }
-        });
-    } else {
-      std::cerr << "usage: ordered_cpp camera|smoother|pilot [cycles]" << std::endl;
-      return 2;
-    }
-  } catch (const crom::Error & error) {
-    std::cerr << "ordered: " << error.what() << std::endl;
-    return 1;
+  if (role == "camera") {
+    crom::Component camera("camera");
+    // In real time, what it writes has room for it from the start: 64 bytes.
+    auto raw = camera.connect_out<String>("/raw", crom::Options::with_capacity(64));
+    // A reading is the instant it was taken.
+    camera.run(
+      schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
+        String reading;
+        reading.data = std::to_string(cycle.now().nanoseconds());
+        raw.set(reading);
+      });
+  } else if (role == "smoother") {
+    crom::Component smoother("smoother");
+    auto raw = smoother.connect<String>("/raw");
+    auto smooth = smoother.connect_out<String>("/smooth", crom::Options::with_capacity(64));
+    smoother.run(
+      schedule, crom::Inputs(raw), [&](crom::Cycle &) {
+        if (const auto * reading = raw.get()) {
+          smooth.set(*reading);
+        }
+      });
+  } else if (role == "pilot") {
+    crom::Component pilot("pilot");
+    auto smooth = pilot.connect<String>("/smooth");
+    pilot.run(
+      schedule, crom::Inputs(smooth), [&](crom::Cycle & cycle) {
+        if (const auto * reading = smooth.get()) {
+          const long long age = (cycle.now().nanoseconds() - std::stoll(reading->data)) / 1000000;
+          std::cout << "Cycle " << cycle.number() << ": the pilot works on a reading " << age << " ms old" <<
+            std::endl;
+        }
+      });
+  } else {
+    std::cerr << "usage: ordered_cpp camera|smoother|pilot [cycles]" << std::endl;
+    return 2;
   }
   return 0;
 }

@@ -20,8 +20,6 @@ Serves example_interfaces/srv/AddTwoInts on /add_two_ints. There is no callback:
 hundred times per second the step looks at the requests that arrived and answers them.
 """
 
-import sys
-
 import crom
 
 
@@ -44,10 +42,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        print(f'add_two_ints_server: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

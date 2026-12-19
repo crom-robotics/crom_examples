@@ -31,59 +31,55 @@
 
 #include "crom/crom.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
-  try {
-    crom::Component component("heater");
-    auto schedule = crom::Schedule::hz(2.0);
-    schedule.start_in(crom::State::Unconfigured);
-    double temperature = 20.0;
-    double target = 0.0;
-    char text[64];
-    component.info("Waiting to be configured (crom lifecycle set /heater configure)");
-    const auto report = component.run(
-      schedule, crom::Inputs(),
-      [&](crom::Cycle & cycle) {
-        temperature += (target - temperature) * 0.25;
-        std::snprintf(text, sizeof(text), "%.1f", temperature);
-        std::cout << "Cycle " << cycle.number() << ": " << text << " degrees" << std::endl;
-      },
-      [&](crom::Transition transition) {
-        switch (transition) {
-          case crom::Transition::Configure:
-            target = 23.0;
-            component.info("Configured: the target is 23.0 degrees");
-            return true;
-          case crom::Transition::Activate:
-            component.info("Activated: heating");
-            return true;
-          case crom::Transition::Deactivate:
-            component.info("Deactivated: not heating");
-            return true;
-          case crom::Transition::Cleanup:
-            if (temperature > 21.0) {
-              std::snprintf(text, sizeof(text), "%.1f", temperature);
-              component.warn(std::string("Refusing to clean up: still at ") + text + " degrees");
-              return false;
-            }
-            target = 0.0;
-            component.info("Cleaned up");
-            return true;
-          case crom::Transition::Shutdown:
-            component.info("Shutting down");
-            return true;
-          case crom::Transition::Error:
-            // After a fault (see the `watchdog` example): safe again, it may be configured anew.
-            target = 0.0;
-            component.error("Fault: not heating");
-            return true;
-        }
-        return false;
-      });
-    component.info("Stopped: " + std::to_string(report.steps) + " steps");
-  } catch (const crom::Error & error) {
-    std::cerr << "heater: " << error.what() << std::endl;
-    return 1;
-  }
+  crom::init(argc, argv);
+  crom::Component component("heater");
+  auto schedule = crom::Schedule::hz(2.0);
+  schedule.start_in(crom::State::Unconfigured);
+  double temperature = 20.0;
+  double target = 0.0;
+  char text[64];
+  component.info("Waiting to be configured (crom lifecycle set /heater configure)");
+  const auto report = component.run(
+    schedule, crom::Inputs(),
+    [&](crom::Cycle & cycle) {
+      temperature += (target - temperature) * 0.25;
+      std::snprintf(text, sizeof(text), "%.1f", temperature);
+      std::cout << "Cycle " << cycle.number() << ": " << text << " degrees" << std::endl;
+    },
+    [&](crom::Transition transition) {
+      switch (transition) {
+        case crom::Transition::Configure:
+          target = 23.0;
+          component.info("Configured: the target is 23.0 degrees");
+          return true;
+        case crom::Transition::Activate:
+          component.info("Activated: heating");
+          return true;
+        case crom::Transition::Deactivate:
+          component.info("Deactivated: not heating");
+          return true;
+        case crom::Transition::Cleanup:
+          if (temperature > 21.0) {
+            std::snprintf(text, sizeof(text), "%.1f", temperature);
+            component.warn(std::string("Refusing to clean up: still at ") + text + " degrees");
+            return false;
+          }
+          target = 0.0;
+          component.info("Cleaned up");
+          return true;
+        case crom::Transition::Shutdown:
+          component.info("Shutting down");
+          return true;
+        case crom::Transition::Error:
+          // After a fault (see the `watchdog` example): safe again, it may be configured anew.
+          target = 0.0;
+          component.error("Fault: not heating");
+          return true;
+      }
+      return false;
+    });
+  component.info("Stopped: " + std::to_string(report.steps) + " steps");
   return 0;
 }

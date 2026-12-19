@@ -35,6 +35,7 @@ fn member(who: &'static str) -> impl FnMut(Transition) -> bool + Send + 'static 
 }
 
 fn main() -> Result<(), Error> {
+    crom::init();
     let mut robot = Component::new("robot")?;
     let mut base = Component::new("base")?;
     let mut arm = Component::new("arm")?;

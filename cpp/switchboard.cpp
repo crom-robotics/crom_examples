@@ -31,32 +31,28 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   if (argc < 4) {
     std::cerr << "usage: switchboard_cpp <component> <port> <topic>..." << std::endl;
     return 2;
   }
   const std::string node = argv[1], port = argv[2];
-  try {
-    for (const auto & c : crom::remote::ports()) {
-      if (c.node == node) {
-        for (const auto & p : c.ports) {
-          std::cout << node << ": " << p.kind << " " << p.declared << " -> " << p.current << std::endl;
-        }
+  for (const auto & c : crom::remote::ports()) {
+    if (c.node == node) {
+      for (const auto & p : c.ports) {
+        std::cout << node << ": " << p.kind << " " << p.declared << " -> " << p.current << std::endl;
       }
     }
-    for (int i = 3; i < argc; ++i) {
-      // All or nothing, and done between two cycles of the component.
-      for (const auto & done : crom::remote::remap(node, {{port, argv[i]}})) {
-        std::cout << node << ": " << done.port << " " << done.before << " -> " << done.now << std::endl;
-      }
-      std::this_thread::sleep_for(std::chrono::seconds(1));
+  }
+  for (int i = 3; i < argc; ++i) {
+    // All or nothing, and done between two cycles of the component.
+    for (const auto & done : crom::remote::remap(node, {{port, argv[i]}})) {
+      std::cout << node << ": " << done.port << " " << done.before << " -> " << done.now << std::endl;
     }
-    for (const auto & done : crom::remote::reset(node)) {
-      std::cout << node << ": " << done.port << " back to " << done.now << std::endl;
-    }
-  } catch (const crom::Error & e) {
-    std::cerr << "switchboard: " << e.what() << std::endl;
-    return 1;
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+  }
+  for (const auto & done : crom::remote::reset(node)) {
+    std::cout << node << ": " << done.port << " back to " << done.now << std::endl;
   }
   return 0;
 }

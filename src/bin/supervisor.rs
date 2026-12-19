@@ -24,6 +24,7 @@ use crom::{Component, State, Transition};
 use std::time::{Duration, Instant};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let me = Component::new("supervisor")?;
     let domain = me.domain().clone();
     // Until relay runs.

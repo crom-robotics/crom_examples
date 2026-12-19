@@ -39,6 +39,7 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   std::vector<long long> numbers;
   for (int i = 1; i < argc; ++i) {
     char * end = nullptr;
@@ -49,47 +50,42 @@ int main(int argc, char ** argv)
   }
   const auto work = std::chrono::milliseconds(numbers.size() > 0 ? numbers[0] : 150);
   const double seconds = static_cast<double>(numbers.size() > 1 && numbers[1] > 0 ? numbers[1] : 10);
-  try {
-    crom::Component component("lockstep");
-    // The second of the domain's time being counted, its cycles, and when it began on the wall.
-    std::optional<double> begin;
-    std::int64_t second = -1;
-    unsigned cycles = 0;
-    auto wall = std::chrono::steady_clock::now();
-    const auto report = component.run(
-      crom::Schedule::hz(10.0), crom::Inputs(), [&](crom::Cycle & cycle) {
-        const double now = cycle.now().seconds();
-        if (cycle.time_reset()) {
-          std::cout << "The time started again" << std::endl;
-          begin.reset();
+  crom::Component component("lockstep");
+  // The second of the domain's time being counted, its cycles, and when it began on the wall.
+  std::optional<double> begin;
+  std::int64_t second = -1;
+  unsigned cycles = 0;
+  auto wall = std::chrono::steady_clock::now();
+  const auto report = component.run(
+    crom::Schedule::hz(10.0), crom::Inputs(), [&](crom::Cycle & cycle) {
+      const double now = cycle.now().seconds();
+      if (cycle.time_reset()) {
+        std::cout << "The time started again" << std::endl;
+        begin.reset();
+      }
+      if (!begin) {
+        begin = now;
+        second = -1;
+      }
+      const auto whole = static_cast<std::int64_t>(std::floor(now));
+      if (whole != second) {
+        // The first second is only part of one: not said.
+        if (second >= 0 && static_cast<double>(second) >= *begin) {
+          const std::chrono::duration<double> took = std::chrono::steady_clock::now() - wall;
+          std::printf("Second %lld: %u cycles, %.2f s of wall time\n", static_cast<long long>(second), cycles,
+            took.count());
+          std::fflush(stdout);
         }
-        if (!begin) {
-          begin = now;
-          second = -1;
-        }
-        const auto whole = static_cast<std::int64_t>(std::floor(now));
-        if (whole != second) {
-          // The first second is only part of one: not said.
-          if (second >= 0 && static_cast<double>(second) >= *begin) {
-            const std::chrono::duration<double> took = std::chrono::steady_clock::now() - wall;
-            std::printf("Second %lld: %u cycles, %.2f s of wall time\n", static_cast<long long>(second), cycles,
-              took.count());
-            std::fflush(stdout);
-          }
-          second = whole;
-          cycles = 0;
-          wall = std::chrono::steady_clock::now();
-        }
-        ++cycles;
-        std::this_thread::sleep_for(work);
-        if (now - *begin >= seconds) {
-          cycle.stop();
-        }
-      });
-    std::cout << "Stopped: " << report.steps << " steps, " << report.skipped << " skipped" << std::endl;
-  } catch (const crom::Error & error) {
-    std::cerr << "lockstep: " << error.what() << std::endl;
-    return 1;
-  }
+        second = whole;
+        cycles = 0;
+        wall = std::chrono::steady_clock::now();
+      }
+      ++cycles;
+      std::this_thread::sleep_for(work);
+      if (now - *begin >= seconds) {
+        cycle.stop();
+      }
+    });
+  std::cout << "Stopped: " << report.steps << " steps, " << report.skipped << " skipped" << std::endl;
   return 0;
 }

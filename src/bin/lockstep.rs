@@ -29,6 +29,7 @@ use crom::{Component, Schedule};
 use std::time::{Duration, Instant};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let numbers: Vec<u64> = std::env::args().skip(1).filter_map(|a| a.parse().ok()).collect();
     let work = Duration::from_millis(numbers.first().copied().unwrap_or(150));
     let seconds = numbers.get(1).copied().unwrap_or(10).max(1) as f64;

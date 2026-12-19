@@ -17,14 +17,10 @@
 // It asks the core what is installed and the definition of a type as ROS 2 bags keep it
 // (D-125), with no package generated for it: what a recorder or a bridge needs.
 
-import { CromError, installedTypes, typeDefinition } from '@crom/node';
+import { init, installedTypes, typeDefinition } from '@crom/node';
 
-try {
-  const rosType = process.argv[2] ?? 'std_msgs/msg/Header';
-  const installed = installedTypes();
-  console.log(`${installed.interfaces.length} interfaces, ${installed.types.length} types installed`);
-  console.log(typeDefinition(rosType).trimEnd());
-} catch (e) {
-  console.error(`type_info: ${e instanceof CromError ? e.message : String(e)}`);
-  process.exitCode = 1;
-}
+init();
+const rosType = process.argv[2] ?? 'std_msgs/msg/Header';
+const installed = installedTypes();
+console.log(`${installed.interfaces.length} interfaces, ${installed.types.length} types installed`);
+console.log(typeDefinition(rosType).trimEnd());

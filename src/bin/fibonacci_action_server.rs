@@ -24,6 +24,7 @@ use crom::msg::{Fibonacci, FibonacciFeedback, FibonacciResult, FibonacciSequence
 use crom::{Component, Schedule};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let mut component = Component::new("fibonacci_action_server")?;
     let mut fibonacci = component.serve_action::<Fibonacci>("/fibonacci")?;
     // The orders whose numbers fit in the message: the others never reach the step.

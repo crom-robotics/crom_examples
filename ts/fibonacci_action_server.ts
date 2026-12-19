@@ -20,7 +20,7 @@
 // callback: five times per second the step asks for the goal to work on, moves it one
 // number forward, and says how it is going or how it ended.
 
-import { Component } from '@crom/node';
+import { Component, init } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('fibonacci_action_server');
@@ -51,7 +51,5 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch((error: unknown) => {
-  console.error(`fibonacci_action_server: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

@@ -72,6 +72,7 @@ procedure Rover is
    procedure Run_Stopper is new Crom.Run_Alone (Hold);
 
 begin
+   Crom.Init;
    if Part = "lidar" or else Part = "camera" then
       declare
          Topic : constant String := (if Part = "lidar" then "/scan" else "/image");

@@ -38,6 +38,7 @@ use std::time::Duration;
 const SIDE: usize = 200;
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let rows: Option<u64> = std::env::args().skip(1).find_map(|a| a.parse().ok()).filter(|n| *n > 0);
     let base = Component::new("base")?;
     let mut map = base.activity("map", Schedule::hz(5.0).expect("a valid rate"))?;

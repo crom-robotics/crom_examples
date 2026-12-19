@@ -130,6 +130,7 @@ procedure Costmap_Guard is
    Stats            : Costmaps.Stats;
 
 begin
+   Crom.Init;
    for I in 1 .. Ada.Command_Line.Argument_Count loop
       begin
          Rows := Interfaces.Unsigned_64'Value (Ada.Command_Line.Argument (I));

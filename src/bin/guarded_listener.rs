@@ -23,12 +23,14 @@ use crom::msg::ExampleString;
 use crom::{Component, Options, Rate};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let mut component = Component::new("guarded_listener")?;
     let mut chatter = component.connect_with::<ExampleString>("/chatter", Options::default().integrity())?;
     let mut rate = Rate::new(100.0);
-    loop {
+    while crom::ok() {
         // Every writer of the topic is heard, even when several publish between two looks.
         chatter.drain(|message, _| println!("I heard: [{}]", message.data))?;
         rate.sleep();
     }
+    Ok(())
 }

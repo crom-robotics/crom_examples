@@ -103,6 +103,7 @@ procedure Ordered is
      (if Ada.Command_Line.Argument_Count >= 1 then Ada.Command_Line.Argument (1) else "");
 
 begin
+   Crom.Init;
    Schedule.Deadline := 0.02;
    --  Its step takes at most 5 ms: in real time on processor 0, crom check proves it fits.
    Schedule.Budget := 0.005;

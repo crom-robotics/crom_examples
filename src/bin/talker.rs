@@ -22,15 +22,17 @@ use crom::msg::ExampleString;
 use crom::{Component, Rate};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let mut component = Component::new("talker")?;
     let mut chatter = component.connect_out::<ExampleString>("/chatter")?;
     let mut rate = Rate::new(1.0);
     let mut count = 0u64;
-    loop {
+    while crom::ok() {
         count += 1;
         let message = ExampleString::new(format!("Hello World: {count}"));
         println!("Publishing: '{}'", message.data);
         chatter.set(&message)?;
         rate.sleep();
     }
+    Ok(())
 }

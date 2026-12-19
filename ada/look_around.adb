@@ -27,6 +27,7 @@ with Crom.Manage;
 procedure Look_Around is
    Me : Crom.Component;
 begin
+   Crom.Init;
    Crom.Create (Me, "look_around");
    Ada.Text_IO.Put ("topic list: " & Crom.Manage.System_View (Me, "topic list"));
    Ada.Text_IO.Put ("ps: " & Crom.Manage.System_View (Me, "ps"));

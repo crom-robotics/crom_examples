@@ -25,7 +25,7 @@
 //   crom lifecycle set /robot activate
 //   crom lifecycle set /robot shutdown
 
-import { Component } from '@crom/node';
+import { Component, init } from '@crom/node';
 
 const UP = new Set(['configure', 'activate']);
 const BACK: Record<string, string> = { configure: 'cleanup', activate: 'deactivate' };
@@ -84,9 +84,5 @@ function main(): void {
     });
 }
 
-try {
-  main();
-} catch (error) {
-  console.error(`group: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-}
+init();
+main();

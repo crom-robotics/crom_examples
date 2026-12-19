@@ -19,8 +19,6 @@ Reads example_interfaces/msg/String from /chatter, whoever writes it: another CR
 component through shared memory, or a ROS 2 node through cromd.
 """
 
-import sys
-
 import crom
 
 
@@ -29,7 +27,7 @@ def main():
     component = crom.Component('listener')
     chatter = component.connect(String, '/chatter')
     rate = crom.Rate(100.0)
-    while True:
+    while crom.ok():
         # Every writer of the topic is heard, even when several publish between two looks.
         for message, _info in chatter.drain():
             print(f'I heard: [{message.data}]', flush=True)
@@ -37,9 +35,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        sys.exit(f'listener: {error}')
+    crom.init()
+    main()

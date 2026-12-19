@@ -57,6 +57,7 @@ static String text(const std::string & data)
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   std::uint64_t plans = 0;
   for (int i = 1; i < argc && plans == 0; ++i) {
     try {
@@ -64,57 +65,52 @@ int main(int argc, char ** argv)
     } catch (const std::exception &) {
     }
   }
-  try {
-    crom::Component base("base");
-    auto motors = base.connect_out<String>("/wheels/command");
-    // What plan decides and control applies: the latest wins, nobody waits. Its memory is
-    // taken now: room for a text of up to 64 bytes.
-    crom::Shared<String> speed("speed", text("0.0"), 64);
-    // What plan tells control once: each notice arrives once, in order.
-    crom::Mailbox<String> notices("notices", 4, text("brake"));
-    auto speed_writer = speed.writer();
-    auto speed_reader = speed.reader();
-    auto sender = notices.sender();
-    auto receiver = notices.receiver();
-    std::atomic<std::uint64_t> commands{0};
+  crom::Component base("base");
+  auto motors = base.connect_out<String>("/wheels/command");
+  // What plan decides and control applies: the latest wins, nobody waits. Its memory is
+  // taken now: room for a text of up to 64 bytes.
+  crom::Shared<String> speed("speed", text("0.0"), 64);
+  // What plan tells control once: each notice arrives once, in order.
+  crom::Mailbox<String> notices("notices", 4, text("brake"));
+  auto speed_writer = speed.writer();
+  auto speed_reader = speed.reader();
+  auto sender = notices.sender();
+  auto receiver = notices.receiver();
+  std::atomic<std::uint64_t> commands{0};
 
-    auto control = base.activity("control", crom::Schedule::every(std::chrono::milliseconds(2)));
-    // What goes with the step is this activity's from now on.
-    control.step(
-      crom::Ports(motors, speed_reader, receiver), [&](crom::Cycle & cycle) {
-        receiver.drain(
-          [&](const String & notice) {
-            say("Control: " + notice.data + " at command " + std::to_string(cycle.number()));
-          });
-        // The same speed for the whole step, whatever plan decides meanwhile.
-        const String * at = speed_reader.get();
-        motors.set(text("command " + std::to_string(cycle.number()) + " at speed " + (at ? at->data : "0.0")));
-        ++commands;
-      });
+  auto control = base.activity("control", crom::Schedule::every(std::chrono::milliseconds(2)));
+  // What goes with the step is this activity's from now on.
+  control.step(
+    crom::Ports(motors, speed_reader, receiver), [&](crom::Cycle & cycle) {
+      receiver.drain(
+        [&](const String & notice) {
+          say("Control: " + notice.data + " at command " + std::to_string(cycle.number()));
+        });
+      // The same speed for the whole step, whatever plan decides meanwhile.
+      const String * at = speed_reader.get();
+      motors.set(text("command " + std::to_string(cycle.number()) + " at speed " + (at ? at->data : "0.0")));
+      ++commands;
+    });
 
-    auto plan = base.activity("plan", crom::Schedule::hz(10.0));
-    plan.step(
-      crom::Ports(speed_writer, sender), [&](crom::Cycle & cycle) {
-        char decided[32];
-        std::snprintf(decided, sizeof(decided), "%.1f", static_cast<double>(cycle.number()) / 10.0);
-        speed_writer.write().data = decided;
-        speed_writer.publish();
-        if (cycle.number() == 3 && !sender.send(text("brake"))) {
-          say("Plan: no room for the notice");
-        }
-        say("Plan " + std::to_string(cycle.number()) + ": " + std::to_string(commands.load()) + " commands so far");
-        if (plans != 0 && cycle.number() >= plans) {
-          cycle.stop();
-        }
-      });
+  auto plan = base.activity("plan", crom::Schedule::hz(10.0));
+  plan.step(
+    crom::Ports(speed_writer, sender), [&](crom::Cycle & cycle) {
+      char decided[32];
+      std::snprintf(decided, sizeof(decided), "%.1f", static_cast<double>(cycle.number()) / 10.0);
+      speed_writer.write().data = decided;
+      speed_writer.publish();
+      if (cycle.number() == 3 && !sender.send(text("brake"))) {
+        say("Plan: no room for the notice");
+      }
+      say("Plan " + std::to_string(cycle.number()) + ": " + std::to_string(commands.load()) + " commands so far");
+      if (plans != 0 && cycle.number() >= plans) {
+        cycle.stop();
+      }
+    });
 
-    // Both run until one ends (here, plan): the other ends with it.
-    const auto reports = crom::run(base, {&control, &plan});
-    say(
-      "Stopped: " + std::to_string(reports.activities[1].steps) + " plans, " +
-      std::to_string(reports.activities[0].steps) + " commands");
-  } catch (const crom::Error & error) {
-    std::cerr << "activities: " << error.what() << std::endl;
-    return 1;
-  }
+  // Both run until one ends (here, plan): the other ends with it.
+  const auto reports = crom::run(base, {&control, &plan});
+  say(
+    "Stopped: " + std::to_string(reports.activities[1].steps) + " plans, " +
+    std::to_string(reports.activities[0].steps) + " commands");
 }

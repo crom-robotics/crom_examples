@@ -65,6 +65,7 @@ procedure Add_Two_Ints_Server is
    Report : Crom.Run_Report;
 
 begin
+   Crom.Init;
    Crom.Create (Component, "add_two_ints_server");
    Adders.Serve (Service, Component, "/add_two_ints");
    Crom.Log_Info (Component, "Ready to add two ints");

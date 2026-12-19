@@ -22,7 +22,7 @@
 // The listener hears the talker only while its input points at /chatter2. At the end,
 // every port of the component goes back where it was declared.
 
-import { remote } from '@crom/node';
+import { init, remote } from '@crom/node';
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -46,12 +46,7 @@ async function main(): Promise<number> {
   return 0;
 }
 
-main().then(
-  (code) => {
-    process.exitCode = code;
-  },
-  (error: unknown) => {
-    console.error(`switchboard: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = 1;
-  },
-);
+init();
+main().then((code) => {
+  process.exitCode = code;
+});

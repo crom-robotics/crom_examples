@@ -64,6 +64,7 @@ static String text(const std::string & data)
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   std::uint64_t reports = 0;
   for (int i = 1; i < argc && reports == 0; ++i) {
     try {

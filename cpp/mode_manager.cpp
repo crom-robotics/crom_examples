@@ -27,41 +27,37 @@
 #include "crom/crom.hpp"
 #include "crom/std_msgs/msg/string.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
-  try {
-    crom::Component component("mode_manager");
-    // Made before it runs: it has a thread of its own, which sends what the step asks.
-    auto modes = component.modes();
-    auto mode = component.connect<crom::std_msgs::msg::String>("/crom/mode");
-    std::optional<crom::ModeRequest> asked;
-    unsigned since = 0;
-    std::cout << "Watching the mode of the system" << std::endl;
-    component.run(
-      crom::Schedule::hz(1.0), crom::Inputs(mode), [&](crom::Cycle & cycle) {
-        const auto * said = mode.get();
-        const std::string now = said ? said->data : "";
-        ++since;
-        if (asked) {
-          if (const auto outcome = asked->outcome()) {
-            if (outcome->reached) {
-              std::cout << "Cycle " << cycle.number() << ": back in nominal" << std::endl;
-            } else {
-              std::cout << "Cycle " << cycle.number() << ": not yet, in " << outcome->now.value_or("") << " (" <<
-                outcome->why << ")" << std::endl;
-            }
-            asked.reset();
+  crom::init(argc, argv);
+  crom::Component component("mode_manager");
+  // Made before it runs: it has a thread of its own, which sends what the step asks.
+  auto modes = component.modes();
+  auto mode = component.connect<crom::std_msgs::msg::String>("/crom/mode");
+  std::optional<crom::ModeRequest> asked;
+  unsigned since = 0;
+  std::cout << "Watching the mode of the system" << std::endl;
+  component.run(
+    crom::Schedule::hz(1.0), crom::Inputs(mode), [&](crom::Cycle & cycle) {
+      const auto * said = mode.get();
+      const std::string now = said ? said->data : "";
+      ++since;
+      if (asked) {
+        if (const auto outcome = asked->outcome()) {
+          if (outcome->reached) {
+            std::cout << "Cycle " << cycle.number() << ": back in nominal" << std::endl;
+          } else {
+            std::cout << "Cycle " << cycle.number() << ": not yet, in " << outcome->now.value_or("") << " (" <<
+              outcome->why << ")" << std::endl;
           }
-        } else if (now == "safe_stop" && since >= 3) {
-          std::cout << "Cycle " << cycle.number() << ": in safe_stop, trying nominal" << std::endl;
-          // Why, for `crom mode log`.
-          asked.emplace(modes.set("nominal", "three cycles in safe_stop"));
-          since = 0;
+          asked.reset();
         }
-      });
-  } catch (const crom::Error & error) {
-    std::cerr << "mode_manager: " << error.what() << std::endl;
-    return 1;
-  }
+      } else if (now == "safe_stop" && since >= 3) {
+        std::cout << "Cycle " << cycle.number() << ": in safe_stop, trying nominal" << std::endl;
+        // Why, for `crom mode log`.
+        asked.emplace(modes.set("nominal", "three cycles in safe_stop"));
+        since = 0;
+      }
+    });
   return 0;
 }

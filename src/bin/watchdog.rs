@@ -36,6 +36,7 @@ use crom::{Component, Miss, Schedule, Stop, Stuck};
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let mode = std::env::args().nth(1).unwrap_or_default();
     let mut component = Component::new("watchdog")?;
     let mut schedule = Schedule::hz(50.0).expect("a valid rate").deadline(Duration::from_millis(10)).max_cycles(60);

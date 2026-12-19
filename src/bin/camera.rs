@@ -25,6 +25,7 @@ const WIDTH: u32 = 640;
 const HEIGHT: u32 = 480;
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let frames: u64 = std::env::args().nth(1).and_then(|n| n.parse().ok()).unwrap_or(0);
     let mut component = Component::new("camera")?;
     // The pixels and some room for the header.

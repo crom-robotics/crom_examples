@@ -29,6 +29,7 @@ use crom::msg::ExampleString;
 use crom::{Component, ParamOptions, Schedule};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let mut component = Component::new("cruise")?;
     let limits = ParamOptions::new().description("How fast to go, in m/s").range(0.0, 2.0);
     let mut max_speed = component.param_with("max_speed", 1.0, limits)?;

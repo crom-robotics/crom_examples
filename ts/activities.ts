@@ -31,7 +31,7 @@
 //
 // `crom ps` shows /base and /base:plan, each with its rate.
 
-import { Component } from '@crom/node';
+import { Component, init } from '@crom/node';
 
 async function main(): Promise<void> {
   const plans = process.argv.slice(2).map(Number).find((n) => Number.isInteger(n) && n > 0);
@@ -62,7 +62,5 @@ async function main(): Promise<void> {
   console.log(`Stopped: ${planned.steps} plans, ${controlled.steps} commands`);
 }
 
-main().catch((error: unknown) => {
-  console.error(`activities: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

@@ -35,6 +35,7 @@ fn show(domain: &crom::Domain, node: &str) {
 }
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let [node, port, topics @ ..] = args.as_slice() else {
         eprintln!("usage: switchboard <component> <port> <topic>...");

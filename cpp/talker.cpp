@@ -24,21 +24,17 @@
 #include "crom/crom.hpp"
 #include "crom/example_interfaces/msg/string.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
-  try {
-    crom::Component component("talker");
-    auto chatter = component.connect_out<crom::example_interfaces::msg::String>("/chatter");
-    crom::Rate rate(1.0);
-    crom::example_interfaces::msg::String message;
-    for (std::uint64_t count = 1;; ++count) {
-      message.data = "Hello World: " + std::to_string(count);
-      std::cout << "Publishing: '" << message.data << "'" << std::endl;
-      chatter.set(message);
-      rate.sleep();
-    }
-  } catch (const crom::Error & error) {
-    std::cerr << "talker: " << error.what() << std::endl;
-    return 1;
+  crom::init(argc, argv);
+  crom::Component component("talker");
+  auto chatter = component.connect_out<crom::example_interfaces::msg::String>("/chatter");
+  crom::Rate rate(1.0);
+  crom::example_interfaces::msg::String message;
+  for (std::uint64_t count = 1; crom::ok(); ++count) {
+    message.data = "Hello World: " + std::to_string(count);
+    std::cout << "Publishing: '" << message.data << "'" << std::endl;
+    chatter.set(message);
+    rate.sleep();
   }
 }

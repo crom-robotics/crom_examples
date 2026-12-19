@@ -19,18 +19,14 @@
 // it, typed by @crom/types, and tells the topics with their types and the components with
 // their place. Start `talker` first.
 
-import { Component, CromError } from '@crom/node';
+import { Component, init } from '@crom/node';
 
-try {
-  const me = new Component('look_around');
-  for (const topic of me.systemView('topic list').topics) {
-    console.log(`topic ${topic.name} [${topic.types.join(', ')}]`);
-  }
-  for (const node of me.systemView('ps').nodes) {
-    console.log(`component ${node.node} (${node.where})`);
-  }
-  me.close();
-} catch (e) {
-  console.error(`look_around: ${e instanceof CromError ? e.message : String(e)}`);
-  process.exitCode = 1;
+init();
+const me = new Component('look_around');
+for (const topic of me.systemView('topic list').topics) {
+  console.log(`topic ${topic.name} [${topic.types.join(', ')}]`);
 }
+for (const node of me.systemView('ps').nodes) {
+  console.log(`component ${node.node} (${node.where})`);
+}
+me.close();

@@ -45,38 +45,34 @@ std::string number(double value)
 
 }  // namespace
 
-int main()
+int main(int argc, char ** argv)
 {
-  try {
-    crom::Component component("cruise");
-    crom::ParamOptions limits;
-    limits.description = "How fast to go, in m/s";
-    limits.range = {0.0, 2.0};
-    auto max_speed = component.param("max_speed", 1.0, limits);
-    auto label = component.param("label", "Cruising");
-    // Said once, when it starts: nobody changes it afterwards.
-    crom::ParamOptions fixed;
-    fixed.read_only = true;
-    auto wheels = component.param("wheels", 4, fixed);
-    auto cruise = component.connect_out<crom::example_interfaces::msg::String>("/cruise");
-    component.info(
-      std::to_string(wheels.get()) + " wheels, at most " + number(max_speed.get()) + " m/s");
+  crom::init(argc, argv);
+  crom::Component component("cruise");
+  crom::ParamOptions limits;
+  limits.description = "How fast to go, in m/s";
+  limits.range = {0.0, 2.0};
+  auto max_speed = component.param("max_speed", 1.0, limits);
+  auto label = component.param("label", "Cruising");
+  // Said once, when it starts: nobody changes it afterwards.
+  crom::ParamOptions fixed;
+  fixed.read_only = true;
+  auto wheels = component.param("wheels", 4, fixed);
+  auto cruise = component.connect_out<crom::example_interfaces::msg::String>("/cruise");
+  component.info(
+    std::to_string(wheels.get()) + " wheels, at most " + number(max_speed.get()) + " m/s");
 
-    const auto report = component.run(
-      crom::Schedule::hz(2.0), crom::Inputs(), [&](crom::Cycle & cycle) {
-        if (max_speed.updated()) {
-          component.info("max_speed is now " + number(max_speed.get()) + " m/s");
-        }
-        // The same value from the start of the step to its end, whatever is asked meanwhile.
-        crom::example_interfaces::msg::String message;
-        message.data = label.get() + " at " + number(max_speed.get()) + " m/s";
-        std::cout << "Cycle " << cycle.number() << ": " << message.data << std::endl;
-        cruise.set(message);
-      });
-    std::cout << "Stopped: " << report.steps << " steps" << std::endl;
-  } catch (const crom::Error & error) {
-    std::cerr << "cruise: " << error.what() << std::endl;
-    return 1;
-  }
+  const auto report = component.run(
+    crom::Schedule::hz(2.0), crom::Inputs(), [&](crom::Cycle & cycle) {
+      if (max_speed.updated()) {
+        component.info("max_speed is now " + number(max_speed.get()) + " m/s");
+      }
+      // The same value from the start of the step to its end, whatever is asked meanwhile.
+      crom::example_interfaces::msg::String message;
+      message.data = label.get() + " at " + number(max_speed.get()) + " m/s";
+      std::cout << "Cycle " << cycle.number() << ": " << message.data << std::endl;
+      cruise.set(message);
+    });
+  std::cout << "Stopped: " << report.steps << " steps" << std::endl;
   return 0;
 }

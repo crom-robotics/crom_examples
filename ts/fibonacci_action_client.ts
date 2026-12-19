@@ -19,7 +19,7 @@
 // the news while they are computed, and the result. With a second number, it asks the
 // server to stop after that many news: `fibonacci_action_client_ts 30 3`.
 
-import { Component, type Outcome, type ResultOf } from '@crom/node';
+import { Component, init, type Outcome, type ResultOf } from '@crom/node';
 
 const text = (m: { sequence: number[] }) => m.sequence.join(' ');
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -57,12 +57,7 @@ async function main(): Promise<number> {
   return outcome.status === 'aborted' ? 1 : 0;
 }
 
-main().then(
-  (code) => {
-    process.exitCode = code;
-  },
-  (error: unknown) => {
-    console.error(`fibonacci_action_client: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = 1;
-  },
-);
+init();
+main().then((code) => {
+  process.exitCode = code;
+});

@@ -44,11 +44,12 @@ procedure Guarded_Listener is
    Signed    : Crom.Options := Crom.Default_Options;
 
 begin
+   Crom.Init;
    Signed.Integrity := True;
    Crom.Create (Component, "guarded_listener");
    Strings.Connect (Chatter, Component, "/chatter", Signed);
    Crom.Start (Rate, 100.0);
-   loop
+   while Crom.Ok loop
       --  Every writer of the topic is heard, even when several publish between two looks.
       Drain (Chatter, Count);
       Crom.Sleep (Rate);

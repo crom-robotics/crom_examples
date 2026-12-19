@@ -21,6 +21,7 @@ use crom::msg::{AddTwoInts, AddTwoIntsResponse};
 use crom::{Component, Schedule};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let mut component = Component::new("add_two_ints_server")?;
     let mut service = component.serve::<AddTwoInts>("/add_two_ints")?;
     let mut log = component.logger();

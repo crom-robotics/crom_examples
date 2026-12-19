@@ -21,8 +21,6 @@ starts small and its memory grows when a note does not fit, with nothing lost.
 and a note that does not fit is refused. `crom topic info /notes` says how often it grew.
 """
 
-import sys
-
 import crom
 
 
@@ -33,7 +31,7 @@ def main():
     fixed = component.connect_out(String, '/notes_fixed', crom.Options(capacity=2048, fixed=True))
     rate = crom.Rate(1.0)
     count = 0
-    while True:
+    while crom.ok():
         count += 1
         note = String(data=f'note {count}: ' + 'x' * (1500 * count))
         notes.set(note)
@@ -50,9 +48,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        sys.exit(f'memory: {error}')
+    crom.init()
+    main()

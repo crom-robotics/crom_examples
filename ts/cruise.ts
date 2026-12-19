@@ -25,7 +25,7 @@
 // applied between two steps, and one that breaks what was declared (max_speed 9) is refused
 // before it reaches the component.
 
-import { Component } from '@crom/node';
+import { Component, init } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('cruise');
@@ -45,7 +45,5 @@ async function main(): Promise<void> {
   console.log(`Stopped: ${report.steps} steps`);
 }
 
-main().catch((error: unknown) => {
-  console.error(`cruise: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

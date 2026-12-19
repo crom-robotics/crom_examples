@@ -20,8 +20,6 @@ says it, and tells the topics with their types and the components with their pla
 ``talker`` first.
 """
 
-import sys
-
 import crom
 
 
@@ -34,8 +32,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except crom.Error as error:
-        print(f'look_around: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

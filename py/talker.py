@@ -19,8 +19,6 @@ Writes example_interfaces/msg/String on /chatter once per second. CROM component
 it through shared memory; ROS 2 nodes, through cromd.
 """
 
-import sys
-
 import crom
 
 
@@ -30,7 +28,7 @@ def main():
     chatter = component.connect_out(String, '/chatter')
     rate = crom.Rate(1.0)
     count = 0
-    while True:
+    while crom.ok():
         count += 1
         message = String(data=f'Hello World: {count}')
         print(f"Publishing: '{message.data}'", flush=True)
@@ -39,9 +37,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        sys.exit(f'talker: {error}')
+    crom.init()
+    main()

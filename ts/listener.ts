@@ -19,7 +19,7 @@
 // Reads example_interfaces/msg/String from /chatter, whoever writes it: another CROM
 // component through shared memory, or a ROS 2 node through cromd.
 
-import { Component } from '@crom/node';
+import { Component, init } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('listener');
@@ -30,7 +30,5 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch((error: unknown) => {
-  console.error(`listener: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

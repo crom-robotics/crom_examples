@@ -42,8 +42,5 @@ def main(topic, type_name):
 if __name__ == '__main__':
     topic = sys.argv[1] if len(sys.argv) > 1 else '/chatter'
     type_name = sys.argv[2] if len(sys.argv) > 2 else 'example_interfaces/msg/String'
-    try:
-        main(topic, type_name)
-    except crom.Error as error:
-        print(f'raw_relay: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main(topic, type_name)

@@ -28,6 +28,7 @@ procedure Clock_Pin is
      (if Ada.Command_Line.Argument_Count > 0 then Ada.Command_Line.Argument (1) else "system");
    function Shown (Pin : String) return String is (if Pin = "" then "None" else Pin);
 begin
+   Crom.Init;
    Crom.Clock.Pin (Asked);
    Ada.Text_IO.Put_Line ("pinned to " & Shown (Crom.Clock.Pinned));
    Crom.Clock.Unpin;

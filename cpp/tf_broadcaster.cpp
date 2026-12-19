@@ -25,31 +25,27 @@
 
 #include "crom/crom.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
-  try {
-    crom::Component component("tf_broadcaster");
-    auto tf = component.tf_broadcaster();
-    tf.send_static("planet", "moon", crom::Transform::from_translation(0.5, 0.0, 0.0));
-    component.info("Telling where the planet and its moon are");
+  crom::init(argc, argv);
+  crom::Component component("tf_broadcaster");
+  auto tf = component.tf_broadcaster();
+  tf.send_static("planet", "moon", crom::Transform::from_translation(0.5, 0.0, 0.0));
+  component.info("Telling where the planet and its moon are");
 
-    // On the clock of the domain, as the stamps: a simulator or a recording sets the pace.
-    std::optional<crom::Time> start;
-    component.run(
-      crom::Schedule::hz(50.0), crom::Inputs(), [&](crom::Cycle & cycle) {
-        if (!start) {
-          start = cycle.now();
-        }
-        // Half a radian per second, two metres from the origin, looking where it goes.
-        const double angle = 0.5 * (cycle.now() - *start).seconds();
-        const double quarter = 1.5707963267948966;
-        tf.send(
-          "world", "planet", cycle.now(),
-          crom::Transform::from_xy_yaw(2.0 * std::cos(angle), 2.0 * std::sin(angle), angle + quarter));
-      });
-  } catch (const crom::Error & e) {
-    std::cerr << "tf_broadcaster: " << e.what() << std::endl;
-    return 1;
-  }
+  // On the clock of the domain, as the stamps: a simulator or a recording sets the pace.
+  std::optional<crom::Time> start;
+  component.run(
+    crom::Schedule::hz(50.0), crom::Inputs(), [&](crom::Cycle & cycle) {
+      if (!start) {
+        start = cycle.now();
+      }
+      // Half a radian per second, two metres from the origin, looking where it goes.
+      const double angle = 0.5 * (cycle.now() - *start).seconds();
+      const double quarter = 1.5707963267948966;
+      tf.send(
+        "world", "planet", cycle.now(),
+        crom::Transform::from_xy_yaw(2.0 * std::cos(angle), 2.0 * std::sin(angle), angle + quarter));
+    });
   return 0;
 }

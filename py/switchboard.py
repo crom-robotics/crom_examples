@@ -55,4 +55,5 @@ def main():
 
 
 if __name__ == '__main__':
+    crom.init()
     sys.exit(main())

@@ -22,6 +22,7 @@ use crom::clock::{pin, pinned, Pin};
 use crom::Domain;
 
 fn main() {
+    crom::init();
     if let Err(e) = run() {
         eprintln!("clock_pin: {e}");
         std::process::exit(1);

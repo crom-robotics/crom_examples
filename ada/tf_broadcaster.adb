@@ -56,6 +56,7 @@ procedure Tf_Broadcaster is
    Report : Crom.Run_Report;
 
 begin
+   Crom.Init;
    Crom.Create (Component, "tf_broadcaster");
    Crom.Tf.Create (Frames, Component);
    Crom.Tf.Send_Static (Frames, "planet", "moon", Crom.Tf.From_Translation (0.5, 0.0, 0.0));

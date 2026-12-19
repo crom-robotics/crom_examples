@@ -101,6 +101,7 @@ procedure Lockstep is
    Numbers   : Natural := 0;
 
 begin
+   Crom.Init;
    for Index in 1 .. Ada.Command_Line.Argument_Count loop
       declare
          Value : constant Natural := Natural'Value (Ada.Command_Line.Argument (Index));

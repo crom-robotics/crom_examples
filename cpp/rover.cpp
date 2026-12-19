@@ -57,58 +57,54 @@ String text(const std::string & data)
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   const std::string part = argc > 1 ? argv[1] : "";
-  try {
-    const auto schedule = crom::Schedule::hz(10.0);
-    if (part == "lidar" || part == "camera") {
-      const std::string topic = part == "lidar" ? "/scan" : "/image";
-      crom::Component sensor(part);
-      auto out = sensor.connect_out<String>(topic);
-      std::cout << "The " << part << " publishes " << topic << std::endl;
-      sensor.run(
-        schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
-          out.set(text(part + " " + std::to_string(cycle.number())));
-        });
-    } else if (part == "pilot") {
-      crom::Component pilot("pilot");
-      crom::ParamOptions limits;
-      limits.description = "How fast to drive, in m/s";
-      limits.range = {0.0, 2.0};
-      auto max_speed = pilot.param("max_speed", 1.0, limits);
-      auto scan = pilot.connect<String>("/scan");
-      // No step without a recent scan: driving blind is not an option.
-      scan.set_max_age(300ms);
-      auto image = pilot.connect<String>("/image");
-      auto cmd = pilot.connect_out<String>("/cmd_vel");
-      std::optional<std::pair<double, bool>> said;
-      pilot.run(
-        schedule, crom::Inputs(scan, image), [&](crom::Cycle & cycle) {
-          const bool seeing = image.get_fresh(300ms) != nullptr;
-          const std::pair<double, bool> now{max_speed.get(), seeing};
-          if (said != now) {
-            std::cout << "Cycle " << cycle.number() << ": driving at " << number(now.first) << " m/s, " <<
-              (seeing ? "with the camera" : "without the camera") << std::endl;
-            said = now;
-          }
-          cmd.set(text("drive " + number(now.first)));
-        });
-    } else if (part == "stopper") {
-      crom::Component stopper("stopper");
-      auto cmd = stopper.connect_out<String>("/cmd_vel");
-      stopper.run(
-        schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
-          if (cycle.number() % 10 == 1) {
-            std::cout << "Cycle " << cycle.number() << ": holding the robot still" << std::endl;
-          }
-          cmd.set(text("stop"));
-        });
-    } else {
-      std::cerr << "usage: rover_cpp lidar|camera|pilot|stopper" << std::endl;
-      return 2;
-    }
-  } catch (const crom::Error & error) {
-    std::cerr << "rover: " << error.what() << std::endl;
-    return 1;
+  const auto schedule = crom::Schedule::hz(10.0);
+  if (part == "lidar" || part == "camera") {
+    const std::string topic = part == "lidar" ? "/scan" : "/image";
+    crom::Component sensor(part);
+    auto out = sensor.connect_out<String>(topic);
+    std::cout << "The " << part << " publishes " << topic << std::endl;
+    sensor.run(
+      schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
+        out.set(text(part + " " + std::to_string(cycle.number())));
+      });
+  } else if (part == "pilot") {
+    crom::Component pilot("pilot");
+    crom::ParamOptions limits;
+    limits.description = "How fast to drive, in m/s";
+    limits.range = {0.0, 2.0};
+    auto max_speed = pilot.param("max_speed", 1.0, limits);
+    auto scan = pilot.connect<String>("/scan");
+    // No step without a recent scan: driving blind is not an option.
+    scan.set_max_age(300ms);
+    auto image = pilot.connect<String>("/image");
+    auto cmd = pilot.connect_out<String>("/cmd_vel");
+    std::optional<std::pair<double, bool>> said;
+    pilot.run(
+      schedule, crom::Inputs(scan, image), [&](crom::Cycle & cycle) {
+        const bool seeing = image.get_fresh(300ms) != nullptr;
+        const std::pair<double, bool> now{max_speed.get(), seeing};
+        if (said != now) {
+          std::cout << "Cycle " << cycle.number() << ": driving at " << number(now.first) << " m/s, " <<
+            (seeing ? "with the camera" : "without the camera") << std::endl;
+          said = now;
+        }
+        cmd.set(text("drive " + number(now.first)));
+      });
+  } else if (part == "stopper") {
+    crom::Component stopper("stopper");
+    auto cmd = stopper.connect_out<String>("/cmd_vel");
+    stopper.run(
+      schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
+        if (cycle.number() % 10 == 1) {
+          std::cout << "Cycle " << cycle.number() << ": holding the robot still" << std::endl;
+        }
+        cmd.set(text("stop"));
+      });
+  } else {
+    std::cerr << "usage: rover_cpp lidar|camera|pilot|stopper" << std::endl;
+    return 2;
   }
   return 0;
 }

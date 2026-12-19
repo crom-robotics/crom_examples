@@ -27,6 +27,7 @@ use crom::{Component, Options, Realtime, Schedule};
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let role = arguments.first().map(String::as_str).unwrap_or("");
     let cycles: Option<u64> = arguments.iter().skip(1).find_map(|a| a.parse().ok()).filter(|c| *c > 0);

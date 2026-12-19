@@ -93,6 +93,7 @@ procedure Tf_Listener is
    Report : Crom.Run_Report;
 
 begin
+   Crom.Init;
    Crom.Create (Component, "tf_listener");
    Crom.Tf.Create (Frames, Component);
    Run (Component, Crom.Hz (2.0), Report);

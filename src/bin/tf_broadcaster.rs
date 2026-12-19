@@ -23,6 +23,7 @@
 use crom::{Component, Schedule, Transform};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let mut component = Component::new("tf_broadcaster")?;
     let mut tf = component.tf_broadcaster()?;
     tf.send_static("planet", "moon", Transform::from_translation(0.5, 0.0, 0.0))?;

@@ -88,6 +88,7 @@ procedure Mode_Manager is
    procedure Run is new Crom.Run (Step);
 
 begin
+   Crom.Init;
    Crom.Create (Component, "mode_manager");
    --  Made before it runs: it has a thread of its own, which sends what the step asks.
    Crom.Modes.Create (Modes, Component);

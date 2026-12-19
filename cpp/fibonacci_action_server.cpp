@@ -27,45 +27,41 @@
 #include "crom/crom.hpp"
 #include "crom/example_interfaces/action/fibonacci.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   using crom::example_interfaces::action::Fibonacci;
-  try {
-    crom::Component component("fibonacci_action_server");
-    auto fibonacci = component.serve_action<Fibonacci>("/fibonacci");
-    // The orders whose numbers fit in the message: the others never reach the step.
-    fibonacci.accept_if([](const Fibonacci::Goal & goal) {return goal.order >= 0 && goal.order <= 45;});
-    component.info("Ready to compute Fibonacci sequences");
-    std::vector<std::int32_t> sequence;
+  crom::Component component("fibonacci_action_server");
+  auto fibonacci = component.serve_action<Fibonacci>("/fibonacci");
+  // The orders whose numbers fit in the message: the others never reach the step.
+  fibonacci.accept_if([](const Fibonacci::Goal & goal) {return goal.order >= 0 && goal.order <= 45;});
+  component.info("Ready to compute Fibonacci sequences");
+  std::vector<std::int32_t> sequence;
 
-    component.run(
-      crom::Schedule::hz(5.0), crom::Inputs(), [&](crom::Cycle &) {
-        const auto * goal = fibonacci.goal();
-        if (goal == nullptr) {
-          return;
-        }
-        if (fibonacci.started()) {
-          component.info("Working on a goal: order " + std::to_string(goal->order));
-          sequence = {0, 1};
-        }
-        Fibonacci::Result so_far;
-        so_far.sequence = sequence;
-        if (fibonacci.stop_requested()) {
-          component.info("Stopped after " + std::to_string(sequence.size()) + " numbers");
-          fibonacci.canceled(so_far);
-        } else if (sequence.size() >= static_cast<std::size_t>(goal->order) + 2) {
-          component.info("Goal reached");
-          fibonacci.succeed(so_far);
-        } else {
-          sequence.push_back(sequence[sequence.size() - 1] + sequence[sequence.size() - 2]);
-          Fibonacci::Feedback news;
-          news.sequence = sequence;
-          fibonacci.feedback(news);
-        }
-      });
-  } catch (const crom::Error & error) {
-    std::cerr << "fibonacci_action_server: " << error.what() << std::endl;
-    return 1;
-  }
+  component.run(
+    crom::Schedule::hz(5.0), crom::Inputs(), [&](crom::Cycle &) {
+      const auto * goal = fibonacci.goal();
+      if (goal == nullptr) {
+        return;
+      }
+      if (fibonacci.started()) {
+        component.info("Working on a goal: order " + std::to_string(goal->order));
+        sequence = {0, 1};
+      }
+      Fibonacci::Result so_far;
+      so_far.sequence = sequence;
+      if (fibonacci.stop_requested()) {
+        component.info("Stopped after " + std::to_string(sequence.size()) + " numbers");
+        fibonacci.canceled(so_far);
+      } else if (sequence.size() >= static_cast<std::size_t>(goal->order) + 2) {
+        component.info("Goal reached");
+        fibonacci.succeed(so_far);
+      } else {
+        sequence.push_back(sequence[sequence.size() - 1] + sequence[sequence.size() - 2]);
+        Fibonacci::Feedback news;
+        news.sequence = sequence;
+        fibonacci.feedback(news);
+      }
+    });
   return 0;
 }

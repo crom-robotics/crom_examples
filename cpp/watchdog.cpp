@@ -41,35 +41,31 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   using namespace std::chrono_literals;
   const std::string mode = argc > 1 ? argv[1] : "";
-  try {
-    crom::Component component("watchdog");
-    auto schedule = crom::Schedule::hz(50.0);
-    schedule.deadline(10ms).max_cycles(60);
-    if (mode == "stuck") {
-      schedule.on_stuck(500ms, crom::Stuck::Exit);
-    } else if (mode != "warn") {
-      schedule.on_miss(crom::Miss::Stop, 3, 5);
-    }
-    const bool stuck = mode == "stuck";
-    const auto report = component.run(
-      schedule, crom::Inputs(), [stuck](crom::Cycle & cycle) {
-        // As a call that never returns.
-        while (stuck && cycle.number() == 10) {
-          std::this_thread::sleep_for(1s);
-        }
-        if (cycle.number() >= 20 && cycle.number() % 2 == 0) {
-          std::this_thread::sleep_for(15ms);
-        }
-      });
-    const char * why = report.stop == crom::Stop::DeadlineMissed ? "the deadline was missed too often" :
-      "its cycles were done";
-    std::cout << "Stopped: " << why << ", after " << report.steps << " steps (" << report.deadline_misses <<
-      " late)" << std::endl;
-  } catch (const crom::Error & error) {
-    std::cerr << "watchdog: " << error.what() << std::endl;
-    return 1;
+  crom::Component component("watchdog");
+  auto schedule = crom::Schedule::hz(50.0);
+  schedule.deadline(10ms).max_cycles(60);
+  if (mode == "stuck") {
+    schedule.on_stuck(500ms, crom::Stuck::Exit);
+  } else if (mode != "warn") {
+    schedule.on_miss(crom::Miss::Stop, 3, 5);
   }
+  const bool stuck = mode == "stuck";
+  const auto report = component.run(
+    schedule, crom::Inputs(), [stuck](crom::Cycle & cycle) {
+      // As a call that never returns.
+      while (stuck && cycle.number() == 10) {
+        std::this_thread::sleep_for(1s);
+      }
+      if (cycle.number() >= 20 && cycle.number() % 2 == 0) {
+        std::this_thread::sleep_for(15ms);
+      }
+    });
+  const char * why = report.stop == crom::Stop::DeadlineMissed ? "the deadline was missed too often" :
+    "its cycles were done";
+  std::cout << "Stopped: " << why << ", after " << report.steps << " steps (" << report.deadline_misses <<
+    " late)" << std::endl;
   return 0;
 }

@@ -46,6 +46,7 @@ procedure Add_Two_Ints_Client is
    Asked     : constant Request.Message := (a => Number (1, 2), b => Number (2, 3));
 
 begin
+   Crom.Init;
    Crom.Create (Component, "add_two_ints_client");
    Adders.Connect (Service, Component, "/add_two_ints");
    declare

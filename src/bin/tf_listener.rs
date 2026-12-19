@@ -23,6 +23,7 @@
 use crom::{Component, Schedule};
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let frames: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with('-')).collect();
     let target = frames.first().map_or("world", String::as_str);
     let source = frames.get(1).map_or("moon", String::as_str);

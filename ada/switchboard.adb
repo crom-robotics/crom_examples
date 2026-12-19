@@ -47,6 +47,7 @@ procedure Switchboard is
    end Say;
 
 begin
+   Crom.Init;
    if Argument_Count < 3 then
       Put_Line (Standard_Error, "usage: switchboard_ada <component> <port> <topic>...");
       Set_Exit_Status (2);

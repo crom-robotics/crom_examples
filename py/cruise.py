@@ -26,8 +26,6 @@ applied between two steps, and one that breaks what was declared (max_speed 9) i
 before it reaches the component.
 """
 
-import sys
-
 import crom
 
 
@@ -60,10 +58,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        print(f'cruise: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

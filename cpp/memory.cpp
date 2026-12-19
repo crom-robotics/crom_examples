@@ -27,34 +27,30 @@
 #include "crom/crom.hpp"
 #include "crom/example_interfaces/msg/string.hpp"
 
-int main()
+int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   using crom::example_interfaces::msg::String;
-  try {
-    crom::Component component("memory");
-    auto notes = component.connect_out<String>("/notes");
-    auto fixed = component.connect_out<String>("/notes_fixed", crom::Options::with_capacity(2048).as_fixed());
-    crom::Rate rate(1.0);
-    String note;
-    for (std::size_t count = 1;; ++count) {
-      note.data = "note " + std::to_string(count) + ": " + std::string(1500 * count, 'x');
-      notes.set(note);
-      std::cout << "A note of " << note.data.size() << " characters: /notes has room for " <<
-        notes.capacity() << " bytes" << std::endl;
-      try {
-        fixed.set(note);
-        std::cout << "  /notes_fixed took it too" << std::endl;
-      } catch (const crom::Error & error) {
-        if (error.status() != crom::Status::TooLarge) {
-          throw;
-        }
-        std::cout << "  /notes_fixed refused it: it never grows past " << fixed.capacity() << " bytes" <<
-          std::endl;
+  crom::Component component("memory");
+  auto notes = component.connect_out<String>("/notes");
+  auto fixed = component.connect_out<String>("/notes_fixed", crom::Options::with_capacity(2048).as_fixed());
+  crom::Rate rate(1.0);
+  String note;
+  for (std::size_t count = 1; crom::ok(); ++count) {
+    note.data = "note " + std::to_string(count) + ": " + std::string(1500 * count, 'x');
+    notes.set(note);
+    std::cout << "A note of " << note.data.size() << " characters: /notes has room for " <<
+      notes.capacity() << " bytes" << std::endl;
+    try {
+      fixed.set(note);
+      std::cout << "  /notes_fixed took it too" << std::endl;
+    } catch (const crom::Error & error) {
+      if (error.status() != crom::Status::TooLarge) {
+        throw;
       }
-      rate.sleep();
+      std::cout << "  /notes_fixed refused it: it never grows past " << fixed.capacity() << " bytes" <<
+        std::endl;
     }
-  } catch (const crom::Error & error) {
-    std::cerr << "memory: " << error.what() << std::endl;
-    return 1;
+    rate.sleep();
   }
 }

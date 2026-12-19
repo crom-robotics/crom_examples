@@ -20,6 +20,7 @@
 use crom::types::{installed_definition, installed_interfaces, installed_types, ShareDirs};
 
 fn main() {
+    crom::init();
     let ros_type = std::env::args().nth(1).unwrap_or_else(|| "std_msgs/msg/Header".to_string());
     let dirs = ShareDirs::from_env();
     println!("{} interfaces, {} types installed", installed_interfaces(&dirs).len(), installed_types(&dirs).len());

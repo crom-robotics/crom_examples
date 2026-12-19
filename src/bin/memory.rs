@@ -24,13 +24,14 @@ use crom::msg::ExampleString;
 use crom::{Component, Error, Options, Rate};
 
 fn main() -> Result<(), Error> {
+    crom::init();
     let mut component = Component::new("memory")?;
     let mut notes = component.connect_out::<ExampleString>("/notes")?;
     let mut fixed =
         component.connect_out_with::<ExampleString>("/notes_fixed", Options::with_capacity(2048).fixed())?;
     let mut rate = Rate::new(1.0);
     let mut count = 0usize;
-    loop {
+    while crom::ok() {
         count += 1;
         let note = ExampleString::new(format!("note {count}: {}", "x".repeat(1500 * count)));
         notes.set(&note)?;
@@ -44,4 +45,5 @@ fn main() -> Result<(), Error> {
         }
         rate.sleep();
     }
+    Ok(())
 }

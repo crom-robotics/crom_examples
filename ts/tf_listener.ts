@@ -20,7 +20,7 @@
 // speed it had, and it is said so. A lookup never waits: when the transform is not there,
 // the step says why and asks again in its next cycle.
 
-import { Component } from '@crom/node';
+import { Component, init } from '@crom/node';
 
 async function main(): Promise<void> {
   const frames = process.argv.slice(2).filter((a) => !a.startsWith('-'));
@@ -40,7 +40,5 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch((error: unknown) => {
-  console.error(`tf_listener: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

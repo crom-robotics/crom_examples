@@ -42,10 +42,11 @@ procedure Listener is
    Count     : Natural;
 
 begin
+   Crom.Init;
    Crom.Create (Component, "listener");
    Strings.Connect (Chatter, Component, "/chatter");
    Crom.Start (Rate, 100.0);
-   loop
+   while Crom.Ok loop
       --  Every writer of the topic is heard, even when several publish between two looks.
       Drain (Chatter, Count);
       Crom.Sleep (Rate);

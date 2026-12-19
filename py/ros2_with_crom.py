@@ -148,9 +148,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        sys.exit(f'ros2_with_crom: {error}')
+    crom.init()
+    main()

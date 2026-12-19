@@ -183,6 +183,7 @@ procedure Motor is
    Done        : Crom.Activities.Report_List (1 .. 3);
 
 begin
+   Crom.Init;
    for I in 1 .. Ada.Command_Line.Argument_Count loop
       begin
          Reports_Asked := Interfaces.Unsigned_64'Value (Ada.Command_Line.Argument (I));

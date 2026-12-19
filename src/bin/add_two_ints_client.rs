@@ -34,6 +34,7 @@ fn run() -> Result<(), crom::Error> {
 }
 
 fn main() {
+    crom::init();
     if let Err(e) = run() {
         eprintln!("add_two_ints_client: {e}");
         std::process::exit(1);

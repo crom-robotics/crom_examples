@@ -40,6 +40,7 @@ procedure Raw_Relay is
    Relayed   : Natural := 0;
    Seq       : Interfaces.Unsigned_64 with Unreferenced;
 begin
+   Crom.Init;
    Crom.Create (Me, "raw_relay");
    Crom.Generic_Topics.Connect (Source, Me, Topic, Type_Name);
    Crom.Generic_Topics.Connect (Sink, Me, Topic & "_raw", Type_Name);

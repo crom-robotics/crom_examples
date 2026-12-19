@@ -21,7 +21,7 @@
 // shows). Then it takes it out of work and back, asking without waiting and following how it
 // went (what `crom lifecycle set` does). Start `talker` and `relay` first.
 
-import { Component, type AskedOutcome, type ComponentView } from '@crom/node';
+import { type AskedOutcome, Component, type ComponentView, init } from '@crom/node';
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const said = (asked: AskedOutcome) => (asked.done ? 'done' : `not done (${asked.why ?? ''})`);
@@ -61,12 +61,7 @@ async function main(): Promise<number> {
   return 0;
 }
 
-main().then(
-  (code) => {
-    process.exitCode = code;
-  },
-  (error: unknown) => {
-    console.error(`supervisor: ${error instanceof Error ? error.message : String(error)}`);
-    process.exitCode = 1;
-  },
-);
+init();
+main().then((code) => {
+  process.exitCode = code;
+});

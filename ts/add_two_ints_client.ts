@@ -18,7 +18,7 @@
 // Asks /add_two_ints for the sum of two numbers (2 and 3 if none are given) and prints the
 // answer.
 
-import { Component } from '@crom/node';
+import { Component, init } from '@crom/node';
 
 async function main(): Promise<void> {
   const [a = '2', b = '3'] = process.argv.slice(2);
@@ -31,7 +31,5 @@ async function main(): Promise<void> {
   component.close();
 }
 
-main().catch((error: unknown) => {
-  console.error(`add_two_ints_client: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();

@@ -27,6 +27,7 @@ use crom::{Component, ParamOptions, Schedule};
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
+    crom::init();
     let part = std::env::args().nth(1).unwrap_or_default();
     let schedule = Schedule::hz(10.0).expect("a valid rate");
     match part.as_str() {

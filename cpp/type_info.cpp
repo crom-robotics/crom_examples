@@ -24,14 +24,10 @@
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   const std::string ros_type = argc > 1 ? argv[1] : "std_msgs/msg/Header";
-  try {
-    const std::string installed = crom::installed_types();
-    std::cout << "installed: " << installed.size() << " bytes of JSON\n";
-    std::cout << crom::type_definition(ros_type);
-  } catch (const crom::Error & error) {
-    std::cerr << "type_info: " << error.what() << std::endl;
-    return 1;
-  }
+  const std::string installed = crom::installed_types();
+  std::cout << "installed: " << installed.size() << " bytes of JSON\n";
+  std::cout << crom::type_definition(ros_type);
   return 0;
 }

@@ -56,40 +56,36 @@ auto member(const std::string & who)
 
 }  // namespace
 
-int main()
+int main(int argc, char ** argv)
 {
-  try {
-    crom::Component robot("robot");
-    crom::Component base("base");
-    crom::Component arm("arm");
-    base.follow(robot, member("base"));
-    bool calibrated = false;
-    arm.follow(
-      robot, [&calibrated](crom::Transition transition) {
-        std::cout << "arm: " << name_of(transition) << std::endl;
-        if (transition == crom::Transition::Activate && !calibrated) {
-          calibrated = true;
-          std::cout << "arm: not calibrated yet: refused (calibrated now)" << std::endl;
-          return false;
-        }
-        return true;
-      });
+  crom::init(argc, argv);
+  crom::Component robot("robot");
+  crom::Component base("base");
+  crom::Component arm("arm");
+  base.follow(robot, member("base"));
+  bool calibrated = false;
+  arm.follow(
+    robot, [&calibrated](crom::Transition transition) {
+      std::cout << "arm: " << name_of(transition) << std::endl;
+      if (transition == crom::Transition::Activate && !calibrated) {
+        calibrated = true;
+        std::cout << "arm: not calibrated yet: refused (calibrated now)" << std::endl;
+        return false;
+      }
+      return true;
+    });
 
-    // Configured by hand; the cycles of the robot try to activate it, and the arm says no.
-    robot.transition(crom::Transition::Configure, member("robot"));
-    std::cout << "Waiting to be activated: crom lifecycle set /robot activate" << std::endl;
-    const auto report = robot.run(
-      crom::Schedule::hz(2.0), crom::Inputs(),
-      [](crom::Cycle & cycle) {std::cout << "robot: cycle " << cycle.number() << std::endl;},
-      member("robot"));
-    // Ended another way (Ctrl-C): the group is shut down all the same, in order.
-    if (robot.state() != crom::State::Finalized) {
-      robot.transition(crom::Transition::Shutdown, member("robot"));
-    }
-    std::cout << "Stopped: " << report.steps << " cycles" << std::endl;
-  } catch (const crom::Error & error) {
-    std::cerr << "group: " << error.what() << std::endl;
-    return 1;
+  // Configured by hand; the cycles of the robot try to activate it, and the arm says no.
+  robot.transition(crom::Transition::Configure, member("robot"));
+  std::cout << "Waiting to be activated: crom lifecycle set /robot activate" << std::endl;
+  const auto report = robot.run(
+    crom::Schedule::hz(2.0), crom::Inputs(),
+    [](crom::Cycle & cycle) {std::cout << "robot: cycle " << cycle.number() << std::endl;},
+    member("robot"));
+  // Ended another way (Ctrl-C): the group is shut down all the same, in order.
+  if (robot.state() != crom::State::Finalized) {
+    robot.transition(crom::Transition::Shutdown, member("robot"));
   }
+  std::cout << "Stopped: " << report.steps << " cycles" << std::endl;
   return 0;
 }

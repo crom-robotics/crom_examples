@@ -18,14 +18,10 @@
 // [<world>]`), says what it is pinned to, and takes the pin away (D-125). A pin lasts while
 // the daemon of the domain lives: start `talker` first.
 
-import { clock, CromError } from '@crom/node';
+import { clock, init } from '@crom/node';
 
-try {
-  clock.pin(process.argv[2] ?? 'system');
-  console.log(`pinned to ${clock.pinned() ?? 'None'}`);
-  clock.unpin();
-  console.log(`unpinned: ${clock.pinned() ?? 'None'}`);
-} catch (e) {
-  console.error(`clock_pin: ${e instanceof CromError ? e.message : String(e)}`);
-  process.exitCode = 1;
-}
+init();
+clock.pin(process.argv[2] ?? 'system');
+console.log(`pinned to ${clock.pinned() ?? 'None'}`);
+clock.unpin();
+console.log(`unpinned: ${clock.pinned() ?? 'None'}`);

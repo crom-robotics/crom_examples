@@ -66,10 +66,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        print(f'fibonacci_action_client: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    sys.exit(main())

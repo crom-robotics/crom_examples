@@ -45,50 +45,46 @@ std::string text(const std::vector<std::int32_t> & sequence)
 
 int main(int argc, char ** argv)
 {
+  crom::init(argc, argv);
   using namespace std::chrono_literals;
   using crom::example_interfaces::action::Fibonacci;
   Fibonacci::Goal goal;
   goal.order = argc > 1 ? std::atoi(argv[1]) : 10;
   const int stop_after = argc > 2 ? std::atoi(argv[2]) : 0;
-  try {
-    crom::Component component("fibonacci_action_client");
-    auto fibonacci = component.action_client<Fibonacci>("/fibonacci");
-    std::cout << "Sending goal: order " << goal.order << std::endl;
-    crom::Outcome<Fibonacci> outcome{};
-    if (stop_after == 0) {
-      // One call: wait for the server, send the goal, hear the news, get the result.
-      outcome = fibonacci.ask(
-        goal, 60s, [](const Fibonacci::Feedback & news) {
-          std::cout << "Feedback: " << text(news.sequence) << std::endl;
-        });
-    } else {
-      // Or send it and look now and then, as the step of a component would.
-      while (!fibonacci.server_ready()) {
-        std::this_thread::sleep_for(20ms);
+  crom::Component component("fibonacci_action_client");
+  auto fibonacci = component.action_client<Fibonacci>("/fibonacci");
+  std::cout << "Sending goal: order " << goal.order << std::endl;
+  crom::Outcome<Fibonacci> outcome{};
+  if (stop_after == 0) {
+    // One call: wait for the server, send the goal, hear the news, get the result.
+    outcome = fibonacci.ask(
+      goal, 60s, [](const Fibonacci::Feedback & news) {
+        std::cout << "Feedback: " << text(news.sequence) << std::endl;
+      });
+  } else {
+    // Or send it and look now and then, as the step of a component would.
+    while (!fibonacci.server_ready()) {
+      std::this_thread::sleep_for(20ms);
+    }
+    fibonacci.send(goal);
+    int heard = 0;
+    for (; crom::ok(); ) {
+      std::this_thread::sleep_for(50ms);
+      if (const auto news = fibonacci.feedback()) {
+        std::cout << "Feedback: " << text(news->sequence) << std::endl;
+        if (++heard == stop_after) {
+          std::cout << "Asking the server to stop" << std::endl;
+          fibonacci.stop();
+        }
       }
-      fibonacci.send(goal);
-      int heard = 0;
-      for (;; ) {
-        std::this_thread::sleep_for(50ms);
-        if (const auto news = fibonacci.feedback()) {
-          std::cout << "Feedback: " << text(news->sequence) << std::endl;
-          if (++heard == stop_after) {
-            std::cout << "Asking the server to stop" << std::endl;
-            fibonacci.stop();
-          }
-        }
-        if (auto ended = fibonacci.result()) {
-          outcome = std::move(*ended);
-          break;
-        }
+      if (auto ended = fibonacci.result()) {
+        outcome = std::move(*ended);
+        break;
       }
     }
-    const char * how = outcome.status == crom::GoalStatus::Succeeded ? "Result" :
-      outcome.status == crom::GoalStatus::Canceled ? "Canceled, with" : "Aborted, with";
-    std::cout << how << ": " << text(outcome.result.sequence) << std::endl;
-    return outcome.status == crom::GoalStatus::Aborted ? 1 : 0;
-  } catch (const crom::Error & error) {
-    std::cerr << "fibonacci_action_client: " << error.what() << std::endl;
-    return 1;
   }
+  const char * how = outcome.status == crom::GoalStatus::Succeeded ? "Result" :
+    outcome.status == crom::GoalStatus::Canceled ? "Canceled, with" : "Aborted, with";
+  std::cout << how << ": " << text(outcome.result.sequence) << std::endl;
+  return outcome.status == crom::GoalStatus::Aborted ? 1 : 0;
 }

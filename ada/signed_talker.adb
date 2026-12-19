@@ -40,11 +40,12 @@ procedure Signed_Talker is
    Signed    : Crom.Options := Crom.Default_Options;
 
 begin
+   Crom.Init;
    Signed.Integrity := True;
    Crom.Create (Component, "signed_talker");
    Strings.Connect (Chatter, Component, "/chatter", Signed);
    Crom.Start (Rate, 1.0);
-   loop
+   while Crom.Ok loop
       Message.data :=
         To_Unbounded_String
           ("Signed hello: " & Ada.Strings.Fixed.Trim (Long_Long_Integer'Image (Count), Ada.Strings.Left));

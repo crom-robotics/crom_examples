@@ -27,8 +27,6 @@ While it is active it heats, twice per second. It refuses to be cleaned up while
 still hot: the code of a transition can say no.
 """
 
-import sys
-
 import crom
 
 
@@ -68,10 +66,5 @@ def main():
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except KeyboardInterrupt:
-        pass
-    except crom.Error as error:
-        print(f'heater: {error}', file=sys.stderr)
-        sys.exit(1)
+    crom.init()
+    main()

@@ -37,10 +37,11 @@ procedure Talker is
    Count     : Long_Long_Integer := 1;
 
 begin
+   Crom.Init;
    Crom.Create (Component, "talker");
    Strings.Connect (Chatter, Component, "/chatter");
    Crom.Start (Rate, 1.0);
-   loop
+   while Crom.Ok loop
       Message.data :=
         To_Unbounded_String
           ("Hello World: " & Ada.Strings.Fixed.Trim (Long_Long_Integer'Image (Count), Ada.Strings.Left));

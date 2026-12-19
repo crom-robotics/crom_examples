@@ -20,7 +20,7 @@
 // /tf_static. `tf_listener_ts` asks where the moon is, and so can
 // `ros2 run tf2_ros tf2_echo world moon`.
 
-import { Component, Transform } from '@crom/node';
+import { Component, init, Transform } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('tf_broadcaster');
@@ -37,7 +37,5 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch((error: unknown) => {
-  console.error(`tf_broadcaster: ${error instanceof Error ? error.message : String(error)}`);
-  process.exitCode = 1;
-});
+init();
+main();
