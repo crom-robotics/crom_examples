@@ -25,8 +25,8 @@ async function main(): Promise<void> {
   const component = new Component('guarded_listener');
   const chatter = component.connectIn('/chatter', 'example_interfaces/msg/String', { integrity: true });
   await component.run({ hz: 100 }, () => {
-    const message = chatter.take();
-    if (message !== undefined) console.log(`I heard: [${message['data']}]`);
+    // Every writer of the topic is heard, even when several publish between two looks.
+    for (const [message] of chatter.drain()) console.log(`I heard: [${message['data']}]`);
   });
 }
 
