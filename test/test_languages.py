@@ -231,7 +231,7 @@ def test_typescript_talks_with_every_language_through_shared_memory(processes):
 
 def test_a_guarded_listener_in_every_language_takes_only_what_carries_its_check(processes):
     # Integrity (D-110): the plain talker carries no check, and is refused; the checked one is heard.
-    for language, suffix in LANGUAGES.items():
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-checked-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 21)
@@ -262,7 +262,7 @@ def test_a_guarded_listener_in_every_language_takes_only_what_carries_its_check(
 def test_a_dead_mans_handle_in_every_language_stops_the_driver_when_the_operator_lets_go(processes):
     # Aud-8: the teleop's orders are good for 300 ms; the driver declares nothing, and still
     # stops once the last one is older. Each language drives the other's teleop too.
-    for language, suffix in LANGUAGES.items():
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-deadman-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 22)

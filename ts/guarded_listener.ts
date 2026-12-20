@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// Copyright 2026 Intelligent Robotics Lab
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// A listener that only takes what carries its check, in TypeScript (D-110).
+//
+// Reads example_interfaces/msg/String from /chatter with { integrity: true }: what a writer
+// that adds a check publishes it hears; the rest it refuses as if it had not come, and CROM
+// says so.
+
+import { Component, init } from '@crom/node';
+
+async function main(): Promise<void> {
+  const component = new Component('guarded_listener');
+  const chatter = component.connectIn('/chatter', 'example_interfaces/msg/String', { integrity: true });
+  await component.run({ hz: 100 }, () => {
+    const message = chatter.take();
+    if (message !== undefined) console.log(`I heard: [${message['data']}]`);
+  });
+}
+
+init();
+main();
