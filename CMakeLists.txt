@@ -157,7 +157,7 @@ if(crom_ts_AVAILABLE)
   set(types_guarded_listener example_interfaces/msg/String)
   foreach(program talker listener add_two_ints_server add_two_ints_client
       fibonacci_action_server fibonacci_action_client cruise tf_broadcaster tf_listener switchboard mode_manager
-      activities group supervisor motor look_around type_info clock_pin deadman checked_talker guarded_listener)
+      activities group supervisor motor look_around type_info clock_pin deadman checked_talker guarded_listener watchdog)
     if(types_${program})
       crom_ts_add_program(${program}_ts ts/${program}.ts TYPES ${types_${program}})
     else()

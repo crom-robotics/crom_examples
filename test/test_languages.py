@@ -450,7 +450,7 @@ def test_a_watchdog_in_every_language_stops_a_cycle_that_misses_its_deadline_or_
     shutil.rmtree(shm, ignore_errors=True)
     env = domain_env(shm, 156)
     try:
-        for language, suffix in LANGUAGES.items():
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
             for arguments in ([], ['warn']):
                 done = subprocess.run(
                     [required('crom_examples', 'watchdog' + suffix)] + arguments, env=env,
@@ -491,7 +491,7 @@ def test_a_watchdog_in_every_language_stops_a_cycle_that_misses_its_deadline_or_
 def test_a_watchdog_in_every_language_stops_when_the_daemon_it_saw_is_gone(processes):
     # Aud-9: the daemon runs, the watchdog sees it; the daemon dies, and two seconds after
     # its beat is not believed any more (a second), the watchdog stops, saying why.
-    for language, suffix in LANGUAGES.items():
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-daemon-lost-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 158)
