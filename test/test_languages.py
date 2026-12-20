@@ -298,7 +298,7 @@ def test_a_dead_mans_handle_in_every_language_stops_the_driver_when_the_operator
 def test_a_topic_grows_when_a_message_does_not_fit_and_a_fixed_one_refuses_it(processes):
     # memory: the same notes on an elastic topic and on a fixed one of 2 KiB, in every
     # language; crom topic info says how often the elastic one was made again.
-    for language, suffix in LANGUAGES.items():
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
         path = executable('crom_examples', 'memory' + suffix)
         if path is None:
             assert language == 'ada', f'memory{suffix} not found'
@@ -417,7 +417,7 @@ def test_a_metronome_in_every_language_with_and_without_real_time(tmp_path):
     shutil.rmtree(shm, ignore_errors=True)
     env = domain_env(shm, 25)
     try:
-        for language, suffix in LANGUAGES.items():
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
             for arguments in (['1'], ['rt', '1']):
                 done = subprocess.run(
                     [required('crom_examples', 'metronome' + suffix)] + arguments, env=env,
@@ -428,8 +428,9 @@ def test_a_metronome_in_every_language_with_and_without_real_time(tmp_path):
                 assert lines[0] == '1000 Hz for 1 s...' and len(lines) == 3, what
                 if 'rt' not in arguments:
                     assert lines[1] == 'Ordinary scheduling', what
-                elif language == 'python':
-                    assert lines[1] == 'Real time is not offered in Python: ordinary scheduling', what
+                elif language in ('python', 'typescript'):
+                    name = 'Python' if language == 'python' else 'TypeScript'
+                    assert lines[1] == f'Real time is not offered in {name}: ordinary scheduling', what
                 else:
                     # A cycle of 1 ms has priority 80 everywhere.
                     assert lines[1] == 'Real time, priority 80' or lines[1].startswith(
@@ -1056,7 +1057,7 @@ def test_a_supervisor_in_every_language_sees_and_asks_another_component(processe
 
 def test_a_heater_in_every_language_is_taken_through_its_life_from_outside(processes):
     # A component that starts unconfigured and is told what to do with `crom lifecycle`.
-    for language, suffix in NOT_ADA_LANGUAGES.items():
+    for language, suffix in {**NOT_ADA_LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-heater-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 32)
@@ -1723,7 +1724,7 @@ def test_a_local_topic_is_heard_here_and_never_by_ros_2(processes):
     env['ZENOH_CONFIG_OVERRIDE'] = (
         f'connect/endpoints=["tcp/127.0.0.1:{port}"];scouting/multicast/enabled=false')
     try:
-        for language, suffix in LANGUAGES.items():
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
             shutil.rmtree(shm, ignore_errors=True)
             router = processes.start('router', [required('rmw_zenoh_cpp', 'rmw_zenohd')], router_env)
             time.sleep(2.0)
@@ -1839,7 +1840,7 @@ def test_a_heater_in_every_language_is_driven_with_the_tools_of_ros_2(processes)
         cromd = processes.start('cromd', [required('crom', 'cromd')], env)
         time.sleep(0.5)
         first = True
-        for language, suffix in NOT_ADA_LANGUAGES.items():
+        for language, suffix in {**NOT_ADA_LANGUAGES, **TYPESCRIPT}.items():
             tag = f'heater-{language}'
             log = processes.start(tag, [required('crom_examples', 'heater' + suffix)], env)
             logs = [log, cromd, router]
