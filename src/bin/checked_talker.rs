@@ -20,7 +20,7 @@
 //! adds no check, it refuses. ROS 2 nodes hear it as any topic.
 
 use crom::{Component, Options, Rate};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();

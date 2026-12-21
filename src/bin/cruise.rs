@@ -26,7 +26,7 @@
 //! is refused before it reaches the component.
 
 use crom::{Component, ParamOptions, Schedule};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();

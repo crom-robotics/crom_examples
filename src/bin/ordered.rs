@@ -23,7 +23,7 @@
 //! that same period, always as old as the deadlines before it (40 ms here). No code changes.
 
 use crom::{Component, Options, Realtime, Schedule};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {

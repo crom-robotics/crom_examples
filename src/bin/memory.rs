@@ -21,7 +21,7 @@
 //! often it grew.
 
 use crom::{Component, Error, Options, Rate};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 
 fn main() -> Result<(), Error> {
     crom::init();

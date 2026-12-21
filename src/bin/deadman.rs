@@ -21,7 +21,7 @@
 //! none, and the driver stops.
 
 use crom::{Component, Options, Rate};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {

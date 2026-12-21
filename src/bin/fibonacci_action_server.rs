@@ -21,7 +21,7 @@
 //! to work on, moves it one number forward, and says how it is going or how it ended.
 
 use crom::{Component, Schedule};
-use crom_example_interfaces::action::{Fibonacci, Fibonacci_Feedback, Fibonacci_Result};
+use example_interfaces::action::{Fibonacci, Fibonacci_Feedback, Fibonacci_Result};
 
 fn main() -> Result<(), crom::Error> {
     crom::init();

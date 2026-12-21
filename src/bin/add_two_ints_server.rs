@@ -18,7 +18,7 @@
 //! a hundred times per second the step looks at the requests that arrived and answers them.
 
 use crom::Component;
-use crom_example_interfaces::srv::{AddTwoInts, AddTwoInts_Response};
+use example_interfaces::srv::{AddTwoInts, AddTwoInts_Response};
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {

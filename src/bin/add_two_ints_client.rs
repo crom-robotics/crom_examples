@@ -18,7 +18,7 @@
 //! prints the answer.
 
 use crom::Component;
-use crom_example_interfaces::srv::{AddTwoInts, AddTwoInts_Request};
+use example_interfaces::srv::{AddTwoInts, AddTwoInts_Request};
 use std::time::Duration;
 
 fn run() -> Result<(), crom::Error> {

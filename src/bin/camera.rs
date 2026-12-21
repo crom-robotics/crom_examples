@@ -18,9 +18,9 @@
 //! connected, and every frame fits in it. The same as `camera.cpp` and `camera.py`.
 //! `camera 20` stops after 20 frames.
 
+use builtin_interfaces::msg::Time;
 use crom::{Component, Options, Rate};
-use crom_builtin_interfaces::msg::Time;
-use crom_sensor_msgs::msg::Image;
+use sensor_msgs::msg::Image;
 
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 480;

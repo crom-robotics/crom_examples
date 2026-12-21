@@ -23,7 +23,7 @@
 //! mode set degraded`, `crom mode`, `crom mode log`).
 
 use crom::{Component, ParamOptions, Schedule};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {

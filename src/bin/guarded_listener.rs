@@ -20,7 +20,7 @@
 //! black box and in `crom topic info /chatter`.
 
 use crom::{Component, Options, Rate};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();

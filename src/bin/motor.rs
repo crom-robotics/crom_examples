@@ -35,7 +35,7 @@
 //!     crom lifecycle set /motor deactivate # the loop stops, the motor braked
 
 use crom::{Mailbox, Realtime, Schedule, Shared, State, Transition};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;

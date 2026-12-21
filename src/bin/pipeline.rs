@@ -26,7 +26,7 @@
 //! `crom ps` shows the three components, and `crom trace gantt` their steps in order.
 
 use crom::{Component, Schedule, Sequence};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();

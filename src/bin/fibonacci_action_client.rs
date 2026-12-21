@@ -20,7 +20,7 @@
 //! asks the server to stop after that many news: `fibonacci_action_client 30 3`.
 
 use crom::{Component, GoalStatus};
-use crom_example_interfaces::action::{Fibonacci, Fibonacci_Goal};
+use example_interfaces::action::{Fibonacci, Fibonacci_Goal};
 use std::time::Duration;
 
 fn text(sequence: &[i32]) -> String {

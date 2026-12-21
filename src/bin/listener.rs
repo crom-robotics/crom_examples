@@ -18,7 +18,7 @@
 //! another CROM component through shared memory, or a ROS 2 node through `cromd`.
 
 use crom::Component;
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {

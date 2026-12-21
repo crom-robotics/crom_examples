@@ -22,7 +22,7 @@
 //! milliseconds as argument, every step takes that long: `relay 700` is always late.
 
 use crom::{Component, Schedule};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {

@@ -19,7 +19,7 @@
 //! and `ros2 topic echo /chatter` receive it.
 
 use crom::{Component, Rate};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();

@@ -31,7 +31,7 @@
 //! `crom ps` shows `/base`, `/base:control` and `/base:plan`, each with its rate.
 
 use crom::{Component, Mailbox, Schedule, Shared};
-use crom_example_interfaces::msg;
+use example_interfaces::msg;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
