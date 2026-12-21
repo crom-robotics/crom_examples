@@ -76,21 +76,21 @@ install(PROGRAMS
 foreach(program talker local_talker checked_talker guarded_listener listener relay metronome pipeline ordered heater cruise
     memory activities rover motor deadman)
   add_executable(${program}_cpp cpp/${program}.cpp)
-  target_link_libraries(${program}_cpp crom_cpp::crom_cpp crom::example_interfaces)
+  target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
 endforeach()
 
 # A service has a type of its own: its request and its response come with it.
 foreach(program add_two_ints_server add_two_ints_client)
   add_executable(${program}_cpp cpp/${program}.cpp)
-  target_link_libraries(${program}_cpp crom_cpp::crom_cpp crom::example_interfaces)
+  target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
 endforeach()
 
 # And an action has its goal, its result and its news.
 foreach(program fibonacci_action_server fibonacci_action_client)
   add_executable(${program}_cpp cpp/${program}.cpp)
-  target_link_libraries(${program}_cpp crom_cpp::crom_cpp crom::example_interfaces)
+  target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
 endforeach()
 
@@ -98,20 +98,20 @@ endforeach()
 foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog lockstep costmap_guard supervisor
     look_around type_info clock_pin)
   add_executable(${program}_cpp cpp/${program}.cpp)
-  target_link_libraries(${program}_cpp crom_cpp::crom_cpp)
+  target_link_libraries(${program}_cpp crom::crom)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
 endforeach()
 
 # A program that manages the modes of the system: it reads them on /crom/mode (std_msgs).
 find_package(crom_std_msgs REQUIRED)
 add_executable(mode_manager_cpp cpp/mode_manager.cpp)
-target_link_libraries(mode_manager_cpp crom_cpp::crom_cpp crom::std_msgs)
+target_link_libraries(mode_manager_cpp crom::crom crom::std_msgs)
 install(TARGETS mode_manager_cpp DESTINATION lib/${PROJECT_NAME})
 
 # A camera: a large message (an image) on a topic of declared, fixed size.
 find_package(crom_sensor_msgs REQUIRED)
 add_executable(camera_cpp cpp/camera.cpp)
-target_link_libraries(camera_cpp crom_cpp::crom_cpp crom::sensor_msgs)
+target_link_libraries(camera_cpp crom::crom crom::sensor_msgs)
 install(TARGETS camera_cpp DESTINATION lib/${PROJECT_NAME})
 install(PROGRAMS py/camera.py DESTINATION lib/${PROJECT_NAME} RENAME camera_py)
 
@@ -121,13 +121,13 @@ find_package(geometry_msgs REQUIRED)
 find_package(example_interfaces REQUIRED)
 find_package(crom_geometry_msgs REQUIRED)
 add_executable(ros2_with_crom cpp/ros2_with_crom.cpp)
-target_link_libraries(ros2_with_crom crom_cpp::crom_cpp crom::geometry_msgs rclcpp::rclcpp
+target_link_libraries(ros2_with_crom crom::crom crom::geometry_msgs rclcpp::rclcpp
   ${geometry_msgs_TARGETS})
 install(TARGETS ros2_with_crom DESTINATION lib/${PROJECT_NAME})
 
 # Topics with the message types of ROS 2, converted at the port (A-22): no rclcpp needed.
 add_executable(ros_types_cpp cpp/ros_types.cpp)
-target_link_libraries(ros_types_cpp crom_cpp::crom_cpp crom::geometry_msgs ${geometry_msgs_TARGETS})
+target_link_libraries(ros_types_cpp crom::crom crom::geometry_msgs ${geometry_msgs_TARGETS})
 install(TARGETS ros_types_cpp DESTINATION lib/${PROJECT_NAME})
 
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
@@ -264,7 +264,7 @@ if(BUILD_TESTING)
     find_package(${package} REQUIRED)
   endforeach()
   ament_add_gtest(test_ros_convert test/test_ros_convert.cpp)
-  target_link_libraries(test_ros_convert crom_cpp::crom_cpp crom::geometry_msgs crom::sensor_msgs crom::nav_msgs
+  target_link_libraries(test_ros_convert crom::crom crom::geometry_msgs crom::sensor_msgs crom::nav_msgs
     crom::example_interfaces ${geometry_msgs_TARGETS} ${sensor_msgs_TARGETS} ${nav_msgs_TARGETS}
     ${example_interfaces_TARGETS})
   # Where each program is, told explicitly so that the test does not depend on how the
