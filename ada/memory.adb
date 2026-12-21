@@ -23,16 +23,15 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with Crom.Topics;
+with Crom;
 with Example_Interfaces.String_Msg;
+with Example_Interfaces.String_Msg.Topics;
 
 procedure Memory is
 
    use Ada.Strings.Unbounded;
 
-   package Strings is new Crom.Topics
-     (Example_Interfaces.String_Msg.Message, Example_Interfaces.String_Msg.Type_Name,
-      Example_Interfaces.String_Msg.Encode, Example_Interfaces.String_Msg.Decode);
+   package Strings renames Example_Interfaces.String_Msg.Topics;
 
    function Image (N : Natural) return String is
      (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Left));

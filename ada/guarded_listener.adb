@@ -19,14 +19,13 @@ with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with Crom.Topics;
+with Crom;
 with Example_Interfaces.String_Msg;
+with Example_Interfaces.String_Msg.Topics;
 
 procedure Guarded_Listener is
 
-   package Strings is new Crom.Topics
-     (Example_Interfaces.String_Msg.Message, Example_Interfaces.String_Msg.Type_Name,
-      Example_Interfaces.String_Msg.Encode, Example_Interfaces.String_Msg.Decode);
+   package Strings renames Example_Interfaces.String_Msg.Topics;
 
    procedure Print (Message : Example_Interfaces.String_Msg.Message; Info : Crom.Sample_Info) is
       pragma Unreferenced (Info);

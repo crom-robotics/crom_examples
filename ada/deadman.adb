@@ -23,16 +23,15 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with Crom.Topics;
+with Crom;
 with Example_Interfaces.String_Msg;
+with Example_Interfaces.String_Msg.Topics;
 
 procedure Deadman is
 
    use Ada.Strings.Unbounded;
 
-   package Strings is new Crom.Topics
-     (Example_Interfaces.String_Msg.Message, Example_Interfaces.String_Msg.Type_Name,
-      Example_Interfaces.String_Msg.Encode, Example_Interfaces.String_Msg.Decode);
+   package Strings renames Example_Interfaces.String_Msg.Topics;
 
    function Argument (N : Positive) return String is
      (if Ada.Command_Line.Argument_Count >= N then Ada.Command_Line.Argument (N) else "");

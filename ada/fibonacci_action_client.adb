@@ -26,12 +26,12 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with Interfaces;
 with Crom;
-with Crom.Actions;
+with Example_Interfaces.Fibonacci_Action;
 with Example_Interfaces.Fibonacci_Feedback;
 with Example_Interfaces.Fibonacci_Goal;
 with Example_Interfaces.Fibonacci_Result;
+with Interfaces;
 
 procedure Fibonacci_Action_Client is
 
@@ -39,11 +39,7 @@ procedure Fibonacci_Action_Client is
    package Result renames Example_Interfaces.Fibonacci_Result;
    package News renames Example_Interfaces.Fibonacci_Feedback;
 
-   package Fibonacci is new Crom.Actions
-     ("example_interfaces/action/Fibonacci",
-      Goal.Message, Goal.Encode, Goal.Decode,
-      Result.Message, Result.Encode, Result.Decode,
-      News.Message, News.Encode, News.Decode);
+   package Fibonacci renames Example_Interfaces.Fibonacci_Action;
 
    use Ada.Strings.Unbounded;
    use type Ada.Calendar.Time;

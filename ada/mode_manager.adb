@@ -26,17 +26,15 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Crom.Modes;
-with Crom.Topics;
 with Interfaces;
 with Std_Msgs.String_Msg;
+with Std_Msgs.String_Msg.Topics;
 
 procedure Mode_Manager is
 
    use Ada.Strings.Unbounded;
 
-   package Strings is new Crom.Topics
-     (Std_Msgs.String_Msg.Message, Std_Msgs.String_Msg.Type_Name, Std_Msgs.String_Msg.Encode,
-      Std_Msgs.String_Msg.Decode);
+   package Strings renames Std_Msgs.String_Msg.Topics;
 
    function Image (Value : Interfaces.Unsigned_64) return String is
      (Ada.Strings.Fixed.Trim (Interfaces.Unsigned_64'Image (Value), Ada.Strings.Left));

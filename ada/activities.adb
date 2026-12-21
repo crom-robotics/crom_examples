@@ -36,8 +36,8 @@ with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Crom.Activities;
-with Crom.Topics;
 with Example_Interfaces.String_Msg;
+with Example_Interfaces.String_Msg.Topics;
 with Interfaces;
 
 procedure Activities is
@@ -45,9 +45,7 @@ procedure Activities is
    use Ada.Strings.Unbounded;
    use type Interfaces.Unsigned_64;
 
-   package Strings is new Crom.Topics
-     (Example_Interfaces.String_Msg.Message, Example_Interfaces.String_Msg.Type_Name,
-      Example_Interfaces.String_Msg.Encode, Example_Interfaces.String_Msg.Decode);
+   package Strings renames Example_Interfaces.String_Msg.Topics;
 
    function Image (N : Interfaces.Unsigned_64) return String is
      (Ada.Strings.Fixed.Trim (Interfaces.Unsigned_64'Image (N), Ada.Strings.Left));

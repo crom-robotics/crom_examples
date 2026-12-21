@@ -21,21 +21,18 @@
 with Ada.Exceptions;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
-with Interfaces;
 with Crom;
-with Crom.Services;
 with Example_Interfaces.AddTwoInts_Request;
 with Example_Interfaces.AddTwoInts_Response;
+with Example_Interfaces.AddTwoInts_Service;
+with Interfaces;
 
 procedure Add_Two_Ints_Server is
 
    package Request renames Example_Interfaces.AddTwoInts_Request;
    package Response renames Example_Interfaces.AddTwoInts_Response;
 
-   package Adders is new Crom.Services
-     ("example_interfaces/srv/AddTwoInts",
-      Request.Message, Request.Encode, Request.Decode,
-      Response.Message, Response.Encode, Response.Decode);
+   package Adders renames Example_Interfaces.AddTwoInts_Service;
 
    function To_Unsigned is new Ada.Unchecked_Conversion (Interfaces.Integer_64, Interfaces.Unsigned_64);
    function To_Signed is new Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Interfaces.Integer_64);

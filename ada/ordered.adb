@@ -27,8 +27,9 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with Crom.Topics;
+with Crom;
 with Example_Interfaces.String_Msg;
+with Example_Interfaces.String_Msg.Topics;
 with Interfaces;
 
 procedure Ordered is
@@ -36,9 +37,7 @@ procedure Ordered is
    use Ada.Strings.Unbounded;
    use type Interfaces.Integer_64;
 
-   package Strings is new Crom.Topics
-     (Example_Interfaces.String_Msg.Message, Example_Interfaces.String_Msg.Type_Name,
-      Example_Interfaces.String_Msg.Encode, Example_Interfaces.String_Msg.Decode);
+   package Strings renames Example_Interfaces.String_Msg.Topics;
 
    function Image (Value : Interfaces.Integer_64) return String is
      (Ada.Strings.Fixed.Trim (Interfaces.Integer_64'Image (Value), Ada.Strings.Left));

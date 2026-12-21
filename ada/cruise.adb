@@ -31,20 +31,18 @@ with Ada.Long_Float_Text_IO;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with Interfaces;
 with Crom;
 with Crom.Parameters;
-with Crom.Topics;
 with Example_Interfaces.String_Msg;
+with Example_Interfaces.String_Msg.Topics;
+with Interfaces;
 
 procedure Cruise is
 
    use Ada.Strings.Unbounded;
    use Crom.Parameters;
 
-   package Strings is new Crom.Topics
-     (Example_Interfaces.String_Msg.Message, Example_Interfaces.String_Msg.Type_Name,
-      Example_Interfaces.String_Msg.Encode, Example_Interfaces.String_Msg.Decode);
+   package Strings renames Example_Interfaces.String_Msg.Topics;
 
    --  A number as the other languages print it: 2, 0.5, 1.25.
    function Number (Value : Long_Float) return String is
