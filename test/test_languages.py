@@ -337,7 +337,7 @@ def test_a_relay_in_every_language_runs_only_on_fresh_data_and_stops_in_order(pr
     # most 2.5 s old. One relay per language, each with its own talker and directory.
     # Each step pretends to work for 30 ms, in a stretch with a name of its own.
     logs, dirs, envs = {}, [], {}
-    for language, suffix in LANGUAGES.items():
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-relay-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         dirs.append(shm)
@@ -366,7 +366,10 @@ def test_a_relay_in_every_language_runs_only_on_fresh_data_and_stops_in_order(pr
             done, rows = stats()
             # Two steps per second.
             assert 1.8 <= float(rows['/relay'][2]) <= 2.2, f'{language}:\n{done.stdout}'
-            # And the stretch the step marked: once per step, about 30 ms each.
+            # And the stretch the step marked: once per step, about 30 ms each. (TypeScript
+            # marks none yet: a span from the thread of Node needs the bridge to trace it.)
+            if language == 'typescript':
+                continue
             work = rows.get('/relay:work')
             assert work and int(work[1]) >= 3, f'{language}:\n{done.stdout}'
             assert work[4] == 'ms' and 29.0 <= float(work[3]) <= 60.0, f'{language}:\n{done.stdout}'
@@ -524,7 +527,7 @@ def test_a_lockstep_in_every_language_counts_the_cycles_of_each_second():
     shutil.rmtree(shm, ignore_errors=True)
     env = domain_env(shm, 157)
     try:
-        for language, suffix in LANGUAGES.items():
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
             for work, full in (('150', False), ('20', True)):
                 done = subprocess.run(
                     [required('crom_examples', 'lockstep' + suffix), work, '3'], env=env,
@@ -563,7 +566,8 @@ def test_the_modes_of_a_robot_in_every_language_change_by_request_and_by_rules(p
         {'lidar': 'rust', 'camera': 'cpp', 'pilot': 'python', 'stopper': other},
         {'lidar': other, 'camera': 'python', 'pilot': 'cpp', 'stopper': 'rust'},
         {'lidar': 'python', 'camera': other, 'pilot': 'rust', 'stopper': 'cpp'},
-    ]
+    ] + ([{'lidar': 'typescript', 'camera': 'rust', 'pilot': 'typescript', 'stopper': 'python'}] if TYPESCRIPT else [])
+    suffixes = {**LANGUAGES, **TYPESCRIPT}
     port = free_port()
     for n, cast in enumerate(casts):
         shm = pathlib.Path(f'/dev/shm/crom-modes-{os.getpid()}-{n}')
@@ -578,7 +582,7 @@ def test_the_modes_of_a_robot_in_every_language_change_by_request_and_by_rules(p
         text = MODES_SYSTEM.read_text()
         for part, language in cast.items():
             text = re.sub(rf'run: ros2 run crom_examples rover\w* {part}\n',
-                          f'run: ros2 run crom_examples rover{LANGUAGES[language]} {part}\n', text)
+                          f'run: ros2 run crom_examples rover{suffixes[language]} {part}\n', text)
         system = tmp_path / f'modes{n}.system.yaml'
         system.write_text(text)
         what = f'{cast}'
@@ -587,7 +591,7 @@ def test_the_modes_of_a_robot_in_every_language_change_by_request_and_by_rules(p
             time.sleep(1.0)
             cromd = processes.start(f'cromd{n}', [required('crom', 'cromd')], env)
             logs = {part: processes.start(
-                        f'{part}{n}', [required('crom_examples', 'rover' + LANGUAGES[language]), part], env)
+                        f'{part}{n}', [required('crom_examples', 'rover' + suffixes[language]), part], env)
                     for part, language in cast.items()}
             done = crom_says(env, 'mode', 'load', str(system), cwd=tmp_path)
             assert done.returncode == 0, what + done.stdout + done.stderr
@@ -888,7 +892,7 @@ def run_ordered(env, languages, cycles=30):
     # The camera, the smoother and the pilot, each in its process and language; what the
     # pilot said (and, after it, what the other two said on stderr) and the ages it saw, in ms.
     camera, smoother, pilot = (
-        required('crom_examples', 'ordered' + LANGUAGES[language]) for language in languages)
+        required('crom_examples', 'ordered' + {**LANGUAGES, **TYPESCRIPT}[language]) for language in languages)
     others = [
         subprocess.Popen([program, role, str(cycles + 10)], env=env, stdout=subprocess.DEVNULL,
                          stderr=subprocess.PIPE, text=True)
@@ -928,7 +932,8 @@ def test_an_order_declared_in_the_system_file_runs_processes_of_any_language_in_
         assert '/smoother  C 5ms (budget), T 100ms, D 20ms: R 10ms' in done.stdout, done.stdout
         assert '/smoother  order sense_to_drive #2, +20 ms' in done.stdout, done.stdout
         # Each language for the three, and the three of the file mixed.
-        for languages in [(language,) * 3 for language in LANGUAGES] + [('rust', 'cpp', 'python')]:
+        mixed = [('rust', 'cpp', 'python')] + ([('typescript', 'python', 'rust')] if TYPESCRIPT else [])
+        for languages in [(language,) * 3 for language in {**LANGUAGES, **TYPESCRIPT}] + mixed:
             done, ages = run_ordered(env, languages)
             what = f'{languages}:\n{done.stdout}{done.stderr}\n{ages}'
             assert done.returncode == 0, what
@@ -946,7 +951,8 @@ def test_an_order_declared_in_the_system_file_runs_processes_of_any_language_in_
 def test_a_component_with_a_fast_loop_and_a_slow_one():
     # A controller that plans in its main cycles and commands in others, half as often as
     # the sensor of its fast sequence reads.
-    for language, suffix in SEQUENCE_LANGUAGES.items():
+    # In TypeScript, three runs instead of a loop of stages (every step in the thread of Node).
+    for language, suffix in {**SEQUENCE_LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-two-rates-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         try:
@@ -2711,7 +2717,7 @@ def test_a_motor_loop_on_a_schedule_in_a_program_that_is_not_a_component():
 
 def test_a_camera_publishes_images_on_a_topic_of_declared_size():
     # 900 KiB images on a fixed topic: declared once, every frame fits.
-    for suffix in ('', '_cpp', '_py'):
+    for suffix in ('', '_cpp', '_py', *TYPESCRIPT.values()):
         shm = pathlib.Path(f'/dev/shm/crom-camera-{os.getpid()}{suffix}')
         shutil.rmtree(shm, ignore_errors=True)
         try:
@@ -2850,10 +2856,10 @@ def test_every_language_tells_the_installed_types_and_the_text_of_one():
 
 def test_a_relay_of_bytes_carries_any_type_as_it_came(processes):
     # raw_relay reads /chatter by the name of its type, as CDR bytes, and publishes them on
-    # /chatter_raw untouched (D-94, D-125): in Python and Ada, the languages that got it.
+    # /chatter_raw untouched (D-94, D-125): in Python, Ada and TypeScript, the languages that got it.
     import crom
-    for language, suffix in (('python', '_py'), ('ada', '_ada')):
-        if language not in LANGUAGES:
+    for language, suffix in (('python', '_py'), ('ada', '_ada'), *TYPESCRIPT.items()):
+        if language not in {**LANGUAGES, **TYPESCRIPT}:
             continue
         shm = pathlib.Path(f'/dev/shm/crom-raw-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
