@@ -48,7 +48,7 @@ fn main() -> Result<(), crom::Error> {
     let notices = Mailbox::with_size("notices", 4, ExampleString::new("brake"), 64)?;
     let commands = Arc::new(AtomicU64::new(0));
 
-    let mut control = base.activity("control", Schedule::every(Duration::from_millis(2)).expect("a valid period"))?;
+    let mut control = base.activity("control", Schedule::every(Duration::from_millis(2)))?;
     let counted = commands.clone();
     // What goes with the step is this activity's from now on.
     control.step((motors, speed.reader()?, notices.receiver()?), move |ctx, (motors, speed, notices)| {
@@ -60,7 +60,7 @@ fn main() -> Result<(), crom::Error> {
         Ok(())
     })?;
 
-    let mut plan = base.activity("plan", Schedule::hz(10.0).expect("a valid rate"))?;
+    let mut plan = base.activity("plan", Schedule::hz(10.0))?;
     let seen = commands.clone();
     plan.step((speed.writer()?, notices.sender()), move |ctx, (speed, notices)| {
         speed.write().data = format!("{:.1}", ctx.cycle() as f64 / 10.0);

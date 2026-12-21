@@ -29,7 +29,7 @@ use std::time::Duration;
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let part = std::env::args().nth(1).unwrap_or_default();
-    let schedule = Schedule::hz(10.0).expect("a valid rate");
+    let schedule = Schedule::hz(10.0);
     match part.as_str() {
         "lidar" | "camera" => {
             let topic = if part == "lidar" { "/scan" } else { "/image" };

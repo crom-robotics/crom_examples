@@ -41,7 +41,7 @@ fn main() -> Result<(), crom::Error> {
     let (readings, commands) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
 
     // The fast loop: the sensor reads, then the controller commands on what it read.
-    let mut fast = Loop::new("fast", Schedule::hz(100.0).expect("a valid rate"));
+    let mut fast = Loop::new("fast", Schedule::hz(100.0));
     let read = readings.clone();
     fast.add(&sensor, (), move |_, ()| {
         read.fetch_add(1, Ordering::Relaxed);
@@ -57,7 +57,7 @@ fn main() -> Result<(), crom::Error> {
     .hz(50.0);
 
     // The slow part: an activity of the controller.
-    let mut plan = controller.activity("plan", Schedule::hz(5.0).expect("a valid rate"))?;
+    let mut plan = controller.activity("plan", Schedule::hz(5.0))?;
     let (read, commanded) = (readings.clone(), commands.clone());
     plan.step((), move |ctx, ()| {
         println!(

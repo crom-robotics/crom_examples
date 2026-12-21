@@ -33,7 +33,7 @@ fn main() -> Result<(), crom::Error> {
     log.info("Ready to compute Fibonacci sequences");
     let mut sequence = Vec::new();
 
-    let schedule = Schedule::hz(5.0).expect("a valid rate");
+    let schedule = Schedule::hz(5.0);
     component.run(schedule, &mut fibonacci, |_, fibonacci| {
         let Some(goal) = fibonacci.goal()? else { return Ok(()) };
         let length = goal.order as usize + 2;

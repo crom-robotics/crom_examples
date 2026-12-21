@@ -32,7 +32,7 @@ fn main() -> Result<(), crom::Error> {
     let mut mode = component.connect_in::<StdString>("/crom/mode")?;
     let (mut asked, mut since): (Option<crom::modes::ModeRequest>, u32) = (None, 0);
     println!("Watching the mode of the system");
-    component.run(Schedule::hz(1.0).expect("a valid rate"), &mut mode, |ctx, mode| {
+    component.run(Schedule::hz(1.0), &mut mode, |ctx, mode| {
         let now = mode.get()?.map(|m| m.data.clone()).unwrap_or_default();
         since += 1;
         if let Some(request) = &asked {

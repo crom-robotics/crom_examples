@@ -55,7 +55,7 @@ fn main() -> Result<(), crom::Error> {
     let speed = Arc::new(AtomicU64::new(0f64.to_bits()));
 
     // The control loop: every 2 ms, done within 1 ms, in real time where it is allowed.
-    let every = Schedule::every(Duration::from_millis(2)).expect("a valid period");
+    let every = Schedule::every(Duration::from_millis(2));
     let mut control =
         me.activity("control", every.deadline(Duration::from_millis(1)).realtime(Realtime::IfPermitted))?;
     let motor = speed.clone();
@@ -82,7 +82,7 @@ fn main() -> Result<(), crom::Error> {
     })?;
 
     // Whoever gives the orders: here, a teleop that dies after two seconds.
-    let mut teleop = me.activity("teleop", Schedule::hz(10.0).expect("a valid rate"))?;
+    let mut teleop = me.activity("teleop", Schedule::hz(10.0))?;
     teleop.step(orders.sender(), |ctx, orders| {
         if ctx.cycle() <= 20 && !orders.send(&ExampleString::new("0.50"))? {
             println!("Teleop: no room for the order");
@@ -91,7 +91,7 @@ fn main() -> Result<(), crom::Error> {
     })?;
 
     // What the motor really does, ten times per second.
-    let mut report = me.activity("report", Schedule::hz(10.0).expect("a valid rate"))?;
+    let mut report = me.activity("report", Schedule::hz(10.0))?;
     report.step(state.reader()?, move |ctx, state| {
         if let Some(now_state) = state.get()? {
             println!("Report {}: speed {} m/s", ctx.cycle(), now_state.data);

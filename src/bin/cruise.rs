@@ -40,7 +40,7 @@ fn main() -> Result<(), crom::Error> {
     let mut log = component.logger();
     log.info(&format!("{} wheels, at most {} m/s", wheels.get(), max_speed.get()));
 
-    let schedule = Schedule::hz(2.0).expect("a valid rate");
+    let schedule = Schedule::hz(2.0);
     let report = component.run(schedule, &mut cruise, |ctx, cruise| {
         if max_speed.updated() {
             log.info(&format!("max_speed is now {} m/s", max_speed.get()));

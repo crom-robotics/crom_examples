@@ -30,7 +30,7 @@ fn main() -> Result<(), crom::Error> {
 
     let mut component = Component::new("tf_listener")?;
     let mut tf = component.tf()?;
-    let schedule = Schedule::hz(2.0).expect("a valid rate");
+    let schedule = Schedule::hz(2.0);
     component.run(schedule, &mut tf, |ctx, tf| {
         match tf.at(target, source, ctx.now()) {
             Ok(found) => {

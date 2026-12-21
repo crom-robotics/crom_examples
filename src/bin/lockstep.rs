@@ -35,7 +35,7 @@ fn main() -> Result<(), crom::Error> {
     let seconds = numbers.get(1).copied().unwrap_or(10).max(1) as f64;
 
     let mut component = Component::new("lockstep")?;
-    let schedule = Schedule::hz(10.0).expect("a valid rate");
+    let schedule = Schedule::hz(10.0);
     // The second of the domain's time being counted, its cycles, and when it began on the wall.
     let (mut begin, mut second, mut cycles, mut wall) = (None::<f64>, -1i64, 0u32, Instant::now());
     let report = component.run(schedule, (), |ctx, _| {

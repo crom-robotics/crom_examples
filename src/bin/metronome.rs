@@ -32,10 +32,11 @@ fn main() -> Result<(), crom::Error> {
     let seconds: u64 = arguments.iter().find_map(|a| a.parse().ok()).unwrap_or(5);
 
     let mut component = Component::new("metronome")?;
-    let schedule = Schedule::hz(1000.0)
-        .expect("a valid rate")
-        .max_cycles(seconds.max(1) * 1000)
-        .realtime(if real_time { Realtime::IfPermitted } else { Realtime::Off });
+    let schedule = Schedule::hz(1000.0).max_cycles(seconds.max(1) * 1000).realtime(if real_time {
+        Realtime::IfPermitted
+    } else {
+        Realtime::Off
+    });
     println!("1000 Hz for {seconds} s...");
     let report = component.run(schedule, (), |_, _| Ok(()))?;
 

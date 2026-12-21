@@ -55,7 +55,7 @@ fn main() -> Result<(), Error> {
     robot.transition_with(Transition::Configure, member("robot"))?;
     println!("Waiting to be activated: crom lifecycle set /robot activate");
     let mut code = member("robot");
-    let schedule = Schedule::hz(2.0).expect("a valid rate").managed(true);
+    let schedule = Schedule::hz(2.0).managed(true);
     let report = robot.run_managed(schedule, (), |event, _| {
         match event {
             Event::Transition(transition) => {

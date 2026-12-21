@@ -44,7 +44,7 @@ fn main() -> Result<(), crom::Error> {
     crom::init();
     let mode = std::env::args().nth(1).unwrap_or_default();
     let mut component = Component::new("watchdog")?;
-    let mut schedule = Schedule::hz(50.0).expect("a valid rate").deadline(Duration::from_millis(10)).max_cycles(60);
+    let mut schedule = Schedule::hz(50.0).deadline(Duration::from_millis(10)).max_cycles(60);
     match mode.as_str() {
         "warn" => {}
         "stuck" => schedule = schedule.on_stuck(Duration::from_millis(500), Stuck::Exit),

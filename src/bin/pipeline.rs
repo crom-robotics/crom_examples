@@ -82,7 +82,7 @@ fn main() -> Result<(), crom::Error> {
         add_controller!();
     }
 
-    let mut schedule = Schedule::hz(10.0).expect("a valid rate");
+    let mut schedule = Schedule::hz(10.0);
     if let Some(cycles) = cycles.filter(|c| *c > 0) {
         schedule = schedule.max_cycles(cycles);
     }

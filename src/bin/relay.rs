@@ -35,7 +35,7 @@ fn main() -> Result<(), crom::Error> {
     // The contract: the step only runs on data this recent.
     chatter.set_max_age(Some(Duration::from_millis(2500)));
 
-    let schedule = Schedule::hz(2.0).expect("a valid rate");
+    let schedule = Schedule::hz(2.0);
     let mut previous = 0;
     let report = component.run(schedule, (&mut chatter, &mut relay), |ctx, (chatter, relay)| {
         let held = ctx.cycle() - previous - 1;

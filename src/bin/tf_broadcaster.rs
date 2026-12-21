@@ -30,7 +30,7 @@ fn main() -> Result<(), crom::Error> {
     let mut log = component.logger();
     log.info("Telling where the planet and its moon are");
 
-    let schedule = Schedule::hz(50.0).expect("a valid rate");
+    let schedule = Schedule::hz(50.0);
     // On the clock of the domain, as the stamps: a simulator or a recording sets the pace.
     let mut start = None;
     component.run(schedule, (), |ctx, _| {

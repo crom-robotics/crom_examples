@@ -32,7 +32,7 @@ fn main() -> Result<(), Error> {
     let mut component = Component::new("heater")?;
     // What it has to say goes to the console and to /rosout.
     let mut log = component.logger();
-    let schedule = Schedule::hz(2.0).expect("a valid rate").start_in(State::Unconfigured);
+    let schedule = Schedule::hz(2.0).start_in(State::Unconfigured);
     let mut temperature = 20.0_f64;
     let mut target = 0.0;
     log.info("Waiting to be configured (crom lifecycle set /heater configure)");

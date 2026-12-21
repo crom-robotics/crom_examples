@@ -41,8 +41,8 @@ fn main() -> Result<(), crom::Error> {
     crom::init();
     let rows: Option<u64> = std::env::args().skip(1).find_map(|a| a.parse().ok()).filter(|n| *n > 0);
     let base = Component::new("base")?;
-    let mut map = base.activity("map", Schedule::hz(5.0).expect("a valid rate"))?;
-    let control_schedule = Schedule::hz(100.0).expect("a valid rate").realtime(Realtime::IfPermitted);
+    let mut map = base.activity("map", Schedule::hz(5.0))?;
+    let control_schedule = Schedule::hz(100.0).realtime(Realtime::IfPermitted);
     let mut control = base.activity("control", control_schedule)?;
     // All its memory now; map and control use it, nobody else while they run.
     let costmap = Guarded::new("costmap", vec![0u8; SIDE * SIDE], &[map.owner(), control.owner()])?;

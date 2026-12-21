@@ -34,7 +34,6 @@ fn main() -> Result<(), crom::Error> {
     // Each stage may take 20 ms (what the order adds up to place them), and its step takes
     // at most 5 ms: in real time on processor 0, crom check proves they fit there.
     let mut schedule = Schedule::hz(10.0)
-        .expect("a valid rate")
         .deadline(Duration::from_millis(20))
         .budget(Duration::from_millis(5))
         .realtime(Realtime::IfPermitted)
