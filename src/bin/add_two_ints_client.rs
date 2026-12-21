@@ -28,7 +28,7 @@ fn run() -> Result<(), crom::Error> {
     let mut component = Component::new("add_two_ints_client")?;
     let mut service = component.client::<AddTwoInts>("/add_two_ints")?;
     // One call: wait for the server, ask, and get the answer.
-    let response = service.ask(&request, Duration::from_secs(10))?;
+    let response = service.ask_within(&request, Duration::from_secs(10))?;
     println!("Result of add_two_ints: {}", response.sum);
     Ok(())
 }
