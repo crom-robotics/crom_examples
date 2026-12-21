@@ -25,13 +25,12 @@ fn main() -> Result<(), crom::Error> {
     crom::init();
     let mut component = Component::new("add_two_ints_server")?;
     let mut service = component.serve::<AddTwoInts>("/add_two_ints")?;
-    let mut log = component.logger();
-    log.info("Ready to add two ints");
+    component.info("Ready to add two ints");
     while crom::ok() {
         // Sleeps until it is asked: no rate to choose.
         if service.wait(Duration::from_secs(1))? {
             service.serve(|request| {
-                log.info(&format!("Incoming request a: {} b: {}", request.a, request.b));
+                component.info(&format!("Incoming request a: {} b: {}", request.a, request.b));
                 AddTwoIntsResponse { sum: request.a.wrapping_add(request.b) }
             })?;
         }
