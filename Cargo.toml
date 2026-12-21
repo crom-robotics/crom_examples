@@ -14,6 +14,11 @@ publish = false
 [dependencies]
 # Provided by the ROS package `crom`, which installs the sources of its crates
 crom = "0.0.1"
+# The types of the ROS 2 interfaces, from the packages crom_<package> (D-136)
+crom_builtin_interfaces = "0.0.1"
+crom_example_interfaces = "0.0.1"
+crom_sensor_msgs = "0.0.1"
+crom_std_msgs = "0.0.1"
 
 [lints.rust]
 missing_docs = "warn"

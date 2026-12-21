@@ -17,14 +17,14 @@
 //! Reads `example_interfaces/msg/String` from `/chatter`, whoever writes it:
 //! another CROM component through shared memory, or a ROS 2 node through `cromd`.
 
-use crom::msg::ExampleString;
 use crom::Component;
+use crom_example_interfaces::msg;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let mut component = Component::new("listener")?;
-    let mut chatter = component.connect_in::<ExampleString>("/chatter")?;
+    let mut chatter = component.connect_in::<msg::String>("/chatter")?;
     while crom::ok() {
         // Sleeps until something is written: no rate to choose.
         if chatter.wait(Duration::from_secs(1))? {

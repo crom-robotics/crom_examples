@@ -17,8 +17,11 @@ find_package(ament_cmake REQUIRED)
 find_package(crom REQUIRED)
 # The C++ API
 find_package(crom_cpp REQUIRED)
-# The types of example_interfaces, generated once by its companion package
+# The types of the interfaces the programs use, generated once by their companion packages
+# (C++ headers, and the crates crom_<package> for Rust, D-136)
 find_package(crom_example_interfaces REQUIRED)
+find_package(crom_std_msgs REQUIRED)
+find_package(crom_sensor_msgs REQUIRED)
 
 crom_cargo_args(CROM_EXAMPLES_CARGO_ARGS)
 set(CROM_EXAMPLES_TARGET_DIR "${CMAKE_CURRENT_BINARY_DIR}/cargo")
@@ -103,13 +106,11 @@ foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog 
 endforeach()
 
 # A program that manages the modes of the system: it reads them on /crom/mode (std_msgs).
-find_package(crom_std_msgs REQUIRED)
 add_executable(mode_manager_cpp cpp/mode_manager.cpp)
 target_link_libraries(mode_manager_cpp crom::crom crom::std_msgs)
 install(TARGETS mode_manager_cpp DESTINATION lib/${PROJECT_NAME})
 
 # A camera: a large message (an image) on a topic of declared, fixed size.
-find_package(crom_sensor_msgs REQUIRED)
 add_executable(camera_cpp cpp/camera.cpp)
 target_link_libraries(camera_cpp crom::crom crom::sensor_msgs)
 install(TARGETS camera_cpp DESTINATION lib/${PROJECT_NAME})

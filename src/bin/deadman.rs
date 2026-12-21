@@ -20,8 +20,8 @@
 //! `/cmd` ten times per second and declares nothing: past its 300 ms the last order is as
 //! none, and the driver stops.
 
-use crom::msg::ExampleString;
 use crom::{Component, Options, Rate};
+use crom_example_interfaces::msg;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
@@ -33,12 +33,12 @@ fn main() -> Result<(), crom::Error> {
             let orders: u64 = arguments.get(1).and_then(|a| a.parse().ok()).unwrap_or(30);
             let mut component = Component::new("teleop")?;
             let good_for = Options::default().valid_for(Duration::from_millis(300));
-            let mut cmd = component.connect_out_with::<ExampleString>("/cmd", good_for)?;
+            let mut cmd = component.connect_out_with::<msg::String>("/cmd", good_for)?;
             let mut sent = 0;
             while crom::ok() {
                 if sent < orders {
                     sent += 1;
-                    cmd.set(&ExampleString::new("forward 0.5"))?;
+                    cmd.set(&msg::String { data: "forward 0.5".into() })?;
                     if sent == orders {
                         println!("Teleop: the operator let go after {sent} orders");
                     }
@@ -48,7 +48,7 @@ fn main() -> Result<(), crom::Error> {
         }
         Some("driver") => {
             let mut component = Component::new("driver")?;
-            let mut cmd = component.connect_in::<ExampleString>("/cmd")?;
+            let mut cmd = component.connect_in::<msg::String>("/cmd")?;
             while crom::ok() {
                 match cmd.get()? {
                     Some(order) => println!("Driver: {}", order.data),

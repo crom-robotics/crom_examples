@@ -30,8 +30,8 @@
 //!
 //! `crom ps` shows `/base`, `/base:control` and `/base:plan`, each with its rate.
 
-use crom::msg::ExampleString;
 use crom::{Component, Mailbox, Schedule, Shared};
+use crom_example_interfaces::msg;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -40,12 +40,12 @@ fn main() -> Result<(), crom::Error> {
     crom::init();
     let plans: Option<u64> = std::env::args().skip(1).find_map(|a| a.parse().ok()).filter(|n| *n > 0);
     let mut base = Component::new("base")?;
-    let motors = base.connect_out::<ExampleString>("/wheels/command")?;
+    let motors = base.connect_out::<msg::String>("/wheels/command")?;
     // What plan decides and control applies: the latest wins, nobody waits. Its memory is
     // taken now: room for a text of up to 64 bytes.
-    let speed = Shared::with_capacity("speed", ExampleString::new("0.0"), 64)?;
+    let speed = Shared::with_capacity("speed", msg::String { data: "0.0".into() }, 64)?;
     // What plan tells control once: each notice arrives once, in order.
-    let notices = Mailbox::with_size("notices", 4, ExampleString::new("brake"), 64)?;
+    let notices = Mailbox::with_size("notices", 4, msg::String { data: "brake".into() }, 64)?;
     let commands = Arc::new(AtomicU64::new(0));
 
     let mut control = base.activity("control", Schedule::every(Duration::from_millis(2)))?;
@@ -55,7 +55,7 @@ fn main() -> Result<(), crom::Error> {
         notices.drain(|notice| println!("Control: {} at command {}", notice.data, ctx.number()))?;
         // The same speed for the whole step, whatever plan decides meanwhile.
         let at = speed.get()?.map_or("0.0", |s| s.data.as_str());
-        motors.set(&ExampleString::new(format!("command {} at speed {at}", ctx.number())))?;
+        motors.set(&msg::String { data: format!("command {} at speed {at}", ctx.number()) })?;
         counted.fetch_add(1, Ordering::Relaxed);
         Ok(())
     })?;
@@ -65,7 +65,7 @@ fn main() -> Result<(), crom::Error> {
     plan.step((speed.writer()?, notices.sender()), move |ctx, (speed, notices)| {
         speed.write().data = format!("{:.1}", ctx.number() as f64 / 10.0);
         speed.publish()?;
-        if ctx.number() == 3 && !notices.send(&ExampleString::new("brake"))? {
+        if ctx.number() == 3 && !notices.send(&msg::String { data: "brake".into() })? {
             println!("Plan: no room for the notice");
         }
         println!("Plan {}: {} commands so far", ctx.number(), seen.load(Ordering::Relaxed));

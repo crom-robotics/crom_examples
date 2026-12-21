@@ -17,8 +17,8 @@
 //! Serves `example_interfaces/srv/AddTwoInts` on `/add_two_ints`. There is no callback:
 //! a hundred times per second the step looks at the requests that arrived and answers them.
 
-use crom::msg::{AddTwoInts, AddTwoIntsResponse};
 use crom::Component;
+use crom_example_interfaces::srv::{AddTwoInts, AddTwoInts_Response};
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
@@ -31,7 +31,7 @@ fn main() -> Result<(), crom::Error> {
         if service.wait(Duration::from_secs(1))? {
             service.serve(|request| {
                 component.info(&format!("Incoming request a: {} b: {}", request.a, request.b));
-                AddTwoIntsResponse { sum: request.a.wrapping_add(request.b) }
+                AddTwoInts_Response { sum: request.a.wrapping_add(request.b) }
             })?;
         }
     }

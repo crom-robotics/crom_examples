@@ -18,8 +18,9 @@
 //! connected, and every frame fits in it. The same as `camera.cpp` and `camera.py`.
 //! `camera 20` stops after 20 frames.
 
-use crom::msg::sensor::{Image, Time};
 use crom::{Component, Options, Rate};
+use crom_builtin_interfaces::msg::Time;
+use crom_sensor_msgs::msg::Image;
 
 const WIDTH: u32 = 640;
 const HEIGHT: u32 = 480;
@@ -47,7 +48,8 @@ fn main() -> Result<(), crom::Error> {
         for (i, pixel) in image.data.iter_mut().enumerate() {
             *pixel = ((i / 3 % WIDTH as usize) as u64 + n * 4) as u8;
         }
-        image.header.stamp = Time::from_nanos(component.now().nanoseconds());
+        let (sec, nanosec) = component.now().to_msg();
+        image.header.stamp = Time { sec, nanosec };
         image_out.set(&image)?;
         if n % 10 == 0 {
             println!("Frame {n}: {WIDTH}x{HEIGHT} rgb8, {pixels} bytes");

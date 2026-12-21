@@ -21,15 +21,15 @@
 //! went. Asking never waits, inside the step too; the outcome comes in a later step.
 
 use crom::modes::ModeOutcome;
-use crom::msg::StdString;
 use crom::{Component, Schedule};
+use crom_std_msgs::msg as std_msgs;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let mut component = Component::new("mode_manager")?;
     // Made before it runs: it has a thread of its own, which sends what the step asks.
     let modes = component.modes()?;
-    let mut mode = component.connect_in::<StdString>("/crom/mode")?;
+    let mut mode = component.connect_in::<std_msgs::String>("/crom/mode")?;
     let (mut asked, mut since): (Option<crom::modes::ModeRequest>, u32) = (None, 0);
     println!("Watching the mode of the system");
     component.run(Schedule::hz(1.0), &mut mode, |ctx, mode| {

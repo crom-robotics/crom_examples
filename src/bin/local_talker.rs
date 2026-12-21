@@ -19,18 +19,18 @@
 //! even when they subscribe to `/chatter`. For what must stay here whatever the network
 //! does, such as the speed command of a controller. `crom why /chatter` says so.
 
-use crom::msg::ExampleString;
 use crom::{Component, Options, Rate};
+use crom_example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let mut component = Component::new("local_talker")?;
-    let mut chatter = component.connect_out_with::<ExampleString>("/chatter", Options::default().local())?;
+    let mut chatter = component.connect_out_with::<msg::String>("/chatter", Options::default().local())?;
     let mut rate = Rate::new(1.0);
     let mut count = 0u64;
     while crom::ok() {
         count += 1;
-        let message = ExampleString::new(format!("Hello World: {count}"));
+        let message = msg::String { data: format!("Hello World: {count}") };
         println!("Publishing here only: '{}'", message.data);
         chatter.set(&message)?;
         rate.sleep();

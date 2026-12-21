@@ -34,8 +34,8 @@
 //!     crom ps                              # /motor:control at 500 Hz, its deadline, late cycles
 //!     crom lifecycle set /motor deactivate # the loop stops, the motor braked
 
-use crom::msg::ExampleString;
 use crom::{Mailbox, Realtime, Schedule, Shared, State, Transition};
+use crom_example_interfaces::msg;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -48,8 +48,8 @@ fn main() -> Result<(), crom::Error> {
 
     // The orders, each once and in order, and the latest state of the motor: their memory
     // is taken now.
-    let orders = Mailbox::with_size("orders", 8, ExampleString::new("0.00"), 64)?;
-    let state = Shared::with_capacity("state", ExampleString::new("0.00"), 64)?;
+    let orders = Mailbox::with_size("orders", 8, msg::String { data: "0.00".into() }, 64)?;
+    let state = Shared::with_capacity("state", msg::String { data: "0.00".into() }, 64)?;
 
     // The motor: its speed, in m/s. Only the control loop changes it while it runs.
     let speed = Arc::new(AtomicU64::new(0f64.to_bits()));
@@ -84,7 +84,7 @@ fn main() -> Result<(), crom::Error> {
     // Whoever gives the orders: here, a teleop that dies after two seconds.
     let mut teleop = me.activity("teleop", Schedule::hz(10.0))?;
     teleop.step(orders.sender(), |ctx, orders| {
-        if ctx.number() <= 20 && !orders.send(&ExampleString::new("0.50"))? {
+        if ctx.number() <= 20 && !orders.send(&msg::String { data: "0.50".into() })? {
             println!("Teleop: no room for the order");
         }
         Ok(())

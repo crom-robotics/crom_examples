@@ -18,18 +18,18 @@
 //! With `cromd` and a Zenoh router running, `ros2 run demo_nodes_cpp listener`
 //! and `ros2 topic echo /chatter` receive it.
 
-use crom::msg::ExampleString;
 use crom::{Component, Rate};
+use crom_example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let mut component = Component::new("talker")?;
-    let mut chatter = component.connect_out::<ExampleString>("/chatter")?;
+    let mut chatter = component.connect_out::<msg::String>("/chatter")?;
     let mut rate = Rate::new(1.0);
     let mut count = 0u64;
     while crom::ok() {
         count += 1;
-        let message = ExampleString::new(format!("Hello World: {count}"));
+        let message = msg::String { data: format!("Hello World: {count}") };
         println!("Publishing: '{}'", message.data);
         chatter.set(&message)?;
         rate.sleep();

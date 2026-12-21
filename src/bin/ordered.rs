@@ -22,8 +22,8 @@
 //! runs in its place of the period of the machine, and the pilot works on the reading of
 //! that same period, always as old as the deadlines before it (40 ms here). No code changes.
 
-use crom::msg::ExampleString;
 use crom::{Component, Options, Realtime, Schedule};
+use crom_example_interfaces::msg;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
@@ -45,16 +45,16 @@ fn main() -> Result<(), crom::Error> {
         "camera" => {
             let mut camera = Component::new("camera")?;
             // In real time, what it writes has room for it from the start: 64 bytes.
-            let mut raw = camera.connect_out_with::<ExampleString>("/raw", Options::with_capacity(64))?;
+            let mut raw = camera.connect_out_with::<msg::String>("/raw", Options::with_capacity(64))?;
             // A reading is the instant it was taken.
             camera.run(schedule, &mut raw, |ctx, raw| {
-                raw.set(&ExampleString::new(ctx.now().nanoseconds().to_string())).map(|_| ())
+                raw.set(&msg::String { data: ctx.now().nanoseconds().to_string() }).map(|_| ())
             })?;
         }
         "smoother" => {
             let mut smoother = Component::new("smoother")?;
-            let mut raw = smoother.connect_in::<ExampleString>("/raw")?;
-            let mut smooth = smoother.connect_out_with::<ExampleString>("/smooth", Options::with_capacity(64))?;
+            let mut raw = smoother.connect_in::<msg::String>("/raw")?;
+            let mut smooth = smoother.connect_out_with::<msg::String>("/smooth", Options::with_capacity(64))?;
             smoother.run(schedule, (&mut raw, &mut smooth), |_, (raw, smooth)| {
                 if let Some(reading) = raw.get()? {
                     smooth.set(reading)?;
@@ -64,7 +64,7 @@ fn main() -> Result<(), crom::Error> {
         }
         "pilot" => {
             let mut pilot = Component::new("pilot")?;
-            let mut smooth = pilot.connect_in::<ExampleString>("/smooth")?;
+            let mut smooth = pilot.connect_in::<msg::String>("/smooth")?;
             pilot.run(schedule, &mut smooth, |ctx, smooth| {
                 if let Some(reading) = smooth.get()? {
                     let taken: i64 = reading.data.parse().unwrap_or(0);

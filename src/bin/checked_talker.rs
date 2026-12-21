@@ -19,18 +19,18 @@
 //! (`guarded_listener`) takes it; what is damaged on its way, or written by someone who
 //! adds no check, it refuses. ROS 2 nodes hear it as any topic.
 
-use crom::msg::ExampleString;
 use crom::{Component, Options, Rate};
+use crom_example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let mut component = Component::new("checked_talker")?;
-    let mut chatter = component.connect_out_with::<ExampleString>("/chatter", Options::default().integrity())?;
+    let mut chatter = component.connect_out_with::<msg::String>("/chatter", Options::default().integrity())?;
     let mut rate = Rate::new(1.0);
     let mut count = 0u64;
     while crom::ok() {
         count += 1;
-        let message = ExampleString::new(format!("Checked hello: {count}"));
+        let message = msg::String { data: format!("Checked hello: {count}") };
         println!("Publishing checked: '{}'", message.data);
         chatter.set(&message)?;
         rate.sleep();

@@ -2,6 +2,14 @@
 # workspace). The CMake build points both at the installed `crom` package instead.
 [patch.crates-io]
 crom = { path = "../CROM/crom/crates/crom" }
+# The crates of the interface packages, as colcon installs them in the workspace
+# (colcon build --packages-up-to crom_example_interfaces crom_sensor_msgs first).
+crom_builtin_interfaces = { path = "../../install/crom_builtin_interfaces/share/crom_builtin_interfaces/cargo" }
+crom_example_interfaces = { path = "../../install/crom_example_interfaces/share/crom_example_interfaces/cargo" }
+crom_sensor_msgs = { path = "../../install/crom_sensor_msgs/share/crom_sensor_msgs/cargo" }
+crom_std_msgs = { path = "../../install/crom_std_msgs/share/crom_std_msgs/cargo" }
+# What those contain (sensor_msgs uses geometry_msgs)
+crom_geometry_msgs = { path = "../../install/crom_geometry_msgs/share/crom_geometry_msgs/cargo" }
 
 [source.crates-io]
 replace-with = "crom-vendor"

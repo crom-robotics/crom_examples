@@ -20,8 +20,8 @@
 //! There is no callback and no thread: five times per second the step asks for the goal
 //! to work on, moves it one number forward, and says how it is going or how it ended.
 
-use crom::msg::{Fibonacci, FibonacciFeedback, FibonacciResult, FibonacciSequence};
 use crom::{Component, Schedule};
+use crom_example_interfaces::action::{Fibonacci, Fibonacci_Feedback, Fibonacci_Result};
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
@@ -41,16 +41,15 @@ fn main() -> Result<(), crom::Error> {
             log.info(&format!("Working on a goal: order {}", length - 2));
             sequence = vec![0, 1];
         }
-        let so_far = FibonacciSequence { sequence: sequence.clone() };
         if fibonacci.stop_requested()? {
             log.info(&format!("Stopped after {} numbers", sequence.len()));
-            fibonacci.canceled(&FibonacciResult(so_far))
+            fibonacci.canceled(&Fibonacci_Result { sequence: sequence.clone() })
         } else if sequence.len() >= length {
             log.info("Goal reached");
-            fibonacci.succeed(&FibonacciResult(so_far))
+            fibonacci.succeed(&Fibonacci_Result { sequence: sequence.clone() })
         } else {
             sequence.push(sequence[sequence.len() - 1] + sequence[sequence.len() - 2]);
-            fibonacci.feedback(&FibonacciFeedback(FibonacciSequence { sequence: sequence.clone() }))
+            fibonacci.feedback(&Fibonacci_Feedback { sequence: sequence.clone() })
         }
     })?;
     Ok(())

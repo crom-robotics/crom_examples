@@ -22,8 +22,8 @@
 //! the pilot its speed, as the mode says (`crom mode load modes.system.yaml`, then `crom
 //! mode set degraded`, `crom mode`, `crom mode log`).
 
-use crom::msg::ExampleString;
 use crom::{Component, ParamOptions, Schedule};
+use crom_example_interfaces::msg;
 use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
@@ -34,21 +34,21 @@ fn main() -> Result<(), crom::Error> {
         "lidar" | "camera" => {
             let topic = if part == "lidar" { "/scan" } else { "/image" };
             let mut sensor = Component::new(&part)?;
-            let mut out = sensor.connect_out::<ExampleString>(topic)?;
+            let mut out = sensor.connect_out::<msg::String>(topic)?;
             println!("The {part} publishes {topic}");
             sensor.run(schedule, &mut out, |ctx, out| {
-                out.set(&ExampleString::new(format!("{part} {}", ctx.number()))).map(|_| ())
+                out.set(&msg::String { data: format!("{part} {}", ctx.number()) }).map(|_| ())
             })?;
         }
         "pilot" => {
             let mut pilot = Component::new("pilot")?;
             let limits = ParamOptions::new().description("How fast to drive, in m/s").range(0.0, 2.0);
             let mut max_speed = pilot.param_with("max_speed", 1.0, limits)?;
-            let mut scan = pilot.connect_in::<ExampleString>("/scan")?;
+            let mut scan = pilot.connect_in::<msg::String>("/scan")?;
             // No step without a recent scan: driving blind is not an option.
             scan.set_max_age(Some(Duration::from_millis(300)));
-            let mut image = pilot.connect_in::<ExampleString>("/image")?;
-            let mut cmd = pilot.connect_out::<ExampleString>("/cmd_vel")?;
+            let mut image = pilot.connect_in::<msg::String>("/image")?;
+            let mut cmd = pilot.connect_out::<msg::String>("/cmd_vel")?;
             let mut said = None;
             pilot.run(schedule, (&mut scan, &mut image, &mut cmd), |ctx, (_, image, cmd)| {
                 let seeing = image.get_fresh(Duration::from_millis(300))?.is_some();
@@ -58,17 +58,17 @@ fn main() -> Result<(), crom::Error> {
                     println!("Cycle {}: driving at {} m/s, {with}", ctx.number(), now.0);
                     said = Some(now);
                 }
-                cmd.set(&ExampleString::new(format!("drive {}", now.0))).map(|_| ())
+                cmd.set(&msg::String { data: format!("drive {}", now.0) }).map(|_| ())
             })?;
         }
         "stopper" => {
             let mut stopper = Component::new("stopper")?;
-            let mut cmd = stopper.connect_out::<ExampleString>("/cmd_vel")?;
+            let mut cmd = stopper.connect_out::<msg::String>("/cmd_vel")?;
             stopper.run(schedule, &mut cmd, |ctx, cmd| {
                 if ctx.number() % 10 == 1 {
                     println!("Cycle {}: holding the robot still", ctx.number());
                 }
-                cmd.set(&ExampleString::new("stop")).map(|_| ())
+                cmd.set(&msg::String { data: "stop".into() }).map(|_| ())
             })?;
         }
         _ => {

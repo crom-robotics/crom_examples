@@ -19,8 +19,8 @@
 //! prints the news while they are computed, and the result. With a second number, it
 //! asks the server to stop after that many news: `fibonacci_action_client 30 3`.
 
-use crom::msg::{Fibonacci, FibonacciGoal};
 use crom::{Component, GoalStatus};
+use crom_example_interfaces::action::{Fibonacci, Fibonacci_Goal};
 use std::time::Duration;
 
 fn text(sequence: &[i32]) -> String {
@@ -29,7 +29,7 @@ fn text(sequence: &[i32]) -> String {
 
 fn run() -> Result<GoalStatus, crom::Error> {
     let numbers: Vec<i32> = std::env::args().skip(1).filter_map(|a| a.parse().ok()).collect();
-    let goal = FibonacciGoal { order: *numbers.first().unwrap_or(&10) };
+    let goal = Fibonacci_Goal { order: *numbers.first().unwrap_or(&10) };
     let stop_after = numbers.get(1).copied();
 
     let mut component = Component::new("fibonacci_action_client")?;
@@ -38,7 +38,7 @@ fn run() -> Result<GoalStatus, crom::Error> {
     let outcome = match stop_after {
         // One call: wait for the server, send the goal, hear the news, get the result.
         None => fibonacci.ask(&goal, Duration::from_secs(60), |news| {
-            println!("Feedback: {}", text(&news.0.sequence));
+            println!("Feedback: {}", text(&news.sequence));
         })?,
         // Or send it and look now and then, as the step of a component would.
         Some(count) => {
@@ -50,7 +50,7 @@ fn run() -> Result<GoalStatus, crom::Error> {
             loop {
                 fibonacci.wait(Duration::from_millis(50))?;
                 if let Some(news) = fibonacci.feedback()? {
-                    println!("Feedback: {}", text(&news.0.sequence));
+                    println!("Feedback: {}", text(&news.sequence));
                     heard += 1;
                     if heard == count {
                         println!("Asking the server to stop");
@@ -68,7 +68,7 @@ fn run() -> Result<GoalStatus, crom::Error> {
         GoalStatus::Canceled => "Canceled, with",
         _ => "Aborted, with",
     };
-    println!("{how}: {}", text(&outcome.result.0.sequence));
+    println!("{how}: {}", text(&outcome.result.sequence));
     Ok(outcome.status)
 }
 

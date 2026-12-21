@@ -19,13 +19,13 @@
 //! its way, it refuses as if it had not come, and CROM says so on its console, in its
 //! black box and in `crom topic info /chatter`.
 
-use crom::msg::ExampleString;
 use crom::{Component, Options, Rate};
+use crom_example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let mut component = Component::new("guarded_listener")?;
-    let mut chatter = component.connect_in_with::<ExampleString>("/chatter", Options::default().integrity())?;
+    let mut chatter = component.connect_in_with::<msg::String>("/chatter", Options::default().integrity())?;
     let mut rate = Rate::new(100.0);
     while crom::ok() {
         // Every writer of the topic is heard, even when several publish between two looks.

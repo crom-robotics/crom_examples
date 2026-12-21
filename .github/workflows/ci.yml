@@ -97,6 +97,11 @@ jobs:
       - *crom
       - *rosdep
       - *user
+      - &interfaces
+        # The crates of the interface packages the Rust programs use (crom_<package>, D-136),
+        # where .cargo/config.toml looks for them.
+        name: Interfaces
+        run: colcon build --packages-up-to crom_example_interfaces crom_sensor_msgs --event-handlers console_direct+
       - name: Format
         working-directory: src/crom_examples
         run: cargo fmt --check
@@ -120,6 +125,7 @@ jobs:
       - *crom
       - *rosdep
       - *user
+      - *interfaces
       # What the ROS buildfarm does: pinned versions, no network, vendored crates only
       - name: Build and test
         working-directory: src/crom_examples

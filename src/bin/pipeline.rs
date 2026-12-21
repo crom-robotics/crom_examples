@@ -25,8 +25,8 @@
 //!
 //! `crom ps` shows the three components, and `crom trace gantt` their steps in order.
 
-use crom::msg::ExampleString;
 use crom::{Component, Schedule, Sequence};
+use crom_example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
@@ -37,17 +37,18 @@ fn main() -> Result<(), crom::Error> {
     let mut sensor = Component::new("sensor")?;
     let mut filter = Component::new("filter")?;
     let mut controller = Component::new("controller")?;
-    let mut raw = sensor.connect_out::<ExampleString>("/raw")?;
-    let mut raw_in = filter.connect_in::<ExampleString>("/raw")?;
-    let mut filtered = filter.connect_out::<ExampleString>("/filtered")?;
-    let mut filtered_in = controller.connect_in::<ExampleString>("/filtered")?;
+    let mut raw = sensor.connect_out::<msg::String>("/raw")?;
+    let mut raw_in = filter.connect_in::<msg::String>("/raw")?;
+    let mut filtered = filter.connect_out::<msg::String>("/filtered")?;
+    let mut filtered_in = controller.connect_in::<msg::String>("/filtered")?;
 
     let mut sequence = Sequence::new();
     // The steps, in the order they are added. Each reading is the number of its cycle.
     macro_rules! add_sensor {
         () => {
-            sequence
-                .add(&sensor, &mut raw, |ctx, raw| raw.set(&ExampleString::new(ctx.number().to_string())).map(|_| ()))?
+            sequence.add(&sensor, &mut raw, |ctx, raw| {
+                raw.set(&msg::String { data: ctx.number().to_string().into() }).map(|_| ())
+            })?
         };
     }
     macro_rules! add_filter {

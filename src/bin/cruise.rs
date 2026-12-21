@@ -25,8 +25,8 @@
 //! is applied between two steps, and one that breaks what was declared (`max_speed 9`)
 //! is refused before it reaches the component.
 
-use crom::msg::ExampleString;
 use crom::{Component, ParamOptions, Schedule};
+use crom_example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
@@ -36,7 +36,7 @@ fn main() -> Result<(), crom::Error> {
     let mut label = component.param("label", String::from("Cruising"))?;
     // Said once, when it starts: nobody changes it afterwards.
     let mut wheels = component.param_with("wheels", 4i64, ParamOptions::new().read_only())?;
-    let mut cruise = component.connect_out::<ExampleString>("/cruise")?;
+    let mut cruise = component.connect_out::<msg::String>("/cruise")?;
     let mut log = component.logger();
     log.info(&format!("{} wheels, at most {} m/s", wheels.get(), max_speed.get()));
 
@@ -48,7 +48,7 @@ fn main() -> Result<(), crom::Error> {
         // The same value from the start of the step to its end, whatever is asked meanwhile.
         let text = format!("{} at {} m/s", label.get(), max_speed.get());
         println!("Cycle {}: {text}", ctx.number());
-        cruise.set(&ExampleString::new(text))?;
+        cruise.set(&msg::String { data: text })?;
         Ok(())
     })?;
     println!("Stopped: {} steps", report.steps);

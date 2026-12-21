@@ -17,13 +17,13 @@
 //! Asks `/add_two_ints` for the sum of two numbers (2 and 3 if none are given) and
 //! prints the answer.
 
-use crom::msg::{AddTwoInts, AddTwoIntsRequest};
 use crom::Component;
+use crom_example_interfaces::srv::{AddTwoInts, AddTwoInts_Request};
 use std::time::Duration;
 
 fn run() -> Result<(), crom::Error> {
     let numbers: Vec<i64> = std::env::args().skip(1).filter_map(|a| a.parse().ok()).collect();
-    let request = AddTwoIntsRequest { a: *numbers.first().unwrap_or(&2), b: *numbers.get(1).unwrap_or(&3) };
+    let request = AddTwoInts_Request { a: *numbers.first().unwrap_or(&2), b: *numbers.get(1).unwrap_or(&3) };
 
     let mut component = Component::new("add_two_ints_client")?;
     let mut service = component.client::<AddTwoInts>("/add_two_ints")?;

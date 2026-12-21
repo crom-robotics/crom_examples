@@ -20,20 +20,19 @@
 //! never grows, and a note that does not fit is refused. `crom topic info /notes` says how
 //! often it grew.
 
-use crom::msg::ExampleString;
 use crom::{Component, Error, Options, Rate};
+use crom_example_interfaces::msg;
 
 fn main() -> Result<(), Error> {
     crom::init();
     let mut component = Component::new("memory")?;
-    let mut notes = component.connect_out::<ExampleString>("/notes")?;
-    let mut fixed =
-        component.connect_out_with::<ExampleString>("/notes_fixed", Options::with_capacity(2048).fixed())?;
+    let mut notes = component.connect_out::<msg::String>("/notes")?;
+    let mut fixed = component.connect_out_with::<msg::String>("/notes_fixed", Options::with_capacity(2048).fixed())?;
     let mut rate = Rate::new(1.0);
     let mut count = 0usize;
     while crom::ok() {
         count += 1;
-        let note = ExampleString::new(format!("note {count}: {}", "x".repeat(1500 * count)));
+        let note = msg::String { data: format!("note {count}: {}", "x".repeat(1500 * count)) };
         notes.set(&note)?;
         println!("A note of {} characters: /notes has room for {} bytes", note.data.len(), notes.capacity());
         match fixed.set(&note) {
