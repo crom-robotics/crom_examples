@@ -36,7 +36,7 @@ fn main() -> Result<(), Error> {
     let mut temperature = 20.0_f64;
     let mut target = 0.0;
     log.info("Waiting to be configured (crom lifecycle set /heater configure)");
-    let report = component.run_managed(schedule.managed(true), (), |event, _| match event {
+    let report = component.run_managed(schedule, (), |event, _| match event {
         Event::Transition(Transition::Configure) => {
             target = 23.0;
             log.info(&format!("Configured: the target is {target:.1} degrees"));
