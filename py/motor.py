@@ -57,7 +57,7 @@ def main():
 
     # The orders, each once and in order, and the latest state of the motor: their memory
     # is taken now.
-    orders = crom.Mailbox('orders', String, 8, prototype=String(data='0.00'))
+    orders = crom.Mailbox('orders', String, 8, size=64)
     state = crom.Shared('state', String, capacity=64)
     sender, receiver = orders.sender(), orders.receiver()
     state_writer, state_reader = state.writer(), state.reader()

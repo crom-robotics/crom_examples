@@ -75,7 +75,7 @@ int main(int argc, char ** argv)
   try {
     // The orders, each once and in order, and the latest state of the motor: their memory
     // is taken now.
-    crom::Mailbox<String> orders("orders", 8, text("0.00"));
+    crom::Mailbox<String> orders("orders", 8, text("0.00"), 64);
     crom::Shared<String> state("state", text("0.00"), 64);
     auto sender = orders.sender();
     auto receiver = orders.receiver();

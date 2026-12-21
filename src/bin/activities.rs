@@ -45,7 +45,7 @@ fn main() -> Result<(), crom::Error> {
     // taken now: room for a text of up to 64 bytes.
     let speed = Shared::with_capacity("speed", ExampleString::new("0.0"), 64)?;
     // What plan tells control once: each notice arrives once, in order.
-    let notices = Mailbox::new("notices", 4, ExampleString::new("brake"))?;
+    let notices = Mailbox::with_size("notices", 4, ExampleString::new("brake"), 64)?;
     let commands = Arc::new(AtomicU64::new(0));
 
     let mut control = base.activity("control", Schedule::every(Duration::from_millis(2)).expect("a valid period"))?;

@@ -53,7 +53,7 @@ def main():
     # taken now: room for a text of up to 64 bytes.
     speed = crom.Shared('speed', String, capacity=64)
     # What plan tells control once: each notice arrives once, in order.
-    notices = crom.Mailbox('notices', String, 4, prototype=String(data='brake'))
+    notices = crom.Mailbox('notices', String, 4, size=64)
     speed_writer, speed_reader = speed.writer(), speed.reader()
     sender, receiver = notices.sender(), notices.receiver()
     commands = 0

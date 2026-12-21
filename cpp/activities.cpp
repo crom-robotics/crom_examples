@@ -71,7 +71,7 @@ int main(int argc, char ** argv)
   // taken now: room for a text of up to 64 bytes.
   crom::Shared<String> speed("speed", text("0.0"), 64);
   // What plan tells control once: each notice arrives once, in order.
-  crom::Mailbox<String> notices("notices", 4, text("brake"));
+  crom::Mailbox<String> notices("notices", 4, text("brake"), 64);
   auto speed_writer = speed.writer();
   auto speed_reader = speed.reader();
   auto sender = notices.sender();

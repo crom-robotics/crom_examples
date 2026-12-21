@@ -48,7 +48,7 @@ fn main() -> Result<(), crom::Error> {
 
     // The orders, each once and in order, and the latest state of the motor: their memory
     // is taken now.
-    let orders = Mailbox::new("orders", 8, ExampleString::new("0.00"))?;
+    let orders = Mailbox::with_size("orders", 8, ExampleString::new("0.00"), 64)?;
     let state = Shared::with_capacity("state", ExampleString::new("0.00"), 64)?;
 
     // The motor: its speed, in m/s. Only the control loop changes it while it runs.
