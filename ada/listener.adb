@@ -38,18 +38,18 @@ procedure Listener is
 
    Component : Crom.Component;
    Chatter   : Strings.Input;
-   Rate      : Crom.Rate;
    Count     : Natural;
 
 begin
    Crom.Init;
    Crom.Create (Component, "listener");
    Strings.Connect (Chatter, Component, "/chatter");
-   Crom.Start (Rate, 100.0);
    while Crom.Ok loop
-      --  Every writer of the topic is heard, even when several publish between two looks.
-      Drain (Chatter, Count);
-      Crom.Sleep (Rate);
+      --  Sleeps until something is written: no rate to choose. Every writer of the topic is
+      --  heard, even when several publish at once.
+      if Strings.Wait (Chatter, 1.0) then
+         Drain (Chatter, Count);
+      end if;
    end loop;
 exception
    when Error : others =>

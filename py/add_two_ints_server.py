@@ -38,7 +38,10 @@ def main():
         component.info(f'Incoming request a: {request.a} b: {request.b}')
         return AddTwoInts.Response(sum=wrapped(request.a + request.b))
 
-    component.run(lambda _cycle: service.serve(answer), hz=100.0)
+    while crom.ok():
+        # Sleeps until it is asked: no rate to choose.
+        if service.wait(1.0):
+            service.serve(answer)
 
 
 if __name__ == '__main__':

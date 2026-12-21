@@ -18,17 +18,19 @@
 //! another CROM component through shared memory, or a ROS 2 node through `cromd`.
 
 use crom::msg::ExampleString;
-use crom::{Component, Rate};
+use crom::Component;
+use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let mut component = Component::new("listener")?;
     let mut chatter = component.connect_in::<ExampleString>("/chatter")?;
-    let mut rate = Rate::new(100.0);
     while crom::ok() {
-        // Every writer of the topic is heard, even when several publish between two looks.
-        chatter.drain(|message, _| println!("I heard: [{}]", message.data))?;
-        rate.sleep();
+        // Sleeps until something is written: no rate to choose.
+        if chatter.wait(Duration::from_secs(1))? {
+            // Every writer of the topic is heard, even when several publish at once.
+            chatter.drain(|message, _| println!("I heard: [{}]", message.data))?;
+        }
     }
     Ok(())
 }

@@ -54,22 +54,17 @@ procedure Add_Two_Ints_Server is
 
    procedure Answer is new Adders.Answer_All (Add);
 
-   procedure Step (Cycle : in out Crom.Cycle) is
-      pragma Unreferenced (Cycle);
-   begin
-      Answer (Service);
-   end Step;
-
-   procedure Run is new Crom.Run_Alone (Step);
-
-   Report : Crom.Run_Report;
-
 begin
    Crom.Init;
    Crom.Create (Component, "add_two_ints_server");
    Adders.Serve (Service, Component, "/add_two_ints");
    Crom.Log_Info (Component, "Ready to add two ints");
-   Run (Component, Crom.Hz (100.0), Report);
+   while Crom.Ok loop
+      --  Sleeps until it is asked: no rate to choose.
+      if Adders.Wait (Service, 1.0) then
+         Answer (Service);
+      end if;
+   end loop;
 exception
    when E : others =>
       Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "add_two_ints_server: " & Ada.Exceptions.Exception_Message (E));

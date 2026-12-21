@@ -16,6 +16,7 @@
 // Serves example_interfaces/srv/AddTwoInts on /add_two_ints. There is no callback: a
 // hundred times per second the step looks at the requests that arrived and answers them.
 
+#include <chrono>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -30,8 +31,9 @@ int main(int argc, char ** argv)
   crom::Component component("add_two_ints_server");
   auto service = component.serve<AddTwoInts>("/add_two_ints");
   component.info("Ready to add two ints");
-  component.run(
-    crom::Schedule::hz(100.0), crom::Inputs(), [&](crom::Cycle &) {
+  while (crom::ok()) {
+    // Sleeps until it is asked: no rate to choose.
+    if (service.wait(std::chrono::seconds(1))) {
       service.serve(
         [&](const AddTwoInts::Request & request) {
           component.info(
@@ -42,6 +44,7 @@ int main(int argc, char ** argv)
             static_cast<std::uint64_t>(request.a) + static_cast<std::uint64_t>(request.b));
           return response;
         });
-    });
+    }
+  }
   return 0;
 }

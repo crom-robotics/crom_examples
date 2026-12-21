@@ -26,12 +26,12 @@ def main():
     String = crom.message('example_interfaces/msg/String')
     component = crom.Component('listener')
     chatter = component.connect_in(String, '/chatter')
-    rate = crom.Rate(100.0)
     while crom.ok():
-        # Every writer of the topic is heard, even when several publish between two looks.
-        for message, _info in chatter.drain():
-            print(f'I heard: [{message.data}]', flush=True)
-        rate.sleep()
+        # Sleeps until something is written: no rate to choose.
+        if chatter.wait(1.0):
+            # Every writer of the topic is heard, even when several publish at once.
+            for message, _info in chatter.drain():
+                print(f'I heard: [{message.data}]', flush=True)
 
 
 if __name__ == '__main__':

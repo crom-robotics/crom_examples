@@ -18,7 +18,8 @@
 //! a hundred times per second the step looks at the requests that arrived and answers them.
 
 use crom::msg::{AddTwoInts, AddTwoIntsResponse};
-use crom::{Component, Schedule};
+use crom::Component;
+use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
@@ -26,13 +27,14 @@ fn main() -> Result<(), crom::Error> {
     let mut service = component.serve::<AddTwoInts>("/add_two_ints")?;
     let mut log = component.logger();
     log.info("Ready to add two ints");
-    let schedule = Schedule::hz(100.0).expect("a valid rate");
-    component.run(schedule, &mut service, |_, service| {
-        service.serve(|request| {
-            log.info(&format!("Incoming request a: {} b: {}", request.a, request.b));
-            AddTwoIntsResponse { sum: request.a.wrapping_add(request.b) }
-        })?;
-        Ok(())
-    })?;
+    while crom::ok() {
+        // Sleeps until it is asked: no rate to choose.
+        if service.wait(Duration::from_secs(1))? {
+            service.serve(|request| {
+                log.info(&format!("Incoming request a: {} b: {}", request.a, request.b));
+                AddTwoIntsResponse { sum: request.a.wrapping_add(request.b) }
+            })?;
+        }
+    }
     Ok(())
 }

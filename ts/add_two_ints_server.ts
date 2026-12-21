@@ -19,20 +19,22 @@
 // Serves example_interfaces/srv/AddTwoInts on /add_two_ints. There is no callback: a
 // hundred times per second the step looks at the requests that arrived and answers them.
 
-import { Component, init } from '@crom/node';
+import { Component, init, ok } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('add_two_ints_server');
   const service = component.serve('/add_two_ints', 'example_interfaces/srv/AddTwoInts');
   console.log('Ready to add two ints');
-  await component.run({ hz: 100 }, () => {
-    for (let taken = service.take(); taken; taken = service.take()) {
-      const { a, b } = taken.request;
-      console.log(`Incoming request a: ${a} b: ${b}`);
-      // The sum of two 64-bit numbers, as it is everywhere else.
-      service.reply(taken, { sum: BigInt.asIntN(64, a + b) });
+  while (ok()) {
+    // Sleeps until it is asked, the event loop going on meanwhile: no rate to choose.
+    if (await service.wait(1)) {
+      service.serve(({ a, b }) => {
+        console.log(`Incoming request a: ${a} b: ${b}`);
+        // The sum of two 64-bit numbers, as it is everywhere else.
+        return { sum: BigInt.asIntN(64, a + b) };
+      });
     }
-  });
+  }
 }
 
 init();

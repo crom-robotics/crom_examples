@@ -19,15 +19,18 @@
 // Reads example_interfaces/msg/String from /chatter, whoever writes it: another CROM
 // component through shared memory, or a ROS 2 node through cromd.
 
-import { Component, init } from '@crom/node';
+import { Component, init, ok } from '@crom/node';
 
 async function main(): Promise<void> {
   const component = new Component('listener');
   const chatter = component.connectIn('/chatter', 'example_interfaces/msg/String');
-  await component.run({ hz: 100 }, () => {
-    const message = chatter.take();
-    if (message) console.log(`I heard: [${message.data}]`);
-  });
+  while (ok()) {
+    // Sleeps until something is written, the event loop going on meanwhile: no rate to choose.
+    if (await chatter.wait(1)) {
+      // Every writer of the topic is heard, even when several publish at once.
+      for (const [message] of chatter.drain()) console.log(`I heard: [${message.data}]`);
+    }
+  }
 }
 
 init();
