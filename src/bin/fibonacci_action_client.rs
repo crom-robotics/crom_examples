@@ -37,7 +37,7 @@ fn run() -> Result<GoalStatus, crom::Error> {
     println!("Sending goal: order {}", goal.order);
     let outcome = match stop_after {
         // One call: wait for the server, send the goal, hear the news, get the result.
-        None => fibonacci.ask(&goal, Duration::from_secs(60), |news| {
+        None => fibonacci.ask(&goal, |news| {
             println!("Feedback: {}", text(&news.sequence));
         })?,
         // Or send it and look now and then, as the step of a component would.

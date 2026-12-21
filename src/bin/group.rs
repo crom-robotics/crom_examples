@@ -27,10 +27,10 @@
 use crom::{Component, Error, Event, Schedule, State, Transition};
 
 // The code of a member: it says what it is asked, and accepts.
-fn member(who: &'static str) -> impl FnMut(Transition) -> bool + Send + 'static {
+fn member(who: &'static str) -> impl FnMut(Transition) -> Result<(), Error> + Send + 'static {
     move |transition| {
         println!("{who}: {}", transition.name());
-        true
+        Ok(())
     }
 }
 
@@ -46,9 +46,9 @@ fn main() -> Result<(), Error> {
         if transition == Transition::Activate && !calibrated {
             calibrated = true;
             println!("arm: not calibrated yet: refused (calibrated now)");
-            return false;
+            return Err(crom::refuse("not calibrated yet"));
         }
-        true
+        Ok(())
     })?;
 
     // Configured by hand; the cycles of the robot try to activate it, and the arm says no.
@@ -58,9 +58,7 @@ fn main() -> Result<(), Error> {
     let schedule = Schedule::hz(2.0);
     let report = robot.run_managed(schedule, (), |event, _| {
         match event {
-            Event::Transition(transition) => {
-                code(transition);
-            }
+            Event::Transition(transition) => code(transition)?,
             Event::Step(ctx) => println!("robot: cycle {}", ctx.number()),
         }
         Ok(())

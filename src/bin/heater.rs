@@ -52,7 +52,7 @@ fn main() -> Result<(), Error> {
         }
         Event::Transition(Transition::Cleanup) if temperature > 21.0 => {
             log.warn(&format!("Refusing to clean up: still at {temperature:.1} degrees"));
-            Err(Error::Io(std::io::Error::other("still hot")))
+            Err(crom::refuse("still hot"))
         }
         Event::Transition(Transition::Cleanup) => {
             target = 0.0;
