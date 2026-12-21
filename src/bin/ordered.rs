@@ -48,7 +48,7 @@ fn main() -> Result<(), crom::Error> {
             let mut raw = camera.connect_out_with::<ExampleString>("/raw", Options::with_capacity(64))?;
             // A reading is the instant it was taken.
             camera.run(schedule, &mut raw, |ctx, raw| {
-                raw.set(&ExampleString::new(ctx.now().nanos().to_string())).map(|_| ())
+                raw.set(&ExampleString::new(ctx.now().nanoseconds().to_string())).map(|_| ())
             })?;
         }
         "smoother" => {
@@ -68,8 +68,8 @@ fn main() -> Result<(), crom::Error> {
             pilot.run(schedule, &mut smooth, |ctx, smooth| {
                 if let Some(reading) = smooth.get()? {
                     let taken: i64 = reading.data.parse().unwrap_or(0);
-                    let age = (ctx.now().nanos() - taken) / 1_000_000;
-                    println!("Cycle {}: the pilot works on a reading {age} ms old", ctx.cycle());
+                    let age = (ctx.now().nanoseconds() - taken) / 1_000_000;
+                    println!("Cycle {}: the pilot works on a reading {age} ms old", ctx.number());
                 }
                 Ok(())
             })?;

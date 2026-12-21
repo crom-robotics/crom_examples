@@ -37,7 +37,7 @@ fn main() -> Result<(), crom::Error> {
             let mut out = sensor.connect_out::<ExampleString>(topic)?;
             println!("The {part} publishes {topic}");
             sensor.run(schedule, &mut out, |ctx, out| {
-                out.set(&ExampleString::new(format!("{part} {}", ctx.cycle()))).map(|_| ())
+                out.set(&ExampleString::new(format!("{part} {}", ctx.number()))).map(|_| ())
             })?;
         }
         "pilot" => {
@@ -55,7 +55,7 @@ fn main() -> Result<(), crom::Error> {
                 let now = (*max_speed.get(), seeing);
                 if said != Some(now) {
                     let with = if seeing { "with the camera" } else { "without the camera" };
-                    println!("Cycle {}: driving at {} m/s, {with}", ctx.cycle(), now.0);
+                    println!("Cycle {}: driving at {} m/s, {with}", ctx.number(), now.0);
                     said = Some(now);
                 }
                 cmd.set(&ExampleString::new(format!("drive {}", now.0))).map(|_| ())
@@ -65,8 +65,8 @@ fn main() -> Result<(), crom::Error> {
             let mut stopper = Component::new("stopper")?;
             let mut cmd = stopper.connect_out::<ExampleString>("/cmd_vel")?;
             stopper.run(schedule, &mut cmd, |ctx, cmd| {
-                if ctx.cycle() % 10 == 1 {
-                    println!("Cycle {}: holding the robot still", ctx.cycle());
+                if ctx.number() % 10 == 1 {
+                    println!("Cycle {}: holding the robot still", ctx.number());
                 }
                 cmd.set(&ExampleString::new("stop")).map(|_| ())
             })?;

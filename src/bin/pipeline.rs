@@ -47,7 +47,7 @@ fn main() -> Result<(), crom::Error> {
     macro_rules! add_sensor {
         () => {
             sequence
-                .add(&sensor, &mut raw, |ctx, raw| raw.set(&ExampleString::new(ctx.cycle().to_string())).map(|_| ()))?
+                .add(&sensor, &mut raw, |ctx, raw| raw.set(&ExampleString::new(ctx.number().to_string())).map(|_| ()))?
         };
     }
     macro_rules! add_filter {
@@ -65,8 +65,8 @@ fn main() -> Result<(), crom::Error> {
             sequence.add(&controller, &mut filtered_in, |ctx, filtered_in| {
                 if let Some(reading) = filtered_in.get()? {
                     let read_in: u64 = reading.data.parse().unwrap_or(0);
-                    let age = ctx.cycle().saturating_sub(read_in);
-                    println!("Cycle {}: the controller works on reading {read_in} ({age} cycles old)", ctx.cycle());
+                    let age = ctx.number().saturating_sub(read_in);
+                    println!("Cycle {}: the controller works on reading {read_in} ({age} cycles old)", ctx.number());
                 }
                 Ok(())
             })?

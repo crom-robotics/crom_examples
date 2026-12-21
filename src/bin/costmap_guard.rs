@@ -50,11 +50,11 @@ fn main() -> Result<(), crom::Error> {
 
     let (painted, seen) = (costmap.clone(), checks.clone());
     map.step((), move |ctx, ()| {
-        let row = (ctx.cycle() as usize - 1) % SIDE;
+        let row = (ctx.number() as usize - 1) % SIDE;
         // Inside, only the painting: anything slow goes before or after.
         painted.with(|cells| cells[row * SIDE..(row + 1) * SIDE].fill(100))?;
-        println!("Map {}: row {row} painted, {} checks so far", ctx.cycle(), seen.load(Ordering::Relaxed));
-        if rows.is_some_and(|rows| ctx.cycle() >= rows) {
+        println!("Map {}: row {row} painted, {} checks so far", ctx.number(), seen.load(Ordering::Relaxed));
+        if rows.is_some_and(|rows| ctx.number() >= rows) {
             ctx.stop();
         }
         Ok(())
@@ -62,11 +62,11 @@ fn main() -> Result<(), crom::Error> {
 
     let (looked, counted) = (costmap.clone(), checks.clone());
     control.step((), move |ctx, ()| {
-        let row = (ctx.cycle() as usize / 20) % SIDE;
+        let row = (ctx.number() as usize / 20) % SIDE;
         // Inside, only what is needed: the cost of one cell, copied out.
         let cost = looked.with(|cells| cells[row * SIDE + SIDE / 2])?;
-        if cost >= 100 && ctx.cycle() % 100 == 0 {
-            println!("Control {}: obstacle under the robot", ctx.cycle());
+        if cost >= 100 && ctx.number() % 100 == 0 {
+            println!("Control {}: obstacle under the robot", ctx.number());
         }
         counted.fetch_add(1, Ordering::Relaxed);
         Ok(())

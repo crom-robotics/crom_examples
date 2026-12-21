@@ -52,10 +52,10 @@ fn main() -> Result<(), crom::Error> {
     let counted = commands.clone();
     // What goes with the step is this activity's from now on.
     control.step((motors, speed.reader()?, notices.receiver()?), move |ctx, (motors, speed, notices)| {
-        notices.drain(|notice| println!("Control: {} at command {}", notice.data, ctx.cycle()))?;
+        notices.drain(|notice| println!("Control: {} at command {}", notice.data, ctx.number()))?;
         // The same speed for the whole step, whatever plan decides meanwhile.
         let at = speed.get()?.map_or("0.0", |s| s.data.as_str());
-        motors.set(&ExampleString::new(format!("command {} at speed {at}", ctx.cycle())))?;
+        motors.set(&ExampleString::new(format!("command {} at speed {at}", ctx.number())))?;
         counted.fetch_add(1, Ordering::Relaxed);
         Ok(())
     })?;
@@ -63,13 +63,13 @@ fn main() -> Result<(), crom::Error> {
     let mut plan = base.activity("plan", Schedule::hz(10.0))?;
     let seen = commands.clone();
     plan.step((speed.writer()?, notices.sender()), move |ctx, (speed, notices)| {
-        speed.write().data = format!("{:.1}", ctx.cycle() as f64 / 10.0);
+        speed.write().data = format!("{:.1}", ctx.number() as f64 / 10.0);
         speed.publish()?;
-        if ctx.cycle() == 3 && !notices.send(&ExampleString::new("brake"))? {
+        if ctx.number() == 3 && !notices.send(&ExampleString::new("brake"))? {
             println!("Plan: no room for the notice");
         }
-        println!("Plan {}: {} commands so far", ctx.cycle(), seen.load(Ordering::Relaxed));
-        if plans.is_some_and(|plans| ctx.cycle() >= plans) {
+        println!("Plan {}: {} commands so far", ctx.number(), seen.load(Ordering::Relaxed));
+        if plans.is_some_and(|plans| ctx.number() >= plans) {
             ctx.stop();
         }
         Ok(())

@@ -18,7 +18,7 @@
 //! shows). Then it takes it out of work and back, asking without waiting and following how
 //! it went (what `crom lifecycle set` does). Start `talker` and `relay` first.
 
-use crom::manage::Answer;
+use crom::manage::AskedOutcome;
 use crom::observe::{component as observe, TopicWatch};
 use crom::{Component, State, Transition};
 use std::time::{Duration, Instant};
@@ -52,9 +52,9 @@ fn main() -> Result<(), crom::Error> {
     // Out of work and back, without waiting; here the program has nothing else to do, so it
     // waits for each answer.
     let manager = me.manager()?;
-    let said = |answer: Answer| match answer {
-        Answer::Done => "done".to_string(),
-        Answer::NotDone { why, .. } => format!("not done ({why})"),
+    let said = |answer: AskedOutcome| match answer {
+        AskedOutcome::Done => "done".to_string(),
+        AskedOutcome::NotDone { why, .. } => format!("not done ({why})"),
     };
     println!(
         "deactivate: {}",

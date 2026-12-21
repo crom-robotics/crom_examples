@@ -47,7 +47,7 @@ fn main() -> Result<(), crom::Error> {
         }
         // The same value from the start of the step to its end, whatever is asked meanwhile.
         let text = format!("{} at {} m/s", label.get(), max_speed.get());
-        println!("Cycle {}: {text}", ctx.cycle());
+        println!("Cycle {}: {text}", ctx.number());
         cruise.set(&ExampleString::new(text))?;
         Ok(())
     })?;

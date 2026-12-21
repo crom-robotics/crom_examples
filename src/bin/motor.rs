@@ -84,7 +84,7 @@ fn main() -> Result<(), crom::Error> {
     // Whoever gives the orders: here, a teleop that dies after two seconds.
     let mut teleop = me.activity("teleop", Schedule::hz(10.0))?;
     teleop.step(orders.sender(), |ctx, orders| {
-        if ctx.cycle() <= 20 && !orders.send(&ExampleString::new("0.50"))? {
+        if ctx.number() <= 20 && !orders.send(&ExampleString::new("0.50"))? {
             println!("Teleop: no room for the order");
         }
         Ok(())
@@ -94,9 +94,9 @@ fn main() -> Result<(), crom::Error> {
     let mut report = me.activity("report", Schedule::hz(10.0))?;
     report.step(state.reader()?, move |ctx, state| {
         if let Some(now_state) = state.get()? {
-            println!("Report {}: speed {} m/s", ctx.cycle(), now_state.data);
+            println!("Report {}: speed {} m/s", ctx.number(), now_state.data);
         }
-        if reports.is_some_and(|reports| ctx.cycle() >= reports) {
+        if reports.is_some_and(|reports| ctx.number() >= reports) {
             ctx.stop();
         }
         Ok(())

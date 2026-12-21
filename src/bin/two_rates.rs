@@ -62,11 +62,11 @@ fn main() -> Result<(), crom::Error> {
     plan.step((), move |ctx, ()| {
         println!(
             "Plan {}: {} commands on {} readings so far",
-            ctx.cycle(),
+            ctx.number(),
             commanded.load(Ordering::Relaxed),
             read.load(Ordering::Relaxed)
         );
-        if plans.is_some_and(|plans| ctx.cycle() >= plans) {
+        if plans.is_some_and(|plans| ctx.number() >= plans) {
             ctx.stop();
         }
         Ok(())

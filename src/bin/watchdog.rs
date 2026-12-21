@@ -54,10 +54,10 @@ fn main() -> Result<(), crom::Error> {
     let (stuck, slow) = (mode == "stuck", mode != "daemon");
     let report = component.run(schedule, (), move |ctx, _| {
         // As a call that never returns.
-        while stuck && ctx.cycle() == 10 {
+        while stuck && ctx.number() == 10 {
             std::thread::sleep(Duration::from_secs(1));
         }
-        if slow && ctx.cycle() >= 20 && ctx.cycle() % 2 == 0 {
+        if slow && ctx.number() >= 20 && ctx.number() % 2 == 0 {
             std::thread::sleep(Duration::from_millis(15));
         }
         Ok(())

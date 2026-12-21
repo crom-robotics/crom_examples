@@ -47,7 +47,7 @@ fn main() -> Result<(), crom::Error> {
         for (i, pixel) in image.data.iter_mut().enumerate() {
             *pixel = ((i / 3 % WIDTH as usize) as u64 + n * 4) as u8;
         }
-        image.header.stamp = Time::from_nanos(component.now().nanos());
+        image.header.stamp = Time::from_nanos(component.now().nanoseconds());
         image_out.set(&image)?;
         if n % 10 == 0 {
             println!("Frame {n}: {WIDTH}x{HEIGHT} rgb8, {pixels} bytes");

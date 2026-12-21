@@ -38,11 +38,11 @@ fn main() -> Result<(), crom::Error> {
                 let how = if found.extrapolated { " (a little ahead of what was told)" } else { "" };
                 println!(
                     "Cycle {}: {source} is at ({x:.2}, {y:.2}, {z:.2}) in {target}, turned {:.2} rad{how}",
-                    ctx.cycle(),
+                    ctx.number(),
                     found.transform.yaw()
                 );
             }
-            Err(why) => println!("Cycle {}: not known yet: {why}", ctx.cycle()),
+            Err(why) => println!("Cycle {}: not known yet: {why}", ctx.number()),
         }
         Ok(())
     })?;

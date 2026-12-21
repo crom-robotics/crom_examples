@@ -20,7 +20,7 @@
 //! `/crom/mode` and, while it is `safe_stop`, asks for `nominal` every 3 s and says how it
 //! went. Asking never waits, inside the step too; the outcome comes in a later step.
 
-use crom::modes::Outcome;
+use crom::modes::ModeOutcome;
 use crom::msg::StdString;
 use crom::{Component, Schedule};
 
@@ -38,15 +38,15 @@ fn main() -> Result<(), crom::Error> {
         if let Some(request) = &asked {
             if let Some(outcome) = request.outcome()? {
                 match outcome {
-                    Outcome::Reached => println!("Cycle {}: back in nominal", ctx.cycle()),
-                    Outcome::NotReached { now, why, .. } => {
-                        println!("Cycle {}: not yet, in {} ({why})", ctx.cycle(), now.unwrap_or_default())
+                    ModeOutcome::Reached => println!("Cycle {}: back in nominal", ctx.number()),
+                    ModeOutcome::NotReached { now, why, .. } => {
+                        println!("Cycle {}: not yet, in {} ({why})", ctx.number(), now.unwrap_or_default())
                     }
                 }
                 asked = None;
             }
         } else if now == "safe_stop" && since >= 3 {
-            println!("Cycle {}: in safe_stop, trying nominal", ctx.cycle());
+            println!("Cycle {}: in safe_stop, trying nominal", ctx.number());
             // Why, for `crom mode log`.
             asked = Some(modes.set_because("nominal", "three cycles in safe_stop"));
             since = 0;

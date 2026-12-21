@@ -61,7 +61,7 @@ fn main() -> Result<(), Error> {
             Event::Transition(transition) => {
                 code(transition);
             }
-            Event::Step(ctx) => println!("robot: cycle {}", ctx.cycle()),
+            Event::Step(ctx) => println!("robot: cycle {}", ctx.number()),
         }
         Ok(())
     })?;

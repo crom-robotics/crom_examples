@@ -38,15 +38,15 @@ fn main() -> Result<(), crom::Error> {
     let schedule = Schedule::hz(2.0);
     let mut previous = 0;
     let report = component.run(schedule, (&mut chatter, &mut relay), |ctx, (chatter, relay)| {
-        let held = ctx.cycle() - previous - 1;
-        previous = ctx.cycle();
+        let held = ctx.number() - previous - 1;
+        previous = ctx.number();
         if held > 0 {
-            println!("Cycle {}: fresh data after {held} held cycles", ctx.cycle());
+            println!("Cycle {}: fresh data after {held} held cycles", ctx.number());
         }
         let news = chatter.updated()?;
         // Whatever is published from here on is for the next cycle.
         if let Some(message) = chatter.get()? {
-            println!("Cycle {}: heard '{}' ({})", ctx.cycle(), message.data, if news { "new" } else { "again" });
+            println!("Cycle {}: heard '{}' ({})", ctx.number(), message.data, if news { "new" } else { "again" });
             relay.set(&ExampleString::new(format!("Relayed: {}", message.data)))?;
         }
         if let Some(work) = work {

@@ -18,7 +18,7 @@
 //! [<world>]`), says what it is pinned to, and takes the pin away (D-125). A pin lasts while
 //! the daemon of the domain lives: start `talker` first.
 
-use crom::clock::{pin, pinned, Pin};
+use crom::clock::{pin, pinned, unpin, Pin};
 use crom::Domain;
 
 fn main() {
@@ -33,9 +33,9 @@ fn run() -> Result<(), crom::Error> {
     let which = Pin::parse(&std::env::args().nth(1).unwrap_or_else(|| "system".into()))?;
     let domain = Domain::from_env()?;
     let shown = |p: Option<Pin>| p.map_or("None".to_string(), |p| p.to_string());
-    pin(&domain, Some(&which))?;
+    pin(&domain, &which)?;
     println!("pinned to {}", shown(pinned(&domain)));
-    pin(&domain, None)?;
+    unpin(&domain)?;
     println!("unpinned: {}", shown(pinned(&domain)));
     Ok(())
 }

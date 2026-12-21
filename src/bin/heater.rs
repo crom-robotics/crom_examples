@@ -71,7 +71,7 @@ fn main() -> Result<(), Error> {
         }
         Event::Step(ctx) => {
             temperature += (target - temperature) * 0.25;
-            println!("Cycle {}: {temperature:.1} degrees", ctx.cycle());
+            println!("Cycle {}: {temperature:.1} degrees", ctx.number());
             Ok(())
         }
     })?;
