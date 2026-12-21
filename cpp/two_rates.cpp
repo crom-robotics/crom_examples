@@ -46,14 +46,14 @@ int main(int argc, char ** argv)
 
   // The fast loop: the sensor reads, then the controller commands on what it read.
   crom::Loop fast("fast", crom::Schedule::hz(100.0));
-  fast.add(sensor, crom::Inputs(), [&](crom::Cycle &) {++readings;});
+  fast.add(sensor, [&](crom::Cycle &) {++readings;});
   // The controller in other cycles than its main ones: half as often as the sensor.
-  fast.add(controller, crom::Inputs(), [&](crom::Cycle &) {++commands;}).cycle("fast").hz(50.0);
+  fast.add(controller, [&](crom::Cycle &) {++commands;}).cycle("fast").hz(50.0);
 
   // The slow part: an activity of the controller.
   auto plan = controller.activity("plan", crom::Schedule::hz(5.0));
   plan.step(
-    crom::Inputs(), [&](crom::Cycle & cycle) {
+    [&](crom::Cycle & cycle) {
       std::cout << "Plan " + std::to_string(cycle.number()) + ": " + std::to_string(commands.load()) +
         " commands on " + std::to_string(readings.load()) + " readings so far\n" << std::flush;
       if (plans > 0 && cycle.number() >= plans) {

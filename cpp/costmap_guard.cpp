@@ -55,7 +55,7 @@ int main(int argc, char ** argv)
   std::atomic<std::uint64_t> checks{0};
 
   map.step(
-    crom::Inputs(), [&](crom::Cycle & cycle) {
+    [&](crom::Cycle & cycle) {
       const std::size_t row = (cycle.number() - 1) % side;
       // Inside, only the painting: anything slow goes before or after.
       costmap.with([&](std::vector<std::uint8_t> & cells) {
@@ -69,7 +69,7 @@ int main(int argc, char ** argv)
     });
 
   control.step(
-    crom::Inputs(), [&](crom::Cycle & cycle) {
+    [&](crom::Cycle & cycle) {
       const std::size_t row = (cycle.number() / 20) % side;
       // Inside, only what is needed: the cost of one cell, copied out.
       const std::uint8_t cost = costmap.with([&](const std::vector<std::uint8_t> & cells) {return cells[row * side + side / 2];});

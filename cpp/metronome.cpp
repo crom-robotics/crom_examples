@@ -48,7 +48,7 @@ int main(int argc, char ** argv)
   auto schedule = crom::Schedule::hz(1000.0);
   schedule.max_cycles(seconds * 1000).realtime(real_time ? crom::Realtime::IfPermitted : crom::Realtime::Off);
   std::cout << "1000 Hz for " << seconds << " s..." << std::endl;
-  const auto report = component.run(schedule, crom::Inputs(), [](crom::Cycle &) {});
+  const auto report = component.run(schedule, [](crom::Cycle &) {});
 
   if (report.realtime) {
     std::cout << "Real time, priority " << *report.realtime << std::endl;

@@ -62,7 +62,7 @@ int main(int argc, char ** argv)
   const bool stuck = mode == "stuck";
   const bool slow = mode != "daemon";
   const auto report = component.run(
-    schedule, crom::Inputs(), [stuck, slow](crom::Cycle & cycle) {
+    schedule, [stuck, slow](crom::Cycle & cycle) {
       // As a call that never returns.
       while (stuck && cycle.number() == 10) {
         std::this_thread::sleep_for(1s);

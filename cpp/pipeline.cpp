@@ -78,9 +78,9 @@ int main(int argc, char ** argv)
   if (reverse) {
     sequence.add(controller, crom::Inputs(filtered_in), decide);
     sequence.add(filter, crom::Inputs(raw_in), pass);
-    sequence.add(sensor, crom::Inputs(), read);
+    sequence.add(sensor, read);
   } else {
-    sequence.add(sensor, crom::Inputs(), read);
+    sequence.add(sensor, read);
     sequence.add(filter, crom::Inputs(raw_in), pass);
     sequence.add(controller, crom::Inputs(filtered_in), decide);
   }

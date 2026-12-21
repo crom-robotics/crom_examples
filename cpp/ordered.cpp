@@ -51,7 +51,7 @@ int main(int argc, char ** argv)
     auto raw = camera.connect_out<String>("/raw", crom::Options::with_capacity(64));
     // A reading is the instant it was taken.
     camera.run(
-      schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
+      schedule, [&](crom::Cycle & cycle) {
         String reading;
         reading.data = std::to_string(cycle.now().nanoseconds());
         raw.set(reading);

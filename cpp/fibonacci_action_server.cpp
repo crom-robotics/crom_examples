@@ -39,7 +39,7 @@ int main(int argc, char ** argv)
   std::vector<std::int32_t> sequence;
 
   component.run(
-    crom::Schedule::hz(5.0), crom::Inputs(), [&](crom::Cycle &) {
+    crom::Schedule::hz(5.0), [&](crom::Cycle &) {
       const auto * goal = fibonacci.goal();
       if (goal == nullptr) {
         return;

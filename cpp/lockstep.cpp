@@ -57,7 +57,7 @@ int main(int argc, char ** argv)
   unsigned cycles = 0;
   auto wall = std::chrono::steady_clock::now();
   const auto report = component.run(
-    crom::Schedule::hz(10.0), crom::Inputs(), [&](crom::Cycle & cycle) {
+    crom::Schedule::hz(10.0), [&](crom::Cycle & cycle) {
       const double now = cycle.now().seconds();
       if (cycle.time_reset()) {
         std::cout << "The time started again" << std::endl;

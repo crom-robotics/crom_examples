@@ -36,7 +36,7 @@ int main(int argc, char ** argv)
   // On the clock of the domain, as the stamps: a simulator or a recording sets the pace.
   std::optional<crom::Time> start;
   component.run(
-    crom::Schedule::hz(50.0), crom::Inputs(), [&](crom::Cycle & cycle) {
+    crom::Schedule::hz(50.0), [&](crom::Cycle & cycle) {
       if (!start) {
         start = cycle.now();
       }

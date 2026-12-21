@@ -79,7 +79,7 @@ int main(int argc, char ** argv)
   robot.transition(crom::Transition::Configure, member("robot"));
   std::cout << "Waiting to be activated: crom lifecycle set /robot activate" << std::endl;
   const auto report = robot.run(
-    crom::Schedule::hz(2.0), crom::Inputs(),
+    crom::Schedule::hz(2.0),
     [](crom::Cycle & cycle) {std::cout << "robot: cycle " << cycle.number() << std::endl;},
     member("robot"));
   // Ended another way (Ctrl-C): the group is shut down all the same, in order.

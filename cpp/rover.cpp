@@ -66,7 +66,7 @@ int main(int argc, char ** argv)
     auto out = sensor.connect_out<String>(topic);
     std::cout << "The " << part << " publishes " << topic << std::endl;
     sensor.run(
-      schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
+      schedule, [&](crom::Cycle & cycle) {
         out.set(text(part + " " + std::to_string(cycle.number())));
       });
   } else if (part == "pilot") {
@@ -96,7 +96,7 @@ int main(int argc, char ** argv)
     crom::Component stopper("stopper");
     auto cmd = stopper.connect_out<String>("/cmd_vel");
     stopper.run(
-      schedule, crom::Inputs(), [&](crom::Cycle & cycle) {
+      schedule, [&](crom::Cycle & cycle) {
         if (cycle.number() % 10 == 1) {
           std::cout << "Cycle " << cycle.number() << ": holding the robot still" << std::endl;
         }

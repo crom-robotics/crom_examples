@@ -40,7 +40,7 @@ int main(int argc, char ** argv)
   crom::Component component("tf_listener");
   auto tf = component.tf();
   component.run(
-    crom::Schedule::hz(2.0), crom::Inputs(), [&](crom::Cycle & cycle) {
+    crom::Schedule::hz(2.0), [&](crom::Cycle & cycle) {
       if (const auto found = tf.at(target, source, cycle.now())) {
         const auto & at = found->transform.translation;
         char text[160];

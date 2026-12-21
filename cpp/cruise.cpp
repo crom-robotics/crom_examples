@@ -63,7 +63,7 @@ int main(int argc, char ** argv)
     std::to_string(wheels.get()) + " wheels, at most " + number(max_speed.get()) + " m/s");
 
   const auto report = component.run(
-    crom::Schedule::hz(2.0), crom::Inputs(), [&](crom::Cycle & cycle) {
+    crom::Schedule::hz(2.0), [&](crom::Cycle & cycle) {
       if (max_speed.updated()) {
         component.info("max_speed is now " + number(max_speed.get()) + " m/s");
       }

@@ -42,8 +42,7 @@ int main(int argc, char ** argv)
   char text[64];
   component.info("Waiting to be configured (crom lifecycle set /heater configure)");
   const auto report = component.run(
-    schedule, crom::Inputs(),
-    [&](crom::Cycle & cycle) {
+    schedule, [&](crom::Cycle & cycle) {
       temperature += (target - temperature) * 0.25;
       std::snprintf(text, sizeof(text), "%.1f", temperature);
       std::cout << "Cycle " << cycle.number() << ": " << text << " degrees" << std::endl;
