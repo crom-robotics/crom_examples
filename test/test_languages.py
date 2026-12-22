@@ -2297,7 +2297,7 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
 
 DESCRIBED = [
     'talker', 'listener', 'local_talker', 'checked_talker', 'guarded_listener', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
-    'pipeline', 'two_rates', 'add_two_ints_server', 'add_two_ints_client',
+    'pipeline', 'two_rates', 'on_new_data', 'add_two_ints_server', 'add_two_ints_client',
     'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener', 'lockstep']
 
 
