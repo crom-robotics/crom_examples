@@ -28,7 +28,8 @@
 //!     costmap_guard 10      stop after 10 rows
 //!
 //! `crom ps` shows, for each activity, how many times it waited for the costmap, its
-//! longest wait and the longest it held it.
+//! longest wait and the longest it held it. The most it is held is declared (`max_hold`):
+//! `crom check` counts it as the blocking of control.
 
 use crom::{Component, Guarded, Realtime, Schedule};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -46,6 +47,9 @@ fn main() -> Result<(), crom::Error> {
     let mut control = base.activity("control", control_schedule)?;
     // All its memory now; map and control use it, nobody else while they run.
     let costmap = Guarded::new("costmap", vec![0u8; SIDE * SIDE], &[map.owner(), control.owner()])?;
+    // Painting a row takes microseconds: 1 ms is the most anybody holds it. `crom check`
+    // counts it as what control may wait; a longer hold is counted and said as it runs.
+    costmap.max_hold(Duration::from_millis(1))?;
     let checks = Arc::new(AtomicU64::new(0));
 
     let (painted, seen) = (costmap.clone(), checks.clone());
@@ -76,12 +80,14 @@ fn main() -> Result<(), crom::Error> {
     let reports = crom::run(&base, vec![map, control])?;
     let stats = costmap.stats();
     println!(
-        "Stopped: {} rows, {} checks; the costmap was used {} times, waited for {} times (longest {:?})",
+        "Stopped: {} rows, {} checks; the costmap was used {} times, waited for {} times (longest {:?}), held \
+         over its most {} times",
         reports[0].steps,
         reports[1].steps,
         stats.uses,
         stats.waits,
-        Duration::from_micros(u64::try_from(stats.max_wait.as_micros()).unwrap_or(u64::MAX))
+        Duration::from_micros(u64::try_from(stats.max_wait.as_micros()).unwrap_or(u64::MAX)),
+        stats.hold_overruns
     );
     Ok(())
 }

@@ -1028,6 +1028,9 @@ def test_a_costmap_guarded_between_two_activities():
             # Every row and every check used it once.
             used = int(words[words.index('used') + 1])
             assert used == 5 + checks, what
+            # Rust declares the most it is held (D-139): painting a row never takes 1 ms.
+            if language == 'rust':
+                assert lines[-1].endswith('held over its most 0 times'), what
         finally:
             shutil.rmtree(shm, ignore_errors=True)
 
