@@ -425,6 +425,10 @@ def test_a_metronome_in_every_language_with_and_without_real_time(tmp_path):
                 what = f'{language} {arguments}:\n{done.stdout}{done.stderr}'
                 assert done.returncode == 0, what
                 lines = done.stdout.splitlines()
+                # Rust watches its allocations (D-139): in real time, its steps made none.
+                if language == 'rust' and 'rt' in arguments:
+                    assert lines[3:] == ['0 allocated in real-time steps'], what
+                    lines = lines[:3]
                 assert lines[0] == '1000 Hz for 1 s...' and len(lines) == 3, what
                 if 'rt' not in arguments:
                     assert lines[1] == 'Ordinary scheduling', what

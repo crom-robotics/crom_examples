@@ -22,8 +22,15 @@
 //!     metronome rt 20      the same, for 20 seconds
 //!
 //! Try both while the machine is busy (a compilation, for instance).
+//!
+//! Its allocations are watched (`crom::rt::Watching`): in real time it also says how many
+//! its steps made, which must be none.
 
 use crom::{Component, Realtime, Schedule};
+
+// Every allocation of a real-time step is counted by its cycle (D-139): one line.
+#[global_allocator]
+static ALLOCATOR: crom::rt::Watching = crom::rt::Watching;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
@@ -55,5 +62,8 @@ fn main() -> Result<(), crom::Error> {
         report.deadline_misses,
         report.skipped
     );
+    if real_time {
+        println!("{} allocated in real-time steps", report.allocations);
+    }
     Ok(())
 }
