@@ -48,6 +48,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/pipeline
   ${CROM_EXAMPLES_OUT}/ordered
   ${CROM_EXAMPLES_OUT}/two_rates
+  ${CROM_EXAMPLES_OUT}/on_new_data
   ${CROM_EXAMPLES_OUT}/activities
   ${CROM_EXAMPLES_OUT}/heater
   ${CROM_EXAMPLES_OUT}/group
@@ -100,7 +101,8 @@ foreach(program fibonacci_action_server fibonacci_action_client)
 endforeach()
 
 # Transforms need no message type of their own, and neither does a program that only counts.
-foreach(program tf_broadcaster tf_listener two_rates group switchboard watchdog lockstep costmap_guard supervisor
+foreach(program tf_broadcaster tf_listener two_rates on_new_data group switchboard watchdog lockstep costmap_guard
+    supervisor
     look_around type_info clock_pin)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom::crom)
@@ -138,7 +140,7 @@ foreach(program talker local_talker checked_talker guarded_listener listener rel
     add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
     watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around raw_relay
-    type_info clock_pin deadman)
+    type_info clock_pin deadman on_new_data)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 

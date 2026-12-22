@@ -1004,6 +1004,38 @@ def test_a_component_with_a_fast_loop_and_a_slow_one():
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_stage_runs_at_once_when_another_one_has_new_data():
+    # A trigger of a sequence (D-144): the estimator runs in the cycles the sensor has news,
+    # at most 20 times per second, and not only at its 10 Hz. Rust, C++ and Python.
+    for language, suffix in NOT_ADA_LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-on-new-data-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'on_new_data' + suffix), '100'],
+                env=domain_env(shm, 37), capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            lines = done.stdout.splitlines()
+            words = lines[-1].split()
+            assert words[:1] == ['Stopped:'] and words[2] == 'cycles,' and words[-1] == 'news', what
+            cycles, estimates, news = int(words[1]), int(words[3]), int(words[6])
+            assert cycles == 100 and news == 33, what
+            ran = [line.split() for line in lines if line.startswith('Cycle ')]
+            assert len(ran) == estimates, what
+            # A second: more often than its 10 Hz, and never more than its 20.
+            assert 14 <= estimates <= 21, what
+            # Every estimate but the first (by the clock, before any data) is on data of
+            # that cycle or, when the news had to wait, of at most five cycles before.
+            for line in ran[1:]:
+                in_cycle, of_cycle = int(line[1].rstrip(':')), int(line[-1])
+                assert 0 <= in_cycle - of_cycle <= 5, what
+            numbers = [int(line[1].rstrip(':')) for line in ran]
+            assert all(later - sooner >= 5 for sooner, later in zip(numbers, numbers[1:])), what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_component_with_two_activities():
     # Each activity in a thread CROM makes; when one ends, the other ends with it.
     for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():

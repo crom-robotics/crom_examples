@@ -20,6 +20,7 @@ walks through them.
 | `pipeline` | Components that run in a declared order in one process |
 | `ordered` | Three processes in three languages in an order declared in `ordered.system.yaml`, not in their code (`crom schedule set ordered.system.yaml`) |
 | `two_rates` | A fast loop and a slow activity, in threads CROM makes |
+| `on_new_data` | A stage that also runs in the very cycle another one has new data (a trigger), at most as often as it says. Rust, C++ and Python |
 | `activities` | A component with two activities, each in a thread CROM makes |
 | `supervisor` | Looks at another component and its topic without touching them, and asks it a transition without waiting |
 | `look_around` | Sees the domain as `crom topic list` and `crom ps` do, through the core (`--json`), in every language: what a tool outside CROM needs |
