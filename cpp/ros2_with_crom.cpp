@@ -72,12 +72,9 @@ int main(int argc, char ** argv)
     const double max_accel = node->declare_parameter("max_accel", 2.0);  // m/s²
     auto velocity = node->create_publisher<geometry_msgs::msg::TwistStamped>("/motor/velocity", 10);
 
-    // Where the two meet: the latest order and the latest state of the motor, with their
-    // memory taken now.
-    crom::Shared<crom::geometry_msgs::msg::TwistStamped> order(
-      "order", crom::geometry_msgs::msg::TwistStamped{}, 256);
-    crom::Shared<crom::geometry_msgs::msg::TwistStamped> state(
-      "state", crom::geometry_msgs::msg::TwistStamped{}, 256);
+    // Where the two meet: the latest order and the latest state of the motor.
+    crom::Shared<crom::geometry_msgs::msg::TwistStamped> order("order");
+    crom::Shared<crom::geometry_msgs::msg::TwistStamped> state("state");
     auto order_writer = order.writer();
     auto order_reader = order.reader();
     auto state_writer = state.writer();
