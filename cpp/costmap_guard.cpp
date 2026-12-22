@@ -29,7 +29,8 @@
 //     costmap_guard_cpp 10      stop after 10 rows
 //
 // `crom ps` shows, for each activity, how many times it waited for the costmap, its longest
-// wait and the longest it held it.
+// wait and the longest it held it. The most it is held is declared (max_hold): `crom check`
+// counts it as the blocking of control.
 
 #include <algorithm>
 #include <atomic>
@@ -52,6 +53,8 @@ int main(int argc, char ** argv)
   auto control = base.activity("control", crom::Schedule::hz(100.0).realtime(crom::Realtime::IfPermitted));
   // All its memory now; map and control use it, nobody else while they run.
   crom::Guarded<std::vector<std::uint8_t>> costmap("costmap", std::vector<std::uint8_t>(side * side, 0), {&map, &control});
+  // Painting a row never takes 1 ms: a longer hold is counted and said.
+  costmap.max_hold(std::chrono::milliseconds(1));
   std::atomic<std::uint64_t> checks{0};
 
   map.step(
@@ -84,6 +87,7 @@ int main(int argc, char ** argv)
   const auto stats = costmap.stats();
   std::cout << "Stopped: " << reports.activities[0].steps << " rows, " << reports.activities[1].steps <<
     " checks; the costmap was used " << stats.uses << " times, waited for " << stats.waits << " times (longest " <<
-    std::chrono::duration_cast<std::chrono::microseconds>(stats.max_wait).count() << "us)" << std::endl;
+    std::chrono::duration_cast<std::chrono::microseconds>(stats.max_wait).count() << "us), held over its most " <<
+    stats.hold_overruns << " times" << std::endl;
   return 0;
 }

@@ -48,7 +48,8 @@ async function main(): Promise<void> {
       console.log(`Cycle ${cycle.number}: heard '${message.data}' (${news ? 'new' : 'again'})`);
       relay.set({ data: `Relayed: ${message.data}` });
     }
-    if (work > 0) busy(work);
+    // A stretch with a name: `crom trace` shows it under `/relay:work`.
+    if (work > 0) cycle.span('work', () => busy(work));
   });
   console.log(`Stopped: ${report.steps} steps, ${report.held} held cycles, ${report.deadlineMisses} late`);
 }

@@ -29,7 +29,8 @@
 --      costmap_guard_ada 10      stop after 10 rows
 --
 --  `crom ps` shows, for each activity, how many times it waited for the costmap, its
---  longest wait and the longest it held it.
+--  longest wait and the longest it held it. The most it is held is declared (Set_Max_Hold):
+--  `crom check` counts it as the blocking of control.
 
 with Ada.Command_Line;
 with Ada.Exceptions;
@@ -145,13 +146,16 @@ begin
    Control.Create (Base, "control", Control_Schedule, Control_Ports, Controlling'Access);
    --  All its memory now; map and control use it, nobody else while they run.
    Costmaps.Create (Grid, "costmap", (others => 0), (Map'Unchecked_Access, Control'Unchecked_Access));
+   --  Painting a row never takes 1 ms: a longer hold is counted and said.
+   Costmaps.Set_Max_Hold (Grid, 0.001);
    --  Both run until one ends (here, map): the other ends with it.
    Crom.Activities.Run (Base, (Map'Unchecked_Access, Control'Unchecked_Access), Crom.Activities.No_Sequences, Reports);
    Stats := Costmaps.Statistics (Grid);
    Console.Say
      ("Stopped: " & Image (Reports (1).Steps) & " rows, " & Image (Reports (2).Steps) & " checks; the costmap was used "
       & Image (Stats.Uses) & " times, waited for " & Image (Stats.Waits) & " times (longest"
-      & Integer'Image (Integer (Stats.Max_Wait * 1_000_000)) & "us)");
+      & Integer'Image (Integer (Stats.Max_Wait * 1_000_000)) & "us), held over its most "
+      & Image (Stats.Hold_Overruns) & " times");
 exception
    when Error : others =>
       Ada.Text_IO.Put_Line

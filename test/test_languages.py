@@ -366,10 +366,7 @@ def test_a_relay_in_every_language_runs_only_on_fresh_data_and_stops_in_order(pr
             done, rows = stats()
             # Two steps per second.
             assert 1.8 <= float(rows['/relay'][2]) <= 2.2, f'{language}:\n{done.stdout}'
-            # And the stretch the step marked: once per step, about 30 ms each. (TypeScript
-            # marks none yet: a span from the thread of Node needs the bridge to trace it.)
-            if language == 'typescript':
-                continue
+            # And the stretch the step marked: once per step, about 30 ms each.
             work = rows.get('/relay:work')
             assert work and int(work[1]) >= 3, f'{language}:\n{done.stdout}'
             assert work[4] == 'ms' and 29.0 <= float(work[3]) <= 60.0, f'{language}:\n{done.stdout}'
@@ -1028,9 +1025,8 @@ def test_a_costmap_guarded_between_two_activities():
             # Every row and every check used it once.
             used = int(words[words.index('used') + 1])
             assert used == 5 + checks, what
-            # Rust declares the most it is held (D-139): painting a row never takes 1 ms.
-            if language == 'rust':
-                assert lines[-1].endswith('held over its most 0 times'), what
+            # The most it is held is declared (D-139): painting a row never takes 1 ms.
+            assert lines[-1].endswith('held over its most 0 times'), what
         finally:
             shutil.rmtree(shm, ignore_errors=True)
 
