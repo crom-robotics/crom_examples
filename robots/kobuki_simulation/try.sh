@@ -3,7 +3,7 @@
 # the robot starts, Gazebo starts, EasyNav is built and started there, a goal is sent, and
 # the Kobuki must reach it. Everything it started is stopped at the end.
 # usage: try.sh <setup.bash of a ROS 2 workspace with the Kobuki simulation> [goal x] [goal y]
-# Needs: crom (CROM installed and sourced), pixi, pixi-pack, podman, rsync, ssh; ./setup.sh first.
+# Needs: crom (CROM installed and sourced), pixi, curl, podman, rsync, ssh; ./setup.sh first.
 set -u
 SIM_SETUP=$(cd "$(dirname "${1:?the setup.bash of the Kobuki simulation}")" && pwd)/$(basename "$1")
 GOAL_X=${2:-3.0}; GOAL_Y=${3:-1.0}
