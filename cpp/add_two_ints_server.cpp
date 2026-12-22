@@ -13,8 +13,8 @@
 // limitations under the License.
 // The ROS 2 demo service, served by a CROM component: `ros2 run crom_examples add_two_ints_server_cpp`.
 //
-// Serves example_interfaces/srv/AddTwoInts on /add_two_ints. There is no callback: a
-// hundred times per second the step looks at the requests that arrived and answers them.
+// Serves example_interfaces/srv/AddTwoInts on /add_two_ints. There is no callback:
+// it sleeps until a request arrives (wait) and answers it at once.
 
 #include <chrono>
 #include <cstdint>

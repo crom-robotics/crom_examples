@@ -20,8 +20,13 @@
 //     metronome_cpp            ordinary scheduling
 //     metronome_cpp rt         real time, if the system allows it
 //     metronome_cpp rt 20      the same, for 20 seconds
+//     metronome_cpp rt allocate  every step allocates: counted and said
 //
 // Try both while the machine is busy (a compilation, for instance).
+//
+// Its allocations are watched (crom_watch_allocations in CMakeLists.txt): in real time it
+// also says how many its steps made, which must be none. With `allocate` every step
+// allocates, as a step that must not: they are counted and said while it runs.
 
 #include <chrono>
 #include <cstdint>
@@ -35,11 +40,14 @@ int main(int argc, char ** argv)
 {
   crom::init(argc, argv);
   bool real_time = false;
+  bool allocate = false;
   std::uint64_t seconds = 5;
   for (int i = 1; i < argc; ++i) {
     const std::string argument = argv[i];
     if (argument == "rt") {
       real_time = true;
+    } else if (argument == "allocate") {
+      allocate = true;
     } else if (std::atoll(argv[i]) > 0) {
       seconds = static_cast<std::uint64_t>(std::atoll(argv[i]));
     }
@@ -48,7 +56,15 @@ int main(int argc, char ** argv)
   auto schedule = crom::Schedule::hz(1000.0);
   schedule.max_cycles(seconds * 1000).realtime(real_time ? crom::Realtime::IfPermitted : crom::Realtime::Off);
   std::cout << "1000 Hz for " << seconds << " s..." << std::endl;
-  const auto report = component.run(schedule, [](crom::Cycle &) {});
+  const auto report = component.run(
+    schedule, [&](crom::Cycle &) {
+      if (allocate) {
+        // What a real-time step must not do (kept where the compiler cannot drop it).
+        static std::uint64_t * volatile kept = nullptr;
+        kept = new std::uint64_t(1);
+        delete kept;
+      }
+    });
 
   if (report.realtime) {
     std::cout << "Real time, priority " << *report.realtime << std::endl;
@@ -61,5 +77,8 @@ int main(int argc, char ** argv)
   std::cout << report.steps << " cycles: latest start " << us(report.max_late) << " us, longest step " <<
     us(report.max_step) << " us, " << report.deadline_misses << " late, " << report.skipped << " skipped" <<
     std::endl;
+  if (real_time) {
+    std::cout << report.allocations << " allocated in real-time steps" << std::endl;
+  }
   return 0;
 }

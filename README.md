@@ -3,8 +3,8 @@
 [![CI](https://github.com/crom-robotics/crom_examples/actions/workflows/ci.yml/badge.svg)](https://github.com/crom-robotics/crom_examples/actions/workflows/ci.yml)
 
 Small programs that show [CROM](https://github.com/crom-robotics/CROM): components that talk
-to each other and to ROS 2 nodes. Each one is written in Rust, C++ and Python, and some also in
-Ada; any version talks to any other. The [getting started guide](https://github.com/crom-robotics/CROM/blob/main/docs/getting-started.md)
+to each other and to ROS 2 nodes. Each one is written in Rust, C++ and Python, most also in
+Ada and TypeScript; any version talks to any other. The [getting started guide](https://github.com/crom-robotics/CROM/blob/main/docs/getting-started.md)
 walks through them.
 
 | Program | What it shows |
@@ -12,11 +12,11 @@ walks through them.
 | `talker`, `listener` | Publishing and reading a topic, also with ROS 2 nodes |
 | `local_talker` | A topic that never leaves this machine (`Options::local`) |
 | `checked_talker`, `guarded_listener` | Checked messages (`Options::integrity`): the listener takes what carries its check and refuses the rest, such as what `talker` says, as if it had not come |
-| `deadman teleop`, `deadman driver` | Messages that expire (`Options::valid_for`): the teleop's orders are good for 300 ms; when its operator lets go, the driver stops, without declaring anything (not in TypeScript) |
-| `camera` | Images (900 KiB) on a topic whose size is declared, Rust, C++ and Python. Declaring it is optional (a topic grows by itself); it is what real time needs: memory taken once |
+| `deadman teleop`, `deadman driver` | Messages that expire (`Options::valid_for`): the teleop's orders are good for 300 ms; when its operator lets go, the driver stops, without declaring anything |
+| `camera` | Images (900 KiB) on a topic whose size is declared, Rust, C++, Python and TypeScript. Declaring it is optional (a topic grows by itself); it is what real time needs: memory taken once |
 | `memory` | How much memory a topic takes: it grows when a message does not fit, or is fixed for real time |
 | `relay` | A component that runs at a rate: cycles, deadlines, `crom ps` |
-| `metronome` | Real time: `metronome rt` |
+| `metronome` | Real time: `metronome rt`. In Rust, C++ and Ada its allocations are watched (`crom::rt::Watching`, `crom_watch_allocations`, `WATCH_ALLOCATIONS`): in real time it says how many its steps made, none; `metronome rt allocate` makes every step allocate, and each one is counted and said |
 | `pipeline` | Components that run in a declared order in one process |
 | `ordered` | Three processes in three languages in an order declared in `ordered.system.yaml`, not in their code (`crom schedule set ordered.system.yaml`) |
 | `two_rates` | A fast loop and a slow activity, in threads CROM makes |
@@ -25,9 +25,10 @@ walks through them.
 | `look_around` | Sees the domain as `crom topic list` and `crom ps` do, through the core (`--json`), in every language: what a tool outside CROM needs |
 | `type_info` | The message types installed and the text of one, as ROS 2 bags keep it, through the core, in every language: what a recorder or a bridge needs |
 | `clock_pin` | Pins the clock of the domain as `crom clock pin` does, says what it is pinned to and takes the pin away, in every language (start `talker` first) |
-| `raw_relay` | Python and Ada: relays a topic by the name of its type, as CDR bytes, without a class for it |
-| `costmap_guard` | A large state (a costmap) shared in place by two activities, without priority inversion (not in Python) |
+| `raw_relay` | Python, Ada and TypeScript: relays a topic by the name of its type, as CDR bytes, without a class for it |
+| `costmap_guard` | A large state (a costmap) shared in place by two activities, without priority inversion (not in Python or TypeScript) |
 | `heater` | Life cycle, driven with `crom lifecycle` or `ros2 lifecycle` |
+| `group` | Components that live as one: a robot leads, its base and its arm follow it, each with its own code for the transitions |
 | `add_two_ints_server`, `add_two_ints_client` | Services |
 | `cruise` | Parameters, also from a parameter file (`params/`) |
 | `fibonacci_action_server`, `fibonacci_action_client` | Actions |

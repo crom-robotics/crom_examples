@@ -20,11 +20,13 @@
 //!     metronome            ordinary scheduling
 //!     metronome rt         real time, if the system allows it
 //!     metronome rt 20      the same, for 20 seconds
+//!     metronome rt allocate  every step allocates: counted and said
 //!
 //! Try both while the machine is busy (a compilation, for instance).
 //!
 //! Its allocations are watched (`crom::rt::Watching`): in real time it also says how many
-//! its steps made, which must be none.
+//! its steps made, which must be none. With `allocate` every step allocates, as a step that
+//! must not: they are counted and said while it runs.
 
 use crom::{Component, Realtime, Schedule};
 
@@ -36,6 +38,7 @@ fn main() -> Result<(), crom::Error> {
     crom::init();
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let real_time = arguments.iter().any(|a| a == "rt");
+    let allocate = arguments.iter().any(|a| a == "allocate");
     let seconds: u64 = arguments.iter().find_map(|a| a.parse().ok()).unwrap_or(5);
 
     let mut component = Component::new("metronome")?;
@@ -45,7 +48,13 @@ fn main() -> Result<(), crom::Error> {
         Realtime::Off
     });
     println!("1000 Hz for {seconds} s...");
-    let report = component.run(schedule, (), |_, _| Ok(()))?;
+    let report = component.run(schedule, (), |_, _| {
+        if allocate {
+            // What a real-time step must not do.
+            drop(std::hint::black_box(vec![0u8; 64]));
+        }
+        Ok(())
+    })?;
 
     match report.realtime {
         Some(priority) => println!("Real time, priority {priority}"),

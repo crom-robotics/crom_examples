@@ -82,6 +82,8 @@ foreach(program talker local_talker checked_talker guarded_listener listener rel
   target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
 endforeach()
+# The allocations of its real-time steps are watched (D-139): one line.
+crom_watch_allocations(metronome_cpp)
 
 # A service has a type of its own: its request and its response come with it.
 foreach(program add_two_ints_server add_two_ints_client)
@@ -194,11 +196,14 @@ install(FILES crom.system.yaml ordered.system.yaml modes.system.yaml DESTINATION
 find_package(crom_ada QUIET)
 set(test_languages "rust:cpp:python")
 if(crom_ada_AVAILABLE)
-  foreach(program talker local_talker checked_talker guarded_listener listener relay metronome memory activities ordered
+  foreach(program talker local_talker checked_talker guarded_listener listener relay memory activities ordered
       pipeline rover motor deadman)
     crom_ada_add_executable(${program}_ada ada/${program}.adb TYPES example_interfaces/msg/String)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()
+  # The allocations of its real-time steps are watched (D-139).
+  crom_ada_add_executable(metronome_ada ada/metronome.adb WATCH_ALLOCATIONS)
+  install(PROGRAMS ${metronome_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   # Without messages: components that live as one.
   crom_ada_add_executable(group_ada ada/group.adb)
   install(PROGRAMS ${group_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})

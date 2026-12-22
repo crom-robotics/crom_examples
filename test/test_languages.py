@@ -425,8 +425,9 @@ def test_a_metronome_in_every_language_with_and_without_real_time(tmp_path):
                 what = f'{language} {arguments}:\n{done.stdout}{done.stderr}'
                 assert done.returncode == 0, what
                 lines = done.stdout.splitlines()
-                # Rust watches its allocations (D-139): in real time, its steps made none.
-                if language == 'rust' and 'rt' in arguments:
+                # Rust, C++ and Ada watch their allocations (D-139): in real time, their
+                # steps made none.
+                if language in ('rust', 'cpp', 'ada') and 'rt' in arguments:
                     assert lines[3:] == ['0 allocated in real-time steps'], what
                     lines = lines[:3]
                 assert lines[0] == '1000 Hz for 1 s...' and len(lines) == 3, what
@@ -444,6 +445,29 @@ def test_a_metronome_in_every_language_with_and_without_real_time(tmp_path):
                 # Every cycle is accounted for: run, or skipped because the machine was busy.
                 assert int(words[0]) == 1000, what
                 assert int(words[4]) >= 0 and 'late,' in words and words[-1] == 'skipped', what
+    finally:
+        shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_a_real_time_step_that_allocates_is_counted_and_said():
+    # metronome rt allocate: every step of a real-time cycle allocates, and its watcher sees
+    # each one (crom::rt::Watching in Rust, libcrom_watch in C++ and Ada); said while it runs.
+    shm = pathlib.Path(f'/dev/shm/crom-metronome-alloc-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 25)
+    try:
+        for language, suffix in {n: s for n, s in LANGUAGES.items() if n in ('rust', 'cpp', 'ada')}.items():
+            done = subprocess.run(
+                [required('crom_examples', 'metronome' + suffix), 'rt', '1', 'allocate'], env=env,
+                capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            lines = done.stdout.splitlines()
+            steps = int(lines[2].split()[0])
+            # One allocation per step at least (a language may make more than one).
+            allocated = int(lines[3].split()[0])
+            assert lines[3].endswith(' allocated in real-time steps') and allocated >= steps > 0, what
+            assert 'allocation(s) in real-time steps' in done.stdout + done.stderr, what
     finally:
         shutil.rmtree(shm, ignore_errors=True)
 

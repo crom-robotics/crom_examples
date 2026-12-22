@@ -20,13 +20,19 @@
 --      metronome_ada            ordinary scheduling
 --      metronome_ada rt         real time, if the system allows it
 --      metronome_ada rt 20      the same, for 20 seconds
+--      metronome_ada rt allocate  every step allocates: counted and said
 --
 --  Try both while the machine is busy (a compilation, for instance).
+--
+--  Its allocations are watched (WATCH_ALLOCATIONS in CMakeLists.txt): in real time it also
+--  says how many its steps made, which must be none. With `allocate` every step allocates,
+--  as a step that must not: they are counted and said while it runs.
 
 with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with Ada.Unchecked_Deallocation;
 with Crom;
 
 procedure Metronome is
@@ -43,7 +49,21 @@ procedure Metronome is
       Ada.Text_IO.Flush;
    end Say;
 
-   procedure Step (Cycle : in out Crom.Cycle) is null;
+   Allocate : Boolean := False;
+
+   type Counter is access Long_Long_Integer;
+   procedure Free is new Ada.Unchecked_Deallocation (Long_Long_Integer, Counter);
+
+   procedure Step (Cycle : in out Crom.Cycle) is
+      pragma Unreferenced (Cycle);
+      Value : Counter;
+   begin
+      if Allocate then
+         --  What a real-time step must not do.
+         Value := new Long_Long_Integer'(1);
+         Free (Value);
+      end if;
+   end Step;
 
    procedure Run is new Crom.Run_Alone (Step);
 
@@ -61,6 +81,8 @@ begin
       begin
          if Argument = "rt" then
             Real_Time := True;
+         elsif Argument = "allocate" then
+            Allocate := True;
          else
             Seconds := Positive'Value (Argument);
          end if;
@@ -86,6 +108,9 @@ begin
       & " us, longest step " & Microseconds (Report.Max_Step) & " us, "
       & Image (Long_Long_Integer (Report.Deadline_Misses)) & " late, "
       & Image (Long_Long_Integer (Report.Skipped)) & " skipped");
+   if Real_Time then
+      Say (Image (Long_Long_Integer (Report.Allocations)) & " allocated in real-time steps");
+   end if;
 exception
    when Error : others =>
       Ada.Text_IO.Put_Line
