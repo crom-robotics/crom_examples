@@ -16,6 +16,7 @@
 them talks with the ROS 2 demo nodes through cromd."""
 
 import fcntl
+import json
 import os
 import pathlib
 import re
@@ -2561,6 +2562,39 @@ def test_a_switchboard_in_every_language_moves_a_server_while_it_runs(processes)
         finally:
             processes.stop()
             shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_usage_watch_in_every_language_says_what_a_cycle_costs(processes):
+    # D-154: what each machine, process and cycle costs, look after look: rates from the
+    # second look, null (never zero) on the first.
+    shm = pathlib.Path(f'/dev/shm/crom-usage-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 169)
+    try:
+        lidar = processes.start('lidar', [required('crom_examples', 'rover'), 'lidar'], env)
+        seen = lambda: '"/lidar"' in subprocess.run(  # noqa: E731
+            [required('crom_examples', 'usage_watch'), '1'], env=env, capture_output=True, text=True,
+            timeout=TIMEOUT).stdout
+        wait_until(seen, 'the lidar to run', [lidar])
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+            done = subprocess.run([required('crom_examples', 'usage_watch' + suffix), '2'], env=env,
+                                  capture_output=True, text=True, timeout=TIMEOUT)
+            assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+            lines = done.stdout.splitlines()
+            assert len(lines) == 2 and all(line.startswith('{') for line in lines), f'{language}: {done.stdout!r}'
+            first, second = (json.loads(line) for line in lines)
+            assert first['version'] == 1 and first['machines'][0]['interval'] is None, f'{language}: {first}'
+            here = second['machines'][0]
+            assert here['local'] and here['interval'] > 0.5 and here['cores'], f'{language}: {here}'
+            cycle = next(c for c in here['cycles'] if c['node'] == '/lidar')
+            assert 2.0 < cycle['steps'] < 40.0, f'{language}: {cycle}'
+            assert any('/lidar' in p['nodes'] and p['memory'] > 0 for p in here['processes']), f'{language}: {here}'
+            refused = subprocess.run([required('crom_examples', 'usage_watch' + suffix), 'many'], env=env,
+                                     capture_output=True, text=True, timeout=TIMEOUT)
+            assert refused.returncode == 2 and 'usage' in refused.stderr, f'{language}: {refused.stderr}'
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
 
 
 def test_a_console_in_every_language_manages_a_component_without_being_one(processes):
