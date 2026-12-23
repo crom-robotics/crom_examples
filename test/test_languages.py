@@ -1006,8 +1006,8 @@ def test_a_component_with_a_fast_loop_and_a_slow_one():
 
 def test_a_stage_runs_at_once_when_another_one_has_new_data():
     # A trigger of a sequence (D-144): the estimator runs in the cycles the sensor has news,
-    # at most 20 times per second, and not only at its 10 Hz. Rust, C++ and Python.
-    for language, suffix in NOT_ADA_LANGUAGES.items():
+    # at most 20 times per second, and not only at its 10 Hz. Not in TypeScript.
+    for language, suffix in LANGUAGES.items():
         shm = pathlib.Path(f'/dev/shm/crom-on-new-data-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         try:
@@ -1038,8 +1038,8 @@ def test_a_stage_runs_at_once_when_another_one_has_new_data():
 
 def test_a_robot_configures_itself_again_without_ending_its_run():
     # Work with no step in progress and a rate that is asked again (D-147): a second at
-    # 5 Hz and a second at 20 Hz, in one loop that never ends. Rust, C++ and Python.
-    for language, suffix in NOT_ADA_LANGUAGES.items():
+    # 5 Hz and a second at 20 Hz, in one loop that never ends. Not in TypeScript.
+    for language, suffix in LANGUAGES.items():
         shm = pathlib.Path(f'/dev/shm/crom-reconfigure-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         try:
@@ -2868,12 +2868,12 @@ def test_a_tool_in_every_language_sees_the_domain_as_crom_does(processes):
 
 
 def test_a_step_sees_the_domain_without_waiting(processes):
-    # lookout asks in a step and takes the answer in a later one (D-151). Rust, C++ and Python.
+    # lookout asks in a step and takes the answer in a later one (D-151).
     shm = pathlib.Path(f'/dev/shm/crom-lookout-{os.getpid()}')
     shutil.rmtree(shm, ignore_errors=True)
     env = domain_env(shm, 38)
     try:
-        for language, suffix in NOT_ADA_LANGUAGES.items():
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
             tag = f'lookout-{language}'
             log = processes.start(tag, [required('crom_examples', 'lookout' + suffix)], env)
             talker = processes.start(f'talker-{language}', [required('crom_examples', 'talker')], env)

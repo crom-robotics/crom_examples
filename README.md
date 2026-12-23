@@ -20,12 +20,12 @@ walks through them.
 | `pipeline` | Components that run in a declared order in one process |
 | `ordered` | Three processes in three languages in an order declared in `ordered.system.yaml`, not in their code (`crom schedule set ordered.system.yaml`) |
 | `two_rates` | A fast loop and a slow activity, in threads CROM makes |
-| `on_new_data` | A stage that also runs in the very cycle another one has new data (a trigger), at most as often as it says. Rust, C++ and Python |
-| `reconfigure` | A robot that configures itself again without ending its run: work with no step in progress, and a rate that is part of the configuration. Rust, C++ and Python |
+| `on_new_data` | A stage that also runs in the very cycle another one has new data (a trigger), at most as often as it says (not in TypeScript) |
+| `reconfigure` | A robot that configures itself again without ending its run: work with no step in progress, and a rate that is part of the configuration (not in TypeScript) |
 | `activities` | A component with two activities, each in a thread CROM makes |
 | `supervisor` | Looks at another component and its topic without touching them, and asks it a transition without waiting |
 | `look_around` | Sees the domain as `crom topic list` and `crom ps` do, through the core (`--json`), in every language: what a tool outside CROM needs |
-| `lookout` | Keeps an eye on the domain from its step: asks for the view of the system in one cycle and takes it in a later one, never waiting. Rust, C++ and Python |
+| `lookout` | Keeps an eye on the domain from its step: asks for the view of the system in one cycle and takes it in a later one, never waiting |
 | `type_info` | The message types installed and the text of one, as ROS 2 bags keep it, through the core, in every language: what a recorder or a bridge needs |
 | `clock_pin` | Pins the clock of the domain as `crom clock pin` does, says what it is pinned to and takes the pin away, in every language (start `talker` first) |
 | `raw_relay` | Python, Ada and TypeScript: relays a topic by the name of its type, as CDR bytes, without a class for it |

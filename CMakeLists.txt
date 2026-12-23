@@ -171,7 +171,7 @@ if(crom_ts_AVAILABLE)
   foreach(program talker listener add_two_ints_server add_two_ints_client
       fibonacci_action_server fibonacci_action_client cruise tf_broadcaster tf_listener switchboard mode_manager
       activities group supervisor motor look_around type_info clock_pin deadman checked_talker guarded_listener watchdog
-      local_talker memory metronome heater relay raw_relay camera lockstep ordered rover two_rates)
+      local_talker memory metronome heater relay raw_relay camera lockstep ordered rover two_rates lookout)
     if(types_${program})
       crom_ts_add_program(${program}_ts ts/${program}.ts TYPES ${types_${program}})
     else()
@@ -230,6 +230,11 @@ if(crom_ada_AVAILABLE)
   # Without messages either: a loop and an activity that only count.
   crom_ada_add_executable(two_rates_ada ada/two_rates.adb)
   install(PROGRAMS ${two_rates_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  # Without messages either: a trigger, a robot that configures itself again, a view asked in a step.
+  foreach(program on_new_data reconfigure lookout)
+    crom_ada_add_executable(${program}_ada ada/${program}.adb)
+    install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  endforeach()
   # Without messages either: it rewires others from outside.
   crom_ada_add_executable(switchboard_ada ada/switchboard.adb)
   install(PROGRAMS ${switchboard_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
