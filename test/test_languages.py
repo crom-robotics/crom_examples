@@ -1036,6 +1036,27 @@ def test_a_stage_runs_at_once_when_another_one_has_new_data():
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_robot_configures_itself_again_without_ending_its_run():
+    # Work with no step in progress and a rate that is asked again (D-147): a second at
+    # 5 Hz and a second at 20 Hz, in one loop that never ends. Rust, C++ and Python.
+    for language, suffix in NOT_ADA_LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-reconfigure-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'reconfigure' + suffix), '200'],
+                env=domain_env(shm, 37), capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            assert 'Configured again' in done.stdout, what
+            words = done.stdout.splitlines()[-1].split()
+            assert words[:1] == ['Stopped:'], what
+            cycles, before, after = int(words[1]), int(words[3]), int(words[-2])
+            assert cycles == 200 and 4 <= before <= 6 and 18 <= after <= 21, what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_component_with_two_activities():
     # Each activity in a thread CROM makes; when one ends, the other ends with it.
     for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
@@ -2297,7 +2318,7 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
 
 DESCRIBED = [
     'talker', 'listener', 'local_talker', 'checked_talker', 'guarded_listener', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
-    'pipeline', 'two_rates', 'on_new_data', 'add_two_ints_server', 'add_two_ints_client',
+    'pipeline', 'two_rates', 'on_new_data', 'reconfigure', 'add_two_ints_server', 'add_two_ints_client',
     'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener', 'lockstep']
 
 
