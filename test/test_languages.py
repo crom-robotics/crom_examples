@@ -1037,6 +1037,30 @@ def test_a_stage_runs_at_once_when_another_one_has_new_data():
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_stage_on_data_sees_each_scan_soon_after_it_is_published():
+    # A trigger by data (D-156): the sequence of 5 Hz wakes up for each scan of its lidar (every
+    # 130 ms), instead of looking at it at its next cycle, up to 200 ms later. Not in TypeScript.
+    for language, suffix in LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-on-data-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'on_data' + suffix), '10'],
+                env=domain_env(shm, 38), capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            lines = done.stdout.splitlines()
+            words = lines[-1].split()
+            # Ten cycles of the clock, and those woken by data besides.
+            assert words[:1] == ['Stopped:'] and int(words[1]) >= 10, what
+            seen = [float(line.split()[2]) for line in lines if line.startswith('Scan seen ')]
+            # Two seconds of scans every 130 ms: about fifteen, each seen within milliseconds.
+            assert len(seen) >= 10, what
+            assert all(late < 50.0 for late in seen), what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_robot_configures_itself_again_without_ending_its_run():
     # Work with no step in progress and a rate that is asked again (D-147): a second at
     # 5 Hz and a second at 20 Hz, in one loop that never ends. Not in TypeScript.

@@ -49,6 +49,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/ordered
   ${CROM_EXAMPLES_OUT}/two_rates
   ${CROM_EXAMPLES_OUT}/on_new_data
+  ${CROM_EXAMPLES_OUT}/on_data
   ${CROM_EXAMPLES_OUT}/reconfigure
   ${CROM_EXAMPLES_OUT}/lookout
   ${CROM_EXAMPLES_OUT}/activities
@@ -85,7 +86,7 @@ install(PROGRAMS
 
 # The same programs in C++: `ros2 run crom_examples talker_cpp`, `listener_cpp`...
 foreach(program talker local_talker checked_talker guarded_listener listener relay metronome pipeline ordered heater cruise
-    memory activities rover motor deadman inheritance inheritance_lifecycle inheritance_activities)
+    memory activities rover motor deadman inheritance inheritance_lifecycle inheritance_activities on_data)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -147,8 +148,8 @@ foreach(program talker local_talker checked_talker guarded_listener listener rel
     add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
     watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around raw_relay
-    type_info clock_pin deadman on_new_data reconfigure lookout console usage_watch inheritance inheritance_lifecycle
-    inheritance_activities)
+    type_info clock_pin deadman on_new_data on_data reconfigure lookout console usage_watch inheritance
+    inheritance_lifecycle inheritance_activities)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -208,7 +209,7 @@ find_package(crom_ada QUIET)
 set(test_languages "rust:cpp:python")
 if(crom_ada_AVAILABLE)
   foreach(program talker local_talker checked_talker guarded_listener listener relay memory activities ordered
-      pipeline rover motor deadman)
+      pipeline rover motor deadman on_data)
     crom_ada_add_executable(${program}_ada ada/${program}.adb TYPES example_interfaces/msg/String)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()
