@@ -44,6 +44,11 @@ int main(int argc, char ** argv)
       }
     }
   }
+  // The whole plan checked first, where the component runs: nothing changes if any of it
+  // could not be done.
+  for (int i = 3; i < argc; ++i) {
+    crom::remote::check(node, {{port, argv[i]}});
+  }
   for (int i = 3; i < argc; ++i) {
     // All or nothing, and done between two cycles of the component.
     for (const auto & done : crom::remote::remap(node, {{port, argv[i]}})) {

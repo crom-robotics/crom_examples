@@ -38,12 +38,15 @@ async function main(): Promise<number> {
       for (const p of component.ports) console.log(`${node}: ${p.kind} ${p.declared} -> ${p.current}`);
     }
   }
+  // The whole plan checked first, where the component runs: nothing changes if any of it
+  // could not be done. The calls that wait go to a worker: this thread stays free.
+  for (const topic of topics) await remote.checkAsync(node, { [port]: topic });
   for (const topic of topics) {
     // All or nothing, and done between two cycles of the component.
-    for (const done of remote.remap(node, { [port]: topic })) console.log(`${node}: ${done.port} ${done.before} -> ${done.now}`);
+    for (const done of await remote.remapAsync(node, { [port]: topic })) console.log(`${node}: ${done.port} ${done.before} -> ${done.now}`);
     await pause(1000);
   }
-  for (const done of remote.reset(node)) console.log(`${node}: ${done.port} back to ${done.now}`);
+  for (const done of await remote.resetAsync(node)) console.log(`${node}: ${done.port} back to ${done.now}`);
   return 0;
 }
 

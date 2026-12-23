@@ -43,6 +43,11 @@ fn main() -> Result<(), crom::Error> {
     };
     let domain = crom::Domain::from_env()?;
     show(&domain, node);
+    // The whole plan checked first, where the component runs: nothing changes if any of it
+    // could not be done.
+    for topic in topics {
+        remote::check(&domain, node, &[(port.as_str(), topic.as_str())], None, Duration::from_secs(5))?;
+    }
     for topic in topics {
         // All or nothing, and done between two cycles of the component.
         for done in remote::remap(&domain, node, &[(port.as_str(), topic.as_str())], None, Duration::from_secs(5))? {

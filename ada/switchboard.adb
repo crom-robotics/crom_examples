@@ -65,6 +65,16 @@ begin
             end loop;
          end if;
       end loop;
+      --  The whole plan checked first, where the component runs: nothing changes if any of it
+      --  could not be done.
+      for I in 3 .. Argument_Count loop
+         declare
+            Would : constant Crom.Remote.Remapped_Vectors.Vector := Crom.Remote.Check (Node, Port, Argument (I));
+            pragma Unreferenced (Would);
+         begin
+            null;
+         end;
+      end loop;
       for I in 3 .. Argument_Count loop
          --  All or nothing, and done between two cycles of the component.
          Say (Node, Crom.Remote.Remap (Node, Port, Argument (I)), Back => False);

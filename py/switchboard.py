@@ -41,6 +41,10 @@ def main():
             if component.node == node:
                 for p in component.ports:
                     print(f'{node}: {p.kind} {p.declared} -> {p.current}', flush=True)
+        # The whole plan checked first, where the component runs: nothing changes if any of
+        # it could not be done.
+        for topic in topics:
+            crom.remote.check(node, {port: topic})
         for topic in topics:
             # All or nothing, and done between two cycles of the component.
             for done in crom.remote.remap(node, {port: topic}):
