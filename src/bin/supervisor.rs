@@ -54,6 +54,7 @@ fn main() -> Result<(), crom::Error> {
     let manager = me.manager()?;
     let said = |answer: AskedOutcome| match answer {
         AskedOutcome::Done => "done".to_string(),
+        AskedOutcome::Told(text) => text,
         AskedOutcome::NotDone { why, .. } => format!("not done ({why})"),
     };
     println!(

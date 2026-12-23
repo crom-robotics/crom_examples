@@ -25,6 +25,7 @@ walks through them.
 | `activities` | A component with two activities, each in a thread CROM makes |
 | `supervisor` | Looks at another component and its topic without touching them, and asks it a transition without waiting |
 | `look_around` | Sees the domain as `crom topic list` and `crom ps` do, through the core (`--json`), in every language: what a tool outside CROM needs |
+| `lookout` | Keeps an eye on the domain from its step: asks for the view of the system in one cycle and takes it in a later one, never waiting. Rust, C++ and Python |
 | `type_info` | The message types installed and the text of one, as ROS 2 bags keep it, through the core, in every language: what a recorder or a bridge needs |
 | `clock_pin` | Pins the clock of the domain as `crom clock pin` does, says what it is pinned to and takes the pin away, in every language (start `talker` first) |
 | `raw_relay` | Python, Ada and TypeScript: relays a topic by the name of its type, as CDR bytes, without a class for it |

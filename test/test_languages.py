@@ -2318,7 +2318,7 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
 
 DESCRIBED = [
     'talker', 'listener', 'local_talker', 'checked_talker', 'guarded_listener', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
-    'pipeline', 'two_rates', 'on_new_data', 'reconfigure', 'add_two_ints_server', 'add_two_ints_client',
+    'pipeline', 'two_rates', 'on_new_data', 'reconfigure', 'lookout', 'add_two_ints_server', 'add_two_ints_client',
     'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener', 'lockstep']
 
 
@@ -2865,6 +2865,27 @@ def test_a_tool_in_every_language_sees_the_domain_as_crom_does(processes):
         processes.stop()
         shutil.rmtree(shm, ignore_errors=True)
 
+
+
+def test_a_step_sees_the_domain_without_waiting(processes):
+    # lookout asks in a step and takes the answer in a later one (D-151). Rust, C++ and Python.
+    shm = pathlib.Path(f'/dev/shm/crom-lookout-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 38)
+    try:
+        for language, suffix in NOT_ADA_LANGUAGES.items():
+            tag = f'lookout-{language}'
+            log = processes.start(tag, [required('crom_examples', 'lookout' + suffix)], env)
+            talker = processes.start(f'talker-{language}', [required('crom_examples', 'talker')], env)
+            wait_until(lambda: '/chatter' in log.read_text(errors='replace'), f'{language}: the topic', [log, talker])
+            processes.interrupt(f'talker-{language}')
+            before = len(log.read_text(errors='replace'))
+            wait_until(lambda: len(log.read_text(errors='replace')) > before, f'{language}: it goes', [log])
+            assert processes.interrupt(tag) == 0, log.read_text(errors='replace')
+            assert 'not seen' not in log.read_text(errors='replace')
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
 
 
 def test_ctrl_c_stops_a_talker_and_a_listener_in_order_in_every_language(processes):
