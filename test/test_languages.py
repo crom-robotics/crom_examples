@@ -1083,6 +1083,76 @@ def test_a_component_with_two_activities():
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_component_written_as_a_class_in_every_language():
+    # D-157: a class (a struct in Rust, a derived type in Ada) whose step is a method.
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+        shm = pathlib.Path(f'/dev/shm/crom-inheritance-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'inheritance' + suffix), '11'],
+                env=domain_env(shm, 40), capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            said = [line for line in done.stderr.splitlines() + done.stdout.splitlines() if '[my_crom_node]: ' in line]
+            assert len(said) == 1 and 'cycle 10, x = 11' in said[0], what
+            assert '11 steps' in done.stdout or 'steps=11' in done.stdout, what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_a_class_whose_activities_are_its_methods_in_every_language():
+    # D-157: two activities of one component, each step a method of it.
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+        shm = pathlib.Path(f'/dev/shm/crom-inheritance-activities-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'inheritance_activities' + suffix), '2'],
+                env=domain_env(shm, 41), capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            text = done.stdout + done.stderr
+            reports = [line.split('[my_crom_node]: ')[1] for line in text.splitlines() if '[my_crom_node]: report' in line]
+            assert [r.split(',')[0] for r in reports] == ['report 1', 'report 2'], what
+            # A second at 10 Hz between the two reports: x grew by about ten.
+            first, second = (float(r.split('x = ')[1]) for r in reports)
+            assert 5 <= second - first <= 15, what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_a_class_with_a_life_cycle_starts_again_when_activated_in_every_language(processes):
+    # D-157: x goes back to 0.0 each time the component becomes active.
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+        shm = pathlib.Path(f'/dev/shm/crom-inheritance-lifecycle-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 42)
+
+        def crom_command(*arguments, env=env):
+            done = subprocess.run(
+                [required('bin', 'crom'), 'lifecycle', *arguments], env=env,
+                capture_output=True, text=True, timeout=TIMEOUT)
+            return done.returncode, (done.stdout + done.stderr).strip()
+
+        try:
+            tag = f'inheritance-lifecycle-{language}'
+            log = processes.start(tag, [required('crom_examples', 'inheritance_lifecycle' + suffix), '40'], env)
+            wait_until(lambda: len(lines_with(log, 'x = ')) >= 1, f'the {language} class to count', [log])
+            assert crom_command('set', '/my_crom_node', 'deactivate')[0] == 0
+            assert crom_command('set', '/my_crom_node', 'activate')[0] == 0
+            assert processes.by_tag[tag].wait(timeout=20) == 0
+            text = log.read_text()
+            assert text.count('active: x = 0.0') == 2, f'{language}:\n{text}'
+            # After the second activation it counts from 0.0 again: x is less than the cycle.
+            last = lines_with(log, 'cycle ')[-1].split('[my_crom_node]: ')[1]
+            cycle, x = int(last.split(',')[0].split()[1]), float(last.split('x = ')[1])
+            assert x < cycle, f'{language}:\n{text}'
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_costmap_guarded_between_two_activities():
     # Large state in place (D-98): not in Python, whose lock already serializes everything.
     for language, suffix in {n: s for n, s in LANGUAGES.items() if n != 'python'}.items():
