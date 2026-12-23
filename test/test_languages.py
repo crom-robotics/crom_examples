@@ -2563,6 +2563,36 @@ def test_a_switchboard_in_every_language_moves_a_server_while_it_runs(processes)
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_a_console_in_every_language_manages_a_component_without_being_one(processes):
+    # D-149: a tool that is not a component describes the parameters of a running one, takes
+    # it through its life cycle, and the audit trail says it was done for its actor.
+    shm = pathlib.Path(f'/dev/shm/crom-console-{os.getpid()}')
+    shutil.rmtree(shm, ignore_errors=True)
+    env = domain_env(shm, 159)
+    try:
+        robot = processes.start('robot', [required('crom_examples', 'reconfigure')], env)
+        ready = lambda: subprocess.run([required('crom_examples', 'console'), '/robot'], env=env,  # noqa: E731
+                                       capture_output=True, text=True, timeout=TIMEOUT).returncode == 0
+        wait_until(ready, 'the robot to answer', [robot])
+        for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+            console = required('crom_examples', 'console' + suffix)
+            mine = {**env, 'CROM_ACTOR': f'console:{language}'}
+            for transition in ['deactivate', 'activate']:
+                done = subprocess.run([console, '/robot', transition], env=mine, capture_output=True, text=True,
+                                      timeout=TIMEOUT)
+                assert done.returncode == 0, f'{language}: {done.stdout}{done.stderr}'
+                described, said, audit = done.stdout.splitlines()
+                assert '"node":"/robot"' in described and '"name":"rate"' in described, f'{language}: {described}'
+                assert said == f'/robot {transition}: done', f'{language}: {said}'
+                assert '"op":"transition"' in audit and f'"actor":"console:{language}"' in audit, f'{language}: {audit}'
+            # A component that is not there: said, and a failure.
+            failed = subprocess.run([console, '/ghost'], env=mine, capture_output=True, text=True, timeout=TIMEOUT)
+            assert failed.returncode == 1 and '/ghost' in failed.stderr, f'{language}: {failed.stderr}'
+    finally:
+        processes.stop()
+        shutil.rmtree(shm, ignore_errors=True)
+
+
 @pytest.mark.skipif(executable('rmw_zenoh_cpp', 'rmw_zenohd') is None, reason='needs rmw_zenoh_cpp (its router)')
 def test_crom_remap_rewires_running_components_of_every_language(processes):
     # The hot remapping of the command line (crom remap), on components of every language

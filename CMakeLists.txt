@@ -62,6 +62,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/tf_broadcaster
   ${CROM_EXAMPLES_OUT}/tf_listener
   ${CROM_EXAMPLES_OUT}/switchboard
+  ${CROM_EXAMPLES_OUT}/console
   ${CROM_EXAMPLES_OUT}/watchdog
   ${CROM_EXAMPLES_OUT}/memory
   ${CROM_EXAMPLES_OUT}/camera
@@ -103,7 +104,7 @@ foreach(program fibonacci_action_server fibonacci_action_client)
 endforeach()
 
 # Transforms need no message type of their own, and neither does a program that only counts.
-foreach(program tf_broadcaster tf_listener two_rates on_new_data reconfigure lookout group switchboard watchdog lockstep costmap_guard
+foreach(program tf_broadcaster tf_listener two_rates on_new_data reconfigure lookout group switchboard console watchdog lockstep costmap_guard
     supervisor
     look_around type_info clock_pin)
   add_executable(${program}_cpp cpp/${program}.cpp)
@@ -142,7 +143,7 @@ foreach(program talker local_talker checked_talker guarded_listener listener rel
     add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
     watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around raw_relay
-    type_info clock_pin deadman on_new_data reconfigure lookout)
+    type_info clock_pin deadman on_new_data reconfigure lookout console)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -171,7 +172,7 @@ if(crom_ts_AVAILABLE)
   foreach(program talker listener add_two_ints_server add_two_ints_client
       fibonacci_action_server fibonacci_action_client cruise tf_broadcaster tf_listener switchboard mode_manager
       activities group supervisor motor look_around type_info clock_pin deadman checked_talker guarded_listener watchdog
-      local_talker memory metronome heater relay raw_relay camera lockstep ordered rover two_rates lookout)
+      local_talker memory metronome heater relay raw_relay camera lockstep ordered rover two_rates lookout console)
     if(types_${program})
       crom_ts_add_program(${program}_ts ts/${program}.ts TYPES ${types_${program}})
     else()
@@ -235,9 +236,11 @@ if(crom_ada_AVAILABLE)
     crom_ada_add_executable(${program}_ada ada/${program}.adb)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()
-  # Without messages either: it rewires others from outside.
-  crom_ada_add_executable(switchboard_ada ada/switchboard.adb)
-  install(PROGRAMS ${switchboard_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  # Without messages either: they rewire and manage others from outside.
+  foreach(program switchboard console)
+    crom_ada_add_executable(${program}_ada ada/${program}.adb)
+    install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
+  endforeach()
   # A watchdog on the deadline, without messages too.
   crom_ada_add_executable(watchdog_ada ada/watchdog.adb)
   install(PROGRAMS ${watchdog_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
