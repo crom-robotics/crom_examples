@@ -41,10 +41,8 @@ class MyCromNode(crom.Component):
         self.x = 1.0
         self._reports = reports
         # The step of each activity is a method of this object.
-        self.activities = [
-            self.activity('count', self.count, hz=10.0),
-            self.activity('report', self.report, hz=1.0),
-        ]
+        self.activity('count', self.count, hz=10.0)
+        self.activity('report', self.report, hz=1.0)
 
     def count(self, cycle):
         self.x += 1.0
@@ -58,7 +56,7 @@ class MyCromNode(crom.Component):
 def main():
     reports = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else None
     node = MyCromNode(reports)
-    print(crom.run(node, node.activities), flush=True)
+    print(crom.run(node), flush=True)
 
 
 if __name__ == '__main__':

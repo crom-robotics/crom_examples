@@ -74,21 +74,22 @@ int main(int argc, char ** argv)
       }
     };
 
-  crom::Sequence sequence;
-  if (reverse) {
-    sequence.add(controller, crom::Inputs(filtered_in), decide);
-    sequence.add(filter, crom::Inputs(raw_in), pass);
-    sequence.add(sensor, read);
-  } else {
-    sequence.add(sensor, read);
-    sequence.add(filter, crom::Inputs(raw_in), pass);
-    sequence.add(controller, crom::Inputs(filtered_in), decide);
-  }
   auto schedule = crom::Schedule::hz(10.0);
   if (cycles > 0) {
     schedule.max_cycles(cycles);
   }
-  const auto report = sequence.run(schedule);
+  // A chain: steps of several components, in order, in one thread.
+  crom::Activity chain("pipeline", schedule);
+  if (reverse) {
+    chain.add(controller, crom::Inputs(filtered_in), decide);
+    chain.add(filter, crom::Inputs(raw_in), pass);
+    chain.add(sensor, read);
+  } else {
+    chain.add(sensor, read);
+    chain.add(filter, crom::Inputs(raw_in), pass);
+    chain.add(controller, crom::Inputs(filtered_in), decide);
+  }
+  const auto report = crom::run(chain).chains.at(0);
   std::cout << "Stopped: " << report.whole.steps << " cycles, longest " << report.whole.max_step.count() / 1000 <<
     " us" << std::endl;
   return 0;

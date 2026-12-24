@@ -122,9 +122,8 @@ begin
    end if;
    Node.Create ("my_crom_node");
    Main.Create (Node, "main", (Period => 0.1, Max_Cycles => Cycles, others => <>), None, Node.Stepping'Access);
-   Crom.Activities.Run
-     (Node, (1 => Main'Unchecked_Access), Crom.Activities.No_Sequences, Reports,
-      On_Transition => Node.Changing'Access);
+   Node.Set_On_Transition (Node.Changing'Access);
+   Crom.Activities.Run (Node, Reports);
    Ada.Text_IO.Put_Line (Image (Reports (1).Steps) & " steps, " & Image (Reports (1).Deadline_Misses) & " late");
 exception
    when Error : others =>

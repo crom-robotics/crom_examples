@@ -12,12 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// A component with a fast loop and a slow one: `ros2 run crom_examples two_rates_cpp`.
+// A component with a fast chain and a slow activity: `ros2 run crom_examples two_rates_cpp`.
 //
 // A controller that plans five times per second, and commands fifty times per second on
 // what a sensor reads a hundred times per second. CROM makes the threads:
 //
-//     fast, 100 Hz (a loop):     sensor, then controller (its cycles "fast", at 50 Hz)
+//     fast, 100 Hz (a chain):    sensor, then controller (its cycles "fast", at 50 Hz)
 //     plan,   5 Hz (an activity of the controller)
 //
 // One life cycle for all of it, driven by the controller: `crom lifecycle set /controller
@@ -27,7 +27,7 @@
 //     two_rates_cpp 10       stop after 10 plans
 //
 // `crom ps` shows `/controller`, `/controller:plan`, `/controller:fast` and `/sensor`,
-// each with its rate, and the loop each one runs in.
+// each with its rate, and the chain each one runs in.
 
 #include <atomic>
 #include <cstdint>

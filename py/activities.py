@@ -76,11 +76,10 @@ def main():
             cycle.stop()
 
     # What goes with the step is this activity's from now on.
-    control = base.activity('control', control_step, period=0.002,
-                            inputs=[motors, speed_reader, receiver])
-    plan = base.activity('plan', plan_step, hz=10.0, inputs=[speed_writer, sender])
+    base.activity('control', control_step, period=0.002, inputs=[speed_reader, receiver], outputs=[motors])
+    base.activity('plan', plan_step, hz=10.0, outputs=[speed_writer, sender])
     # Both run until one ends (here, plan): the other ends with it.
-    reports = crom.run(base, [control, plan])
+    reports = crom.run(base)
     say(f'Stopped: {reports.activities[1].steps} plans, {reports.activities[0].steps} commands')
 
 

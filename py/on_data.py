@@ -15,15 +15,15 @@
 
 """A stage that runs as soon as data comes, also between the cycles of its loop (CROM D-156).
 
-A lidar (a thread here) publishes /scan every 130 ms, out of step with a sequence of 5 Hz. The
-perception runs on a trigger by data on /scan: the sequence wakes up for it as soon as a scan
+A lidar (a thread here) publishes /scan every 130 ms, out of step with a chain of 5 Hz. The
+perception runs on a trigger by data on /scan: the chain wakes up for it as soon as a scan
 is published, instead of at its next cycle up to 200 ms later. Each line says how long after
 its publication the perception saw the scan::
 
-    5 Hz (a sequence):   perception (on the data of /scan, at most 20 Hz for data)
+    5 Hz (a chain):      perception (on the data of /scan, at most 20 Hz for data)
 
     ros2 run crom_examples on_data_py          until Ctrl-C
-    ros2 run crom_examples on_data_py 10       stop after 10 cycles of the sequence
+    ros2 run crom_examples on_data_py 10       stop after 10 cycles of the chain
 """
 
 import sys
@@ -52,8 +52,8 @@ def main():
 
     perception = crom.Component('perception')
     scan = perception.connect_in(String, '/scan')
-    sequence = crom.Sequence()
-    data = sequence.trigger_on('scans', ['/scan'])
+    chain = crom.Chain('perceive', hz=5.0, max_cycles=cycles)
+    data = chain.trigger_on('scans', ['/scan'])
 
     def perceive(cycle):
         if data.has_new('/scan'):
@@ -62,10 +62,10 @@ def main():
                 late = (time.monotonic_ns() - start) // 1000 - int(message.data)
                 print(f'Scan seen {late / 1000:.1f} ms after it was published', flush=True)
 
-    sequence.add(perception, perceive, inputs=[scan], on=[data], at_most=20.0)
-    whole, stages = sequence.run(hz=5.0, max_cycles=cycles)
+    chain.add(perception, perceive, inputs=[scan], on=[data], at_most=20.0)
+    whole, stages = chain.run_alone()
     done.set()
-    print(f'Stopped: {whole.steps} cycles of the sequence, {stages[0].steps} runs of the perception')
+    print(f'Stopped: {whole.steps} cycles of the chain, {stages[0].steps} runs of the perception')
 
 
 if __name__ == '__main__':

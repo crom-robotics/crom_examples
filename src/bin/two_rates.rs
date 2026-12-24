@@ -12,12 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! A component with a fast loop and a slow one: `ros2 run crom_examples two_rates`.
+//! A component with a fast chain and a slow activity: `ros2 run crom_examples two_rates`.
 //!
 //! A controller that plans five times per second, and commands fifty times per second on
 //! what a sensor reads a hundred times per second. CROM makes the threads:
 //!
-//!     fast, 100 Hz (a loop):     sensor, then controller (its cycles "fast", at 50 Hz)
+//!     fast, 100 Hz (a chain):    sensor, then controller (its cycles "fast", at 50 Hz)
 //!     plan,   5 Hz (an activity of the controller)
 //!
 //! One life cycle for all of it, driven by the controller: `crom lifecycle set /controller
@@ -27,9 +27,9 @@
 //!     two_rates 10       stop after 10 plans
 //!
 //! `crom ps` shows `/controller`, `/controller:plan`, `/controller:fast` and `/sensor`,
-//! each with its rate, and the loop each one runs in.
+//! each with its rate, and the chain each one runs in.
 
-use crom::{Component, Chain, Schedule};
+use crom::{Chain, Component, Schedule};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -40,7 +40,7 @@ fn main() -> Result<(), crom::Error> {
     let controller = Component::new("controller")?;
     let (readings, commands) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
 
-    // The fast loop: the sensor reads, then the controller commands on what it read.
+    // The fast chain: the sensor reads, then the controller commands on what it read.
     let mut fast = Chain::new("fast", Schedule::hz(100.0));
     let read = readings.clone();
     fast.add(&sensor, (), move |_, ()| {

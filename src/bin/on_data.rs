@@ -15,17 +15,17 @@
 //! A stage that runs as soon as data comes, also between the cycles of its loop (CROM D-156):
 //! `ros2 run crom_examples on_data`.
 //!
-//! A lidar (a thread here) publishes /scan every 130 ms, out of step with a sequence of 5 Hz.
-//! The perception runs on a trigger by data on /scan: the sequence wakes up for it as soon as
+//! A lidar (a thread here) publishes /scan every 130 ms, out of step with a chain of 5 Hz.
+//! The perception runs on a trigger by data on /scan: the chain wakes up for it as soon as
 //! a scan is published, instead of at its next cycle up to 200 ms later. Each line says how
 //! long after its publication the perception saw the scan:
 //!
-//!     5 Hz (a sequence):   perception (on the data of /scan, at most 20 Hz for data)
+//!     5 Hz (a chain):      perception (on the data of /scan, at most 20 Hz for data)
 //!
 //!     on_data          until Ctrl-C
-//!     on_data 10       stop after 10 cycles of the sequence
+//!     on_data 10       stop after 10 cycles of the chain
 
-use crom::{Component, Schedule, Sequence};
+use crom::{Chain, Component, Schedule};
 use example_interfaces::msg;
 use std::time::{Duration, Instant};
 
@@ -43,10 +43,15 @@ fn main() -> Result<(), crom::Error> {
 
     let mut perception = Component::new("perception")?;
     let mut scan = perception.connect_in::<msg::String>("/scan")?;
-    let mut sequence = Sequence::new();
-    let data = sequence.trigger_on("scans", &["/scan"])?;
+    let mut schedule = Schedule::hz(5.0);
+    if let Some(cycles) = cycles {
+        schedule = schedule.max_cycles(cycles);
+    }
+    // A chain: steps of several components, in order, in one thread.
+    let mut chain = Chain::new("perceive", schedule);
+    let data = chain.trigger_on("scans", &["/scan"])?;
     let told = data.clone();
-    sequence
+    chain
         .add(&perception, &mut scan, move |_, scan| {
             if told.has_new("/scan") {
                 if let Some(message) = scan.get()? {
@@ -60,12 +65,8 @@ fn main() -> Result<(), crom::Error> {
         .on(&data)
         .at_most(20.0);
 
-    let mut schedule = Schedule::hz(5.0);
-    if let Some(cycles) = cycles {
-        schedule = schedule.max_cycles(cycles);
-    }
-    let report = sequence.run(schedule)?;
+    let report = chain.run_alone()?;
     let runs = report.stages[0].1.steps;
-    println!("Stopped: {} cycles of the sequence, {runs} runs of the perception", report.whole.steps);
+    println!("Stopped: {} cycles of the chain, {runs} runs of the perception", report.whole.steps);
     Ok(())
 }

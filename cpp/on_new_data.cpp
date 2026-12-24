@@ -18,13 +18,13 @@
 // An estimator that would run ten times per second by itself also runs in the very cycle
 // the sensor says it has news, and never more than twenty times per second:
 //
-//     100 Hz (a sequence):   sensor (raises "news"), then estimator (10 Hz, on "news", at most 20 Hz)
+//     100 Hz (a chain):      sensor (raises "news"), then estimator (10 Hz, on "news", at most 20 Hz)
 //
 // News that come too soon wait for the first cycle the estimator may run in; a cycle run for
 // the news puts the next one by the clock a whole period away.
 //
 //     on_new_data_cpp          until Ctrl-C
-//     on_new_data_cpp 100      stop after 100 cycles of the sequence
+//     on_new_data_cpp 100      stop after 100 cycles of the chain
 //
 // `crom trace stats` shows `/estimator:triggered` and `/estimator:deferred`: the cycles run
 // for the news, and the news that had to wait.
@@ -41,13 +41,18 @@ int main(int argc, char ** argv)
   const std::uint64_t cycles = argc > 1 && std::atoll(argv[1]) > 0 ? static_cast<std::uint64_t>(std::atoll(argv[1])) : 0;
   crom::Component sensor("sensor");
   crom::Component estimator("estimator");
-  // The cycle of the sequence (the sensor runs in all of them), that of the latest data,
+  // The cycle of the chain (the sensor runs in all of them), that of the latest data,
   // how many there were, and how many estimates.
   std::uint64_t now = 0, latest = 0, news_count = 0, estimates = 0;
 
-  crom::Sequence sequence;
-  auto news = sequence.trigger("news");
-  sequence.add(
+  auto schedule = crom::Schedule::hz(100.0);
+  if (cycles > 0) {
+    schedule.max_cycles(cycles);
+  }
+  // A chain: steps of several components, in order, in one thread.
+  crom::Activity chain("estimate", schedule);
+  auto news = chain.trigger("news");
+  chain.add(
     sensor, [&](crom::Cycle & cycle) {
       now = cycle.number();
       if (cycle.number() % 3 == 0) {
@@ -56,17 +61,13 @@ int main(int argc, char ** argv)
         news.raise();
       }
     }).raises(news);
-  sequence.add(
+  chain.add(
     estimator, [&](crom::Cycle &) {
       ++estimates;
       std::cout << "Cycle " << now << ": the estimator works on the data of cycle " << latest << std::endl;
     }).hz(10.0).on(news).at_most(20.0);
 
-  auto schedule = crom::Schedule::hz(100.0);
-  if (cycles > 0) {
-    schedule.max_cycles(cycles);
-  }
-  const auto report = sequence.run(schedule);
+  const auto report = crom::run(chain).chains.at(0);
   std::cout << "Stopped: " << report.whole.steps << " cycles, " << estimates << " estimates on " << news_count <<
     " news" << std::endl;
   return 0;

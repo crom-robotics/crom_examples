@@ -155,8 +155,7 @@ begin
    Crom.Activities.Own (To_Plan, Sender);
    Plan.Create (Base, "plan", Crom.Hz (10.0), To_Plan, Planning'Access);
    --  Both run until one ends (here, plan): the other ends with it.
-   Crom.Activities.Run
-     (Base, (Control'Unchecked_Access, Plan'Unchecked_Access), Crom.Activities.No_Sequences, Reports);
+   Crom.Activities.Run (Base, Reports);
    Console.Say
      ("Stopped: " & Image (Reports (2).Steps) & " plans, " & Image (Reports (1).Steps) & " commands");
 exception

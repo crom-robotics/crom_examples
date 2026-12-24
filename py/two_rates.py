@@ -13,12 +13,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""A component with a fast loop and a slow one: ``ros2 run crom_examples two_rates_py``.
+"""A component with a fast chain and a slow activity: ``ros2 run crom_examples two_rates_py``.
 
 A controller that plans five times per second, and commands fifty times per second on what
 a sensor reads a hundred times per second. CROM makes the threads::
 
-    fast, 100 Hz (a loop):     sensor, then controller (its cycles "fast", at 50 Hz)
+    fast, 100 Hz (a chain):    sensor, then controller (its cycles "fast", at 50 Hz)
     plan,   5 Hz (an activity of the controller)
 
 One life cycle for all of it, driven by the controller: ``crom lifecycle set /controller
@@ -28,7 +28,7 @@ deactivate`` stops both, with no step in progress while it happens.
     two_rates_py 10       stop after 10 plans
 
 ``crom ps`` shows ``/controller``, ``/controller:plan``, ``/controller:fast`` and
-``/sensor``, each with its rate, and the loop each one runs in.
+``/sensor``, each with its rate, and the chain each one runs in.
 """
 
 import sys
@@ -49,8 +49,8 @@ def main():
     def command(_cycle):
         counts['commands'] += 1
 
-    # The fast loop: the sensor reads, then the controller commands on what it read.
-    fast = crom.Loop('fast', hz=100.0)
+    # The fast chain: the sensor reads, then the controller commands on what it read.
+    fast = crom.Chain('fast', hz=100.0)
     fast.add(sensor, read)
     # The controller in other cycles than its main ones: half as often as the sensor.
     fast.add(controller, command, cycle='fast', hz=50.0)
@@ -63,11 +63,11 @@ def main():
             cycle.stop()
 
     # The slow part: an activity of the controller.
-    planning = controller.activity('plan', plan, hz=5.0)
+    controller.activity('plan', plan, hz=5.0)
 
     # Both run until one ends (here, plan): the other ends with it.
-    reports = crom.run(controller, [planning], [fast])
-    _whole, stages = reports.loops[0]
+    reports = crom.run(controller, fast)
+    _whole, stages = reports.chains[0]
     print(
         f'Stopped: {reports.activities[0].steps} plans, {stages[1].steps} commands on '
         f'{stages[0].steps} readings', flush=True)

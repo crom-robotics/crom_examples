@@ -14,15 +14,15 @@
 
 // A robot that configures itself again without ending its run: `ros2 run crom_examples reconfigure_cpp`.
 //
-// A planner runs in a loop of 100 Hz at the rate its configuration says: the parameter
+// A planner runs in a chain of 100 Hz at the rate its configuration says: the parameter
 // `rate`, 5 Hz. After a second the robot finds that it is too slow and asks for a moment
 // with no step in progress; in it, it goes down, sets the parameter, and comes up again.
-// The loop goes on as it was, and the planner runs at its new rate:
+// The chain goes on as it was, and the planner runs at its new rate:
 //
-//     100 Hz (a loop):   watch (asks for the change in its cycle 100), then plan (at `rate`)
+//     100 Hz (a chain):  watch (asks for the change in its cycle 100), then plan (at `rate`)
 //
 //     reconfigure_cpp          until Ctrl-C
-//     reconfigure_cpp 200      stop after 200 cycles of the loop
+//     reconfigure_cpp 200      stop after 200 cycles of the chain
 //
 // `crom lifecycle set /robot ...` asked from outside meanwhile waits for the change.
 

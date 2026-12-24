@@ -25,7 +25,7 @@
 //!
 //! `crom ps` shows the three components, and `crom trace gantt` their steps in order.
 
-use crom::{Component, Schedule, Sequence};
+use crom::{Chain, Component, Schedule};
 use example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
@@ -42,18 +42,23 @@ fn main() -> Result<(), crom::Error> {
     let mut filtered = filter.connect_out::<msg::String>("/filtered")?;
     let mut filtered_in = controller.connect_in::<msg::String>("/filtered")?;
 
-    let mut sequence = Sequence::new();
+    let mut schedule = Schedule::hz(10.0);
+    if let Some(cycles) = cycles.filter(|c| *c > 0) {
+        schedule = schedule.max_cycles(cycles);
+    }
+    // A chain: steps of several components, in order, in one thread.
+    let mut chain = Chain::new("pipeline", schedule);
     // The steps, in the order they are added. Each reading is the number of its cycle.
     macro_rules! add_sensor {
         () => {
-            sequence.add(&sensor, &mut raw, |ctx, raw| {
+            chain.add(&sensor, &mut raw, |ctx, raw| {
                 raw.set(&msg::String { data: ctx.number().to_string().into() }).map(|_| ())
             })?
         };
     }
     macro_rules! add_filter {
         () => {
-            sequence.add(&filter, (&mut raw_in, &mut filtered), |_, (raw_in, filtered)| {
+            chain.add(&filter, (&mut raw_in, &mut filtered), |_, (raw_in, filtered)| {
                 if let Some(reading) = raw_in.get()? {
                     filtered.set(reading)?;
                 }
@@ -63,7 +68,7 @@ fn main() -> Result<(), crom::Error> {
     }
     macro_rules! add_controller {
         () => {
-            sequence.add(&controller, &mut filtered_in, |ctx, filtered_in| {
+            chain.add(&controller, &mut filtered_in, |ctx, filtered_in| {
                 if let Some(reading) = filtered_in.get()? {
                     let read_in: u64 = reading.data.parse().unwrap_or(0);
                     let age = ctx.number().saturating_sub(read_in);
@@ -83,11 +88,7 @@ fn main() -> Result<(), crom::Error> {
         add_controller!();
     }
 
-    let mut schedule = Schedule::hz(10.0);
-    if let Some(cycles) = cycles.filter(|c| *c > 0) {
-        schedule = schedule.max_cycles(cycles);
-    }
-    let report = sequence.run(schedule)?;
+    let report = chain.run_alone()?;
     println!("Stopped: {} cycles, longest {} us", report.whole.steps, report.whole.max_step.as_micros());
     Ok(())
 }

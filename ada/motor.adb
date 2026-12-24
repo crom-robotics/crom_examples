@@ -208,9 +208,10 @@ begin
    Teleop.Create ("teleop", Crom.Hz (10.0), To_Teleop, Asking'Access);
    Crom.Activities.Own (To_Report, State_Reader);
    Report.Create ("report", Crom.Hz (10.0), To_Report, Reporting'Access);
+   Crom.Activities.Set_On_Transition (Brakes'Access);
    Crom.Activities.Run
-     ((Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access), Done,
-      Start => Crom.Active, On_Transition => Brakes'Access);
+     (Crom.Activities.Activity_List'(Control'Unchecked_Access, Teleop'Unchecked_Access, Report'Unchecked_Access),
+      Done);
    Console.Say
      ("Stopped: " & Image (Done (1).Steps) & " control steps, " & Image (Done (1).Deadline_Misses) & " late");
 exception

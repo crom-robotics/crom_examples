@@ -19,13 +19,13 @@ A sensor looked at a hundred times per second has new data in one cycle of every
 An estimator that would run ten times per second by itself also runs in the very cycle
 the sensor says it has news, and never more than twenty times per second::
 
-    100 Hz (a sequence):   sensor (raises "news"), then estimator (10 Hz, on "news", at most 20 Hz)
+    100 Hz (a chain):      sensor (raises "news"), then estimator (10 Hz, on "news", at most 20 Hz)
 
 News that come too soon wait for the first cycle the estimator may run in; a cycle run for
 the news puts the next one by the clock a whole period away.
 
     on_new_data_py          until Ctrl-C
-    on_new_data_py 100      stop after 100 cycles of the sequence
+    on_new_data_py 100      stop after 100 cycles of the chain
 
 ``crom trace stats`` shows ``/estimator:triggered`` and ``/estimator:deferred``: the cycles run
 for the news, and the news that had to wait.
@@ -40,12 +40,12 @@ def main():
     numbers = [int(a) for a in sys.argv[1:] if a.isdigit() and int(a) > 0]
     sensor = crom.Component('sensor')
     estimator = crom.Component('estimator')
-    # The cycle of the sequence (the sensor runs in all of them), that of the latest data,
+    # The cycle of the chain (the sensor runs in all of them), that of the latest data,
     # how many there were, and how many estimates.
     counts = {'now': 0, 'latest': 0, 'news': 0, 'estimates': 0}
 
-    sequence = crom.Sequence()
-    news = sequence.trigger('news')
+    chain = crom.Chain('estimate', hz=100.0, max_cycles=numbers[0] if numbers else None)
+    news = chain.trigger('news')
 
     def read(cycle):
         counts['now'] = cycle.number
@@ -60,9 +60,9 @@ def main():
             f'Cycle {counts["now"]}: the estimator works on the data of cycle {counts["latest"]}',
             flush=True)
 
-    sequence.add(sensor, read, raises=[news])
-    sequence.add(estimator, estimate, hz=10.0, on=[news], at_most=20.0)
-    whole, _stages = sequence.run(hz=100.0, max_cycles=numbers[0] if numbers else None)
+    chain.add(sensor, read, raises=[news])
+    chain.add(estimator, estimate, hz=10.0, on=[news], at_most=20.0)
+    whole, _stages = chain.run_alone()
     print(
         f'Stopped: {whole.steps} cycles, {counts["estimates"]} estimates on {counts["news"]} news',
         flush=True)

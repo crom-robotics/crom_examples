@@ -15,15 +15,15 @@
 // A stage that runs as soon as data comes, also between the cycles of its loop (CROM D-156):
 // `ros2 run crom_examples on_data_cpp`.
 //
-// A lidar (a thread here) publishes /scan every 130 ms, out of step with a sequence of 5 Hz.
-// The perception runs on a trigger by data on /scan: the sequence wakes up for it as soon as a
+// A lidar (a thread here) publishes /scan every 130 ms, out of step with a chain of 5 Hz.
+// The perception runs on a trigger by data on /scan: the chain wakes up for it as soon as a
 // scan is published, instead of at its next cycle up to 200 ms later. Each line says how long
 // after its publication the perception saw the scan:
 //
-//     5 Hz (a sequence):   perception (on the data of /scan, at most 20 Hz for data)
+//     5 Hz (a chain):      perception (on the data of /scan, at most 20 Hz for data)
 //
 //     on_data_cpp          until Ctrl-C
-//     on_data_cpp 10       stop after 10 cycles of the sequence
+//     on_data_cpp 10       stop after 10 cycles of the chain
 
 #include <atomic>
 #include <chrono>
@@ -61,9 +61,14 @@ int main(int argc, char ** argv)
 
   crom::Component perception("perception");
   auto scan = perception.connect_in<String>("/scan");
-  crom::Sequence sequence;
-  const crom::TopicTrigger data = sequence.trigger("scans", {"/scan"});
-  sequence.add(
+  auto schedule = crom::Schedule::hz(5.0);
+  if (cycles > 0) {
+    schedule.max_cycles(cycles);
+  }
+  // A chain: steps of several components, in order, in one thread.
+  crom::Activity chain("perceive", schedule);
+  const crom::TopicTrigger data = chain.trigger("scans", {"/scan"});
+  chain.add(
     perception, crom::Inputs(scan), [&](crom::Cycle &) {
       if (data.has_new("/scan")) {
         if (auto message = scan.get()) {
@@ -73,14 +78,10 @@ int main(int argc, char ** argv)
       }
     }).on(data).at_most(20.0);
 
-  auto schedule = crom::Schedule::hz(5.0);
-  if (cycles > 0) {
-    schedule.max_cycles(cycles);
-  }
-  const auto report = sequence.run(schedule);
+  const auto report = crom::run(chain).chains.at(0);
   done = true;
   publisher.join();
-  std::cout << "Stopped: " << report.whole.steps << " cycles of the sequence, " << report.stages[0].steps <<
+  std::cout << "Stopped: " << report.whole.steps << " cycles of the chain, " << report.stages[0].steps <<
     " runs of the perception" << std::endl;
   return 0;
 }

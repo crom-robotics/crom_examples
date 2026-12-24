@@ -123,8 +123,7 @@ begin
    Counter.Create (Node, "count", Crom.Hz (10.0), None, Node.Counting'Access);
    Teller.Create (Node, "report", Crom.Hz (1.0), Also, Node.Saying'Access);
    --  Both run until one ends (here, report): the other ends with it.
-   Crom.Activities.Run
-     (Node, (Counter'Unchecked_Access, Teller'Unchecked_Access), Crom.Activities.No_Sequences, Reports);
+   Crom.Activities.Run (Node, Reports);
    Ada.Text_IO.Put_Line (Image (Reports (1).Steps) & " counts, " & Image (Reports (2).Steps) & " reports");
 exception
    when Error : others =>

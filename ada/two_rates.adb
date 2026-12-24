@@ -12,7 +12,7 @@
 --  See the License for the specific language governing permissions and
 --  limitations under the License.
 
---  A fast loop and a slow activity, in tasks CROM makes: `ros2 run crom_examples two_rates_ada`.
+--  A fast chain and a slow activity, in tasks CROM makes: `ros2 run crom_examples two_rates_ada`.
 --
 --  A sequence `fast` at 100 Hz runs a sensor and then the controller's `fast` cycles at
 --  50 Hz; the controller also plans at 5 Hz in an activity of its own. Nobody writes a
@@ -21,7 +21,7 @@
 --      two_rates_ada         until Ctrl-C
 --      two_rates_ada 6       stop after 6 plans
 --
---  `crom ps` shows /sensor and /controller:fast in the loop, and /controller:plan.
+--  `crom ps` shows /sensor and /controller:fast in the chain, and /controller:plan.
 
 with Ada.Command_Line;
 with Ada.Exceptions;
@@ -37,7 +37,7 @@ procedure Two_Rates is
    function Image (N : Interfaces.Unsigned_64) return String is
      (Ada.Strings.Fixed.Trim (Interfaces.Unsigned_64'Image (N), Ada.Strings.Left));
 
-   --  One line at a time: the loop and the activity print from their own tasks.
+   --  One line at a time: the chain and the activity print from their own tasks.
    protected Console is
       procedure Say (Line : String);
    end Console;
@@ -92,7 +92,7 @@ procedure Two_Rates is
    Plan_Ports : Crom.Activities.Port_Set;
    Fast       : aliased Crom.Activities.Sequence;
    Plan       : aliased Crom.Activities.Activity;
-   --  The plan, then the loop: its whole and its two components.
+   --  The plan, then the chain: its whole and its two components.
    Reports    : Crom.Activities.Report_List (1 .. 4);
 
 begin
@@ -107,14 +107,14 @@ begin
    end loop;
    Crom.Create (Sensor, "sensor");
    Crom.Create (Controller, "controller");
-   --  The fast loop: the sensor reads, then the controller commands, half as often.
+   --  The fast chain: the sensor reads, then the controller commands, half as often.
    Fast.Create ("fast", Crom.Hz (100.0));
    Fast.Add (Sensor, None, Reading'Access);
    Fast.Add (Controller, Also_None, Commanding'Access, Cycle_Name => "fast", Period => 0.02);
    --  The slow part: an activity of the controller.
    Plan.Create (Controller, "plan", Crom.Hz (5.0), Plan_Ports, Planning'Access);
    --  Both run until one ends (here, plan): the other ends with it.
-   Crom.Activities.Run (Controller, (1 => Plan'Unchecked_Access), (1 => Fast'Unchecked_Access), Reports);
+   Crom.Activities.Run (Controller, (1 => Fast'Unchecked_Access), Reports);
    Console.Say
      ("Stopped: " & Image (Reports (1).Steps) & " plans, " & Image (Reports (4).Steps) & " commands on "
       & Image (Reports (3).Steps) & " readings");

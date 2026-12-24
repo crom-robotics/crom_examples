@@ -63,10 +63,11 @@ def main():
                 f'({cycle.number - read_in} cycles old)', flush=True)
 
     stages = [(sensor, read, []), (filter_, pass_on, [raw_in]), (controller, decide, [filtered_in])]
-    sequence = crom.Sequence()
+    # A chain: the steps of the three, in this order, in one thread.
+    chain = crom.Chain('pipeline', hz=10.0, max_cycles=numbers[0] if numbers else None)
     for component, step, inputs in (reversed(stages) if reverse else stages):
-        sequence.add(component, step, inputs=inputs)
-    whole, _stages = sequence.run(hz=10.0, max_cycles=numbers[0] if numbers else None)
+        chain.add(component, step, inputs=inputs)
+    whole, _stages = chain.run_alone()
     print(f'Stopped: {whole.steps} cycles, longest {whole.max_step * 1e6:.0f} us', flush=True)
 
 

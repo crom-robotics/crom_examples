@@ -18,62 +18,68 @@
 //! An estimator that would run ten times per second by itself also runs in the very cycle
 //! the sensor says it has news, and never more than twenty times per second:
 //!
-//!     100 Hz (a sequence):   sensor (raises "news"), then estimator (10 Hz, on "news", at most 20 Hz)
+//!     100 Hz (a chain):      sensor (raises "news"), then estimator (10 Hz, on "news", at most 20 Hz)
 //!
 //! News that come too soon wait for the first cycle the estimator may run in; a cycle run for
 //! the news puts the next one by the clock a whole period away.
 //!
 //!     on_new_data          until Ctrl-C
-//!     on_new_data 100      stop after 100 cycles of the sequence
+//!     on_new_data 100      stop after 100 cycles of the chain
 //!
 //! `crom trace stats` shows `/estimator:triggered` and `/estimator:deferred`: the cycles run
 //! for the news, and the news that had to wait.
 
-use crom::{Component, Schedule, Sequence};
-use std::cell::Cell;
-use std::rc::Rc;
+use crom::{Chain, Component, Schedule};
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::sync::Arc;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
     let cycles: Option<u64> = std::env::args().skip(1).find_map(|a| a.parse().ok()).filter(|n| *n > 0);
     let sensor = Component::new("sensor")?;
     let estimator = Component::new("estimator")?;
-    // The cycle of the sequence (the sensor runs in all of them), that of the latest data,
+    // The cycle of the chain (the sensor runs in all of them), that of the latest data,
     // how many there were, and how many estimates.
-    let now = Rc::new(Cell::new(0u64));
+    let now = Arc::new(AtomicU64::new(0));
     let (latest, news_count, estimates) =
-        (Rc::new(Cell::new(0u64)), Rc::new(Cell::new(0u64)), Rc::new(Cell::new(0u64)));
+        (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
 
-    let mut sequence = Sequence::new();
-    let news = sequence.trigger("news");
+    let mut schedule = Schedule::hz(100.0);
+    if let Some(cycles) = cycles {
+        schedule = schedule.max_cycles(cycles);
+    }
+    // A chain: steps of several components, in order, in one thread.
+    let mut chain = Chain::new("estimate", schedule);
+    let news = chain.trigger("news");
     let (raiser, data, count, at) = (news.clone(), latest.clone(), news_count.clone(), now.clone());
-    sequence
+    chain
         .add(&sensor, (), move |ctx, ()| {
-            at.set(ctx.number());
+            at.store(ctx.number(), Relaxed);
             if ctx.number() % 3 == 0 {
-                data.set(ctx.number());
-                count.set(count.get() + 1);
+                data.store(ctx.number(), Relaxed);
+                count.fetch_add(1, Relaxed);
                 raiser.raise()?;
             }
             Ok(())
         })?
         .raises(&news);
     let (data, count) = (latest.clone(), estimates.clone());
-    sequence
+    chain
         .add(&estimator, (), move |_, ()| {
-            count.set(count.get() + 1);
-            println!("Cycle {}: the estimator works on the data of cycle {}", now.get(), data.get());
+            count.fetch_add(1, Relaxed);
+            println!("Cycle {}: the estimator works on the data of cycle {}", now.load(Relaxed), data.load(Relaxed));
             Ok(())
         })?
         .hz(10.0)
         .on(&news)
         .at_most(20.0);
 
-    let mut schedule = Schedule::hz(100.0);
-    if let Some(cycles) = cycles {
-        schedule = schedule.max_cycles(cycles);
-    }
-    let report = sequence.run(schedule)?;
-    println!("Stopped: {} cycles, {} estimates on {} news", report.whole.steps, estimates.get(), news_count.get());
+    let report = chain.run_alone()?;
+    println!(
+        "Stopped: {} cycles, {} estimates on {} news",
+        report.whole.steps,
+        estimates.load(Relaxed),
+        news_count.load(Relaxed)
+    );
     Ok(())
 }

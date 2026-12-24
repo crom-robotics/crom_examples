@@ -149,7 +149,7 @@ begin
    --  Painting a row never takes 1 ms: a longer hold is counted and said.
    Costmaps.Set_Max_Hold (Grid, 0.001);
    --  Both run until one ends (here, map): the other ends with it.
-   Crom.Activities.Run (Base, (Map'Unchecked_Access, Control'Unchecked_Access), Crom.Activities.No_Sequences, Reports);
+   Crom.Activities.Run (Base, Reports);
    Stats := Costmaps.Statistics (Grid);
    Console.Say
      ("Stopped: " & Image (Reports (1).Steps) & " rows, " & Image (Reports (2).Steps) & " checks; the costmap was used "

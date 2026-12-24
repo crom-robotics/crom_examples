@@ -127,12 +127,13 @@ def main():
 
     control = crom.activity(
         'control', control_step, period=period, deadline=0.001,
-        inputs=[order_reader, state_writer])
-    ros = crom.activity('ros', ros_step, hz=100.0, inputs=[order_writer])
+        inputs=[order_reader], outputs=[state_writer])
+    ros = crom.activity('ros', ros_step, hz=100.0, outputs=[order_writer])
     report = crom.activity('report', report_step, hz=10.0, inputs=[state_reader])
 
     # The life cycle of the process (`crom lifecycle set /ros2_with_crom_py ...`): out of
     # work, braked.
+    @crom.set_on_transition
     def on_transition(transition):
         nonlocal speed
         if transition in ('deactivate', 'shutdown'):
@@ -140,7 +141,7 @@ def main():
         return True
 
     try:
-        done = crom.run([control, ros, report], start='active', on_transition=on_transition)
+        done = crom.run(control, ros, report)
         say(f'Stopped: {done.activities[0].steps} control steps, '
             f'{done.activities[0].deadline_misses} late, {brakes} brakes')
     finally:

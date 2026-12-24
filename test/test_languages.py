@@ -3141,11 +3141,13 @@ def test_a_relay_of_bytes_carries_any_type_as_it_came(processes):
 
 # ---- One execution model (D-161): the examples of it, in the languages that have them ----
 
-D161_LANGUAGES = {'cpp': '_cpp'}
+D161_LANGUAGES = {name: suffix for name, suffix in LANGUAGES.items() if name in ('cpp', 'python', 'ada')}
+# The examples of activities that every language has, Rust too.
+D161_ALL = {name: suffix for name, suffix in LANGUAGES.items() if name in ('rust', 'cpp', 'python', 'ada')}
 
 
 def test_an_activity_woken_by_a_trigger_of_its_component(processes):
-    for language, suffix in D161_LANGUAGES.items():
+    for language, suffix in D161_ALL.items():
         shm = pathlib.Path(f'/dev/shm/crom-trigger-between-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         try:
@@ -3164,7 +3166,7 @@ def test_an_activity_woken_by_a_trigger_of_its_component(processes):
 
 
 def test_one_activity_runs_in_the_main_thread_and_the_other_in_a_thread_of_crom(processes):
-    for language, suffix in D161_LANGUAGES.items():
+    for language, suffix in D161_ALL.items():
         shm = pathlib.Path(f'/dev/shm/crom-calling-thread-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         try:

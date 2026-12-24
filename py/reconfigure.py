@@ -15,15 +15,15 @@
 
 """A robot that configures itself again without ending its run: ``ros2 run crom_examples reconfigure_py``.
 
-A planner runs in a loop of 100 Hz at the rate its configuration says: the parameter
+A planner runs in a chain of 100 Hz at the rate its configuration says: the parameter
 ``rate``, 5 Hz. After a second the robot finds that it is too slow and asks for a moment
 with no step in progress; in it, it goes down, sets the parameter, and comes up again.
-The loop goes on as it was, and the planner runs at its new rate::
+The chain goes on as it was, and the planner runs at its new rate::
 
-    100 Hz (a loop):   watch (asks for the change in its cycle 100), then plan (at `rate`)
+    100 Hz (a chain):  watch (asks for the change in its cycle 100), then plan (at `rate`)
 
     reconfigure_py          until Ctrl-C
-    reconfigure_py 200      stop after 200 cycles of the loop
+    reconfigure_py 200      stop after 200 cycles of the chain
 
 ``crom lifecycle set /robot ...`` asked from outside meanwhile waits for the change.
 """
@@ -58,12 +58,13 @@ def main():
     def plan(_cycle):
         plans[bool(changed)] += 1
 
-    rt = crom.Loop('rt', hz=100.0, max_cycles=numbers[0] if numbers else None)
+    # A chain: steps of the robot, in order, in one thread.
+    rt = crom.Chain('rt', hz=100.0, max_cycles=numbers[0] if numbers else None)
     rt.add(robot, watch, cycle='watch')
     # The rate is asked each time the robot becomes active.
     rt.add(robot, plan, cycle='plan', hz=rate.get)
-    report = crom.run(robot, loops=[rt])
-    whole = report.loops[0][0]
+    report = crom.run(robot, rt)
+    whole = report.chains[0][0]
     print(
         f'Stopped: {whole.steps} cycles, {plans[False]} plans before and {plans[True]} after',
         flush=True)

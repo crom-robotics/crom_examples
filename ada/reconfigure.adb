@@ -14,15 +14,15 @@
 
 --  A robot that configures itself again without ending its run: `ros2 run crom_examples reconfigure_ada`.
 --
---  A planner runs in a loop of 100 Hz at the rate its configuration says: the parameter
+--  A planner runs in a chain of 100 Hz at the rate its configuration says: the parameter
 --  `rate`, 5 Hz. After a second the robot finds that it is too slow and asks for a moment
 --  with no step in progress; in it, it goes down, sets the parameter, and comes up again.
---  The loop goes on as it was, and the planner runs at its new rate:
+--  The chain goes on as it was, and the planner runs at its new rate:
 --
---     100 Hz (a loop):   watch (asks for the change in its cycle 100), then plan (at `rate`)
+--     100 Hz (a chain):  watch (asks for the change in its cycle 100), then plan (at `rate`)
 --
 --      reconfigure_ada          until Ctrl-C
---      reconfigure_ada 200      stop after 200 cycles of the loop
+--      reconfigure_ada 200      stop after 200 cycles of the chain
 --
 --  `crom lifecycle set /robot ...` asked from outside meanwhile waits for the change.
 
@@ -114,7 +114,7 @@ procedure Reconfigure is
    None      : Crom.Activities.Port_Set;
    Rt        : aliased Crom.Activities.Sequence;
    Schedule  : Crom.Schedule := Crom.Hz (100.0);
-   --  The loop: its whole and its two parts.
+   --  The chain: its whole and its two parts.
    Reports   : Crom.Activities.Report_List (1 .. 3);
 
 begin
@@ -133,7 +133,7 @@ begin
    Rt.Add (Robot, None, Watching'Access, Cycle_Name => "watch");
    --  The rate is asked each time the robot becomes active.
    Rt.Add (Robot, None, Planning'Access, Cycle_Name => "plan", Hz_From => Plan_Rate'Access);
-   Crom.Activities.Run (Robot, Crom.Activities.No_Activities, (1 => Rt'Unchecked_Access), Reports);
+   Crom.Activities.Run (Robot, (1 => Rt'Unchecked_Access), Reports);
    Say
      ("Stopped: " & Image (Reports (1).Steps) & " cycles, " & Image (Before) & " plans before and " & Image (After)
       & " after");

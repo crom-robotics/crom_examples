@@ -97,18 +97,19 @@ def main():
 
     # The control loop: every 2 ms, done within 1 ms.
     control = crom.activity(
-        'control', control_step, period=0.002, deadline=0.001, inputs=[receiver, state_writer])
-    teleop = crom.activity('teleop', teleop_step, hz=10.0, inputs=[sender])
+        'control', control_step, period=0.002, deadline=0.001, inputs=[receiver], outputs=[state_writer])
+    teleop = crom.activity('teleop', teleop_step, hz=10.0, outputs=[sender])
     report = crom.activity('report', report_step, hz=10.0, inputs=[state_reader])
 
     # The life cycle of the process (`crom lifecycle set /motor_py ...`): out of work, braked.
+    @crom.set_on_transition
     def on_transition(transition):
         nonlocal speed
         if transition in ('deactivate', 'shutdown'):
             speed = 0.0
         return True
 
-    done = crom.run([control, teleop, report], start='active', on_transition=on_transition)
+    done = crom.run(control, teleop, report)
     say(f'Stopped: {done.activities[0].steps} control steps, '
         f'{done.activities[0].deadline_misses} late')
 
