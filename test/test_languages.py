@@ -981,7 +981,7 @@ def test_an_order_declared_in_the_system_file_runs_processes_of_any_language_in_
 def test_a_component_with_a_fast_loop_and_a_slow_one():
     # A controller that plans in its main cycles and commands in others, half as often as
     # the sensor of its fast sequence reads.
-    # In TypeScript, three runs instead of a loop of stages (every step in the thread of Node).
+    # In TypeScript, three runs instead of a chain of steps (every step in the thread of Node).
     for language, suffix in {**SEQUENCE_LANGUAGES, **TYPESCRIPT}.items():
         shm = pathlib.Path(f'/dev/shm/crom-two-rates-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
@@ -1067,7 +1067,7 @@ def test_a_stage_on_data_sees_each_scan_soon_after_it_is_published():
 
 def test_a_robot_configures_itself_again_without_ending_its_run():
     # Work with no step in progress and a rate that is asked again (D-147): a second at
-    # 5 Hz and a second at 20 Hz, in one loop that never ends. Not in TypeScript.
+    # 5 Hz and a second at 20 Hz, in one chain that never ends. Not in TypeScript.
     for language, suffix in LANGUAGES.items():
         shm = pathlib.Path(f'/dev/shm/crom-reconfigure-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
