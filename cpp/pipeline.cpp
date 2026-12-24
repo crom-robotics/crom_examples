@@ -89,7 +89,7 @@ int main(int argc, char ** argv)
     chain.add(filter, crom::Inputs(raw_in), pass);
     chain.add(controller, crom::Inputs(filtered_in), decide);
   }
-  const auto report = crom::run(chain).chains.at(0);
+  const auto report = chain.run_alone();
   std::cout << "Stopped: " << report.whole.steps << " cycles, longest " << report.whole.max_step.count() / 1000 <<
     " us" << std::endl;
   return 0;

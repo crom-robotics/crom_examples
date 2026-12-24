@@ -67,7 +67,7 @@ int main(int argc, char ** argv)
       std::cout << "Cycle " << now << ": the estimator works on the data of cycle " << latest << std::endl;
     }).hz(10.0).on(news).at_most(20.0);
 
-  const auto report = crom::run(chain).chains.at(0);
+  const auto report = chain.run_alone();
   std::cout << "Stopped: " << report.whole.steps << " cycles, " << estimates << " estimates on " << news_count <<
     " news" << std::endl;
   return 0;

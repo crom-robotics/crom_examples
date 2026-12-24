@@ -78,7 +78,7 @@ int main(int argc, char ** argv)
       }
     }).on(data).at_most(20.0);
 
-  const auto report = crom::run(chain).chains.at(0);
+  const auto report = chain.run_alone();
   done = true;
   publisher.join();
   std::cout << "Stopped: " << report.whole.steps << " cycles of the chain, " << report.stages[0].steps <<
