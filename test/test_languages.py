@@ -1162,7 +1162,8 @@ def test_a_class_with_a_life_cycle_starts_again_when_activated_in_every_language
         try:
             tag = f'inheritance-lifecycle-{language}'
             log = processes.start(tag, [required('crom_examples', 'inheritance_lifecycle' + suffix), '40'], env)
-            wait_until(lambda: len(lines_with(log, 'x = ')) >= 1, f'the {language} class to count', [log])
+            # A step must have counted before the restart, or x keeps up with the cycles.
+            wait_until(lambda: len(lines_with(log, 'cycle ')) >= 1, f'the {language} class to count', [log])
             assert crom_command('set', '/my_crom_node', 'deactivate')[0] == 0
             assert crom_command('set', '/my_crom_node', 'activate')[0] == 0
             assert processes.by_tag[tag].wait(timeout=20) == 0
