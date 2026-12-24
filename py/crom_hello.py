@@ -37,7 +37,8 @@ def main():
         print(f'crom hello: crom ps said: {done.stderr.strip()}', file=sys.stderr)
         return 1
     ps = json.loads(done.stdout)
-    nodes = [n for n in ps['nodes'] if n['alive']]
+    # One line per component: its activities (/component:name) are its own lines in crom ps.
+    nodes = [n for n in ps['nodes'] if n['alive'] and ':' not in n['node']]
     domain = os.environ.get('CROM_DOMAIN', '?')
     if not nodes:
         print(f'Nobody to say hello to in domain {domain}')

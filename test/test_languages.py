@@ -1227,7 +1227,8 @@ def test_a_supervisor_in_every_language_sees_and_asks_another_component(processe
             what = f'{language}:\n{done.stdout}{done.stderr}'
             assert done.returncode == 0, what
             lines = done.stdout.splitlines()
-            assert lines[0] == '/relay: active, 1 cycle(s), the first at 2.0 Hz', what
+            # Its cycles: the one that drives its life cycle and the one of its activity.
+            assert lines[0] == '/relay: active, 2 cycle(s), the first at 2.0 Hz', what
             words = lines[1].split()
             assert lines[1].startswith('/relay (topic): 1 writer(s), ') and 1.0 <= float(words[4]) <= 3.0, what
             assert lines[2:] == ['deactivate: done', '/relay: inactive', 'activate: done'], what
