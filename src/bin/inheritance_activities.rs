@@ -71,7 +71,7 @@ impl MyCromNode {
         count.step((), move |ctx, _| node.count(ctx))?;
         let mut report = node.component.activity("report", Schedule::hz(1.0))?;
         report.step((), move |ctx, _| node.report(ctx, &mut log))?;
-        crom::run(&node.component, vec![count, report])
+        crom::run(&[&node.component], vec![count, report], vec![]).map(|done| done.activities)
     }
 }
 

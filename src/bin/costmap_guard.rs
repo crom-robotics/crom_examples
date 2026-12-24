@@ -77,7 +77,7 @@ fn main() -> Result<(), crom::Error> {
     })?;
 
     // Both run until one ends (here, map): the other ends with it.
-    let reports = crom::run(&base, vec![map, control])?;
+    let reports = crom::run(&[&base], vec![map, control], vec![])?.activities;
     let stats = costmap.stats();
     println!(
         "Stopped: {} rows, {} checks; the costmap was used {} times, waited for {} times (longest {:?}), held \

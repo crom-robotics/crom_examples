@@ -26,7 +26,7 @@
 //!
 //! `crom lifecycle set /robot ...` asked from outside meanwhile waits for the change.
 
-use crom::{Component, Loop, Schedule, State, Transition};
+use crom::{Component, Chain, Schedule, Transition};
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 
@@ -44,7 +44,7 @@ fn main() -> Result<(), crom::Error> {
     if let Some(cycles) = cycles {
         schedule = schedule.max_cycles(cycles);
     }
-    let mut rt = Loop::new("rt", schedule);
+    let mut rt = Chain::new("rt", schedule);
     let (asking, setting, done) = (robot.clone(), rate.clone(), changed.clone());
     rt.add(&robot, (), move |ctx, ()| {
         if ctx.number() == 100 {
@@ -73,10 +73,10 @@ fn main() -> Result<(), crom::Error> {
     // Asked each time the robot becomes active.
     .hz_from(move || *rate.lock().unwrap_or_else(|e| e.into_inner()).get());
 
-    let report = crom::run_all(&*robot, State::Active, |_| Ok(()), vec![], vec![rt])?;
+    let report = crom::run(&[&*robot], vec![], vec![rt])?;
     println!(
         "Stopped: {} cycles, {} plans before and {} after",
-        report.loops[0].whole.steps,
+        report.chains[0].whole.steps,
         plans[0].load(SeqCst),
         plans[1].load(SeqCst)
     );

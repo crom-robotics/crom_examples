@@ -29,7 +29,7 @@
 //! `crom ps` shows `/controller`, `/controller:plan`, `/controller:fast` and `/sensor`,
 //! each with its rate, and the loop each one runs in.
 
-use crom::{Component, Loop, Schedule, State};
+use crom::{Component, Chain, Schedule};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -41,7 +41,7 @@ fn main() -> Result<(), crom::Error> {
     let (readings, commands) = (Arc::new(AtomicU64::new(0)), Arc::new(AtomicU64::new(0)));
 
     // The fast loop: the sensor reads, then the controller commands on what it read.
-    let mut fast = Loop::new("fast", Schedule::hz(100.0));
+    let mut fast = Chain::new("fast", Schedule::hz(100.0));
     let read = readings.clone();
     fast.add(&sensor, (), move |_, ()| {
         read.fetch_add(1, Ordering::Relaxed);
@@ -73,10 +73,10 @@ fn main() -> Result<(), crom::Error> {
     })?;
 
     // Both run until one ends (here, plan): the other ends with it.
-    let reports = crom::run_all(&controller, State::Active, |_| Ok(()), vec![plan], vec![fast])?;
+    let reports = crom::run(&[&controller], vec![plan], vec![fast])?;
     println!(
         "Stopped: {} plans, {} commands on {} readings",
-        reports.activities[0].steps, reports.loops[0].stages[1].1.steps, reports.loops[0].stages[0].1.steps
+        reports.activities[0].steps, reports.chains[0].stages[1].1.steps, reports.chains[0].stages[0].1.steps
     );
     Ok(())
 }

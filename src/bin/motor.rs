@@ -34,7 +34,7 @@
 //!     crom ps                              # /motor:control at 500 Hz, its deadline, late cycles
 //!     crom lifecycle set /motor deactivate # the loop stops, the motor braked
 
-use crom::{Mailbox, Realtime, Schedule, Shared, State, Transition};
+use crom::{Mailbox, Realtime, Schedule, Shared, Transition};
 use example_interfaces::msg;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -104,17 +104,13 @@ fn main() -> Result<(), crom::Error> {
 
     // The life cycle of the process (`crom lifecycle set /motor ...`): out of work, braked.
     let braked = speed.clone();
-    let done = crom::run_managed(
-        me,
-        State::Active,
-        move |transition| {
-            if matches!(transition, Transition::Deactivate | Transition::Shutdown) {
-                braked.store(0f64.to_bits(), Ordering::Relaxed);
-            }
-            Ok(())
-        },
-        vec![control, teleop, report],
-    )?;
+    me.on_transition(move |transition| {
+        if matches!(transition, Transition::Deactivate | Transition::Shutdown) {
+            braked.store(0f64.to_bits(), Ordering::Relaxed);
+        }
+        Ok(())
+    });
+    let done = crom::run(&[me], vec![control, teleop, report], vec![])?.activities;
     println!("Stopped: {} control steps, {} late", done[0].steps, done[0].deadline_misses);
     Ok(())
 }

@@ -76,7 +76,7 @@ fn main() -> Result<(), crom::Error> {
     })?;
 
     // Both run until one ends (here, plan): the other ends with it.
-    let reports = crom::run(&base, vec![control, plan])?;
+    let reports = crom::run(&[&base], vec![control, plan], vec![])?.activities;
     println!("Stopped: {} plans, {} commands", reports[1].steps, reports[0].steps);
     Ok(())
 }
