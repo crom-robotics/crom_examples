@@ -13,27 +13,37 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""The ROS 2 demo talker, as a CROM component in Python.
+"""The ROS 2 demo talker, in CROM.
 
-Writes example_interfaces/msg/String on /chatter once per second. CROM components read
-it through shared memory; ROS 2 nodes, through cromd.
+``ros2 run crom_examples talker_py``
+
+Writes example_interfaces/msg/String on /chatter once per second, in an activity of the
+component (D-161): a method and when it runs. CROM components read it through shared
+memory; ROS 2 nodes, through cromd.
 """
 
 import crom
 
+String = crom.message('example_interfaces/msg/String')
+
+
+class Talker(crom.Component):
+
+    def __init__(self):
+        super().__init__('talker')
+        self.chatter = self.connect_out(String, '/chatter')
+        self.count = 0
+        self.activity('talk', self.talk, hz=1.0, outputs=[self.chatter])
+
+    def talk(self, cycle):
+        self.count += 1
+        message = String(data=f'Hello World: {self.count}')
+        print(f"Publishing: '{message.data}'", flush=True)
+        self.chatter.set(message)
+
 
 def main():
-    String = crom.message('example_interfaces/msg/String')
-    component = crom.Component('talker')
-    chatter = component.connect_out(String, '/chatter')
-    rate = crom.Rate(1.0)
-    count = 0
-    while crom.ok():
-        count += 1
-        message = String(data=f'Hello World: {count}')
-        print(f"Publishing: '{message.data}'", flush=True)
-        chatter.set(message)
-        rate.sleep()
+    crom.run(Talker())
 
 
 if __name__ == '__main__':

@@ -12,10 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// The ROS 2 demo talker, as a CROM component in C++.
+
+// The ROS 2 demo talker, in CROM: `ros2 run crom_examples talker_cpp`.
 //
-// Writes example_interfaces/msg/String on /chatter once per second. CROM components
-// read it through shared memory; ROS 2 nodes, through cromd.
+// Writes example_interfaces/msg/String on /chatter once per second, in an activity of the
+// component (D-161): a method and when it runs. CROM components read it through shared
+// memory; ROS 2 nodes, through cromd.
 
 #include <cstdint>
 #include <iostream>
@@ -24,17 +26,35 @@
 #include "crom/crom.hpp"
 #include "crom/example_interfaces/msg/string.hpp"
 
+using crom::example_interfaces::msg::String;
+
+class Talker : public crom::Component
+{
+public:
+  Talker()
+  : crom::Component("talker")
+  {
+    chatter_ = connect_out<String>("/chatter");
+    activity("talk", crom::hz(1.0).outputs(chatter_), &Talker::talk);
+  }
+
+private:
+  void talk(crom::Cycle &)
+  {
+    message_.data = "Hello World: " + std::to_string(++count_);
+    std::cout << "Publishing: '" << message_.data << "'" << std::endl;
+    chatter_.set(message_);
+  }
+
+  crom::Out<String> chatter_;
+  String message_;
+  std::uint64_t count_ = 0;
+};
+
 int main(int argc, char ** argv)
 {
   crom::init(argc, argv);
-  crom::Component component("talker");
-  auto chatter = component.connect_out<crom::example_interfaces::msg::String>("/chatter");
-  crom::Rate rate(1.0);
-  crom::example_interfaces::msg::String message;
-  for (std::uint64_t count = 1; crom::ok(); ++count) {
-    message.data = "Hello World: " + std::to_string(count);
-    std::cout << "Publishing: '" << message.data << "'" << std::endl;
-    chatter.set(message);
-    rate.sleep();
-  }
+  Talker talker;
+  crom::run(talker);
+  return 0;
 }

@@ -12,27 +12,27 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! The ROS 2 demo talker, as a CROM component.
+//! The ROS 2 demo talker, in CROM: `ros2 run crom_examples talker`.
 //!
-//! Publishes `example_interfaces/msg/String` on `/chatter` once per second.
-//! With `cromd` and a Zenoh router running, `ros2 run demo_nodes_cpp listener`
-//! and `ros2 topic echo /chatter` receive it.
+//! Writes `example_interfaces/msg/String` on `/chatter` once per second, in an activity of
+//! the component (D-161): a step and when it runs. CROM components read it through shared
+//! memory; ROS 2 nodes (`ros2 run demo_nodes_cpp listener`), through cromd.
 
-use crom::{Component, Rate};
+use crom::Component;
 use example_interfaces::msg;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
-    let mut component = Component::new("talker")?;
-    let mut chatter = component.connect_out::<msg::String>("/chatter")?;
-    let mut rate = Rate::new(1.0);
+    let mut talker = Component::new("talker")?;
+    let chatter = talker.connect_out::<msg::String>("/chatter")?;
+    let mut talk = talker.activity("talk", crom::hz(1.0))?;
     let mut count = 0u64;
-    while crom::ok() {
+    talk.step(chatter, move |_, chatter| {
         count += 1;
         let message = msg::String { data: format!("Hello World: {count}") };
         println!("Publishing: '{}'", message.data);
-        chatter.set(&message)?;
-        rate.sleep();
-    }
+        chatter.set(&message).map(|_| ())
+    })?;
+    crom::run(&[&talker], vec![talk], vec![])?;
     Ok(())
 }

@@ -50,6 +50,7 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/two_rates
   ${CROM_EXAMPLES_OUT}/trigger_between
   ${CROM_EXAMPLES_OUT}/calling_thread
+  ${CROM_EXAMPLES_OUT}/on_messages
   ${CROM_EXAMPLES_OUT}/on_new_data
   ${CROM_EXAMPLES_OUT}/on_data
   ${CROM_EXAMPLES_OUT}/reconfigure
@@ -89,7 +90,7 @@ install(PROGRAMS
 # The same programs in C++: `ros2 run crom_examples talker_cpp`, `listener_cpp`...
 foreach(program talker local_talker checked_talker guarded_listener listener relay metronome pipeline ordered heater cruise
     memory activities rover motor deadman inheritance inheritance_lifecycle inheritance_activities on_data
-    listener_class listener_class_trigger talker_class trigger_between calling_thread)
+    on_messages trigger_between calling_thread)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -98,7 +99,7 @@ endforeach()
 crom_watch_allocations(metronome_cpp)
 
 # A service has a type of its own: its request and its response come with it.
-foreach(program add_two_ints_server add_two_ints_client add_two_ints_server_class)
+foreach(program add_two_ints_server add_two_ints_client)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -152,8 +153,7 @@ foreach(program talker local_talker checked_talker guarded_listener listener rel
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
     watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around raw_relay
     type_info clock_pin deadman on_new_data on_data reconfigure lookout console usage_watch inheritance
-    inheritance_lifecycle inheritance_activities listener_class listener_class_trigger talker_class
-    add_two_ints_server_class trigger_between calling_thread)
+    inheritance_lifecycle inheritance_activities on_messages trigger_between calling_thread)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -213,7 +213,7 @@ find_package(crom_ada QUIET)
 set(test_languages "rust:cpp:python")
 if(crom_ada_AVAILABLE)
   foreach(program talker local_talker checked_talker guarded_listener listener relay memory activities ordered
-      pipeline rover motor deadman on_data talker_class listener_class listener_class_trigger trigger_between
+      pipeline rover motor deadman on_data on_messages trigger_between
       calling_thread)
     crom_ada_add_executable(${program}_ada ada/${program}.adb TYPES example_interfaces/msg/String)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
@@ -265,7 +265,7 @@ if(crom_ada_AVAILABLE)
   crom_ada_add_executable(mode_manager_ada ada/mode_manager.adb TYPES std_msgs/msg/String)
   install(PROGRAMS ${mode_manager_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   # Services: the server and the client of the ROS 2 demos.
-  foreach(program add_two_ints_server add_two_ints_client add_two_ints_server_class)
+  foreach(program add_two_ints_server add_two_ints_client)
     crom_ada_add_executable(${program}_ada ada/${program}.adb
       TYPES example_interfaces/srv/AddTwoInts_Request example_interfaces/srv/AddTwoInts_Response)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})

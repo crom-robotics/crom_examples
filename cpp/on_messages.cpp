@@ -12,16 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
-// The ROS 2 demo listener, as a CROM component written as a class, woken by its data.
+// Code that runs when a message comes on either of two topics: `ros2 run crom_examples on_messages_cpp`.
 //
-// Reads example_interfaces/msg/String from /chatter_1 and /chatter_2, whoever writes them:
-// other CROM components through shared memory, or ROS 2 nodes through cromd. Its activity
-// has no clock: it runs as soon as a message comes on either topic (D-156, D-161), and its
-// thread sleeps in between.
+// Like two callbacks of ROS 2, but one step of CROM: it runs as soon as /left or /right has
+// new data, and sees what came on each since its last run. The two never run at the same
+// time, so what they share needs no lock.
 //
-//     listener_class_trigger_cpp        until Ctrl-C
-//     listener_class_trigger_cpp 4      stop after 4 runs
+//     on_messages_cpp        until Ctrl-C
+//     on_messages_cpp 4      stop after 4 runs
 
 #include <cstdint>
 #include <cstdlib>
@@ -37,12 +35,11 @@ class Listener : public crom::Component
 {
 public:
   explicit Listener(std::uint64_t runs)
-  : crom::Component("listener")
+  : crom::Component("on_messages")
   {
-    // Declared empty, connected here (D-160).
-    chatter_1_ = connect_in<String>("/chatter_1");
-    chatter_2_ = connect_in<String>("/chatter_2");
-    auto schedule = crom::on_new_data(chatter_1_, chatter_2_);
+    left_ = connect_in<String>("/left");
+    right_ = connect_in<String>("/right");
+    auto schedule = crom::on_new_data(left_, right_);
     if (runs > 0) {
       schedule.max_cycles(runs);
     }
@@ -50,23 +47,22 @@ public:
   }
 
 private:
-  // Every message that came on both topics since its last run.
   void listen(crom::Cycle &)
   {
-    heard(chatter_1_, "/chatter_1");
-    heard(chatter_2_, "/chatter_2");
+    // Only the one that has news gives something.
+    left_.drain([this](const String & message, const crom::SampleInfo &) {heard("/left", message);});
+    right_.drain([this](const String & message, const crom::SampleInfo &) {heard("/right", message);});
   }
 
-  static void heard(crom::In<String> & input, const std::string & topic)
+  void heard(const std::string & topic, const String & message)
   {
-    input.drain(
-      [&topic](const String & message, const crom::SampleInfo &) {
-        std::cout << "I heard on " << topic << ": [" << message.data << "]" << std::endl;
-      });
+    ++count_;
+    std::cout << "I heard on " << topic << ": [" << message.data << "] (" << count_ << " so far)" << std::endl;
   }
 
-  crom::In<String> chatter_1_;
-  crom::In<String> chatter_2_;
+  crom::In<String> left_;
+  crom::In<String> right_;
+  std::uint64_t count_ = 0;
 };
 
 int main(int argc, char ** argv)
@@ -74,6 +70,6 @@ int main(int argc, char ** argv)
   crom::init(argc, argv);
   const std::uint64_t runs = argc > 1 && std::atoll(argv[1]) > 0 ? static_cast<std::uint64_t>(std::atoll(argv[1])) : 0;
   Listener listener(runs);
-  std::cout << crom::run(listener) << std::endl;
+  crom::run(listener);
   return 0;
 }

@@ -12,28 +12,29 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! The ROS 2 demo service, served by a CROM component: `ros2 run crom_examples add_two_ints_server`.
+//! The ROS 2 demo service server, in CROM: `ros2 run crom_examples add_two_ints_server`.
 //!
-//! Serves `example_interfaces/srv/AddTwoInts` on `/add_two_ints`. There is no callback:
-//! it sleeps until a request arrives (`wait`) and answers it at once.
+//! Answers `/add_two_ints` (example_interfaces/srv/AddTwoInts). Its activity has no clock:
+//! it runs as soon as it is asked (D-161), and its thread sleeps in between.
 
-use crom::Component;
+use crom::{Component, Schedule};
 use example_interfaces::srv::{AddTwoInts, AddTwoInts_Response};
-use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
-    let mut component = Component::new("add_two_ints_server")?;
-    let mut service = component.serve::<AddTwoInts>("/add_two_ints")?;
-    component.info("Ready to add two ints");
-    while crom::ok() {
-        // Sleeps until it is asked: no rate to choose.
-        if service.wait(Duration::from_secs(1))? {
-            service.serve(|request| {
-                component.info(&format!("Incoming request a: {} b: {}", request.a, request.b));
+    let mut adder = Component::new("add_two_ints_server")?;
+    let service = adder.serve::<AddTwoInts>("/add_two_ints")?;
+    let mut log = adder.logger();
+    let mut answer = adder.activity("answer", Schedule::on_requests())?;
+    answer.step(service, move |_, service| {
+        service
+            .serve(|request| {
+                log.info(&format!("Incoming request a: {} b: {}", request.a, request.b));
                 AddTwoInts_Response { sum: request.a.wrapping_add(request.b) }
-            })?;
-        }
-    }
+            })
+            .map(|_| ())
+    })?;
+    adder.info("Ready to add two ints");
+    crom::run(&[&adder], vec![answer], vec![])?;
     Ok(())
 }

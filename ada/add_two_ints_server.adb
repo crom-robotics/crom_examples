@@ -13,15 +13,16 @@
 --  limitations under the License.
 
 
---  The server of the ROS 2 demos, in Ada: `ros2 run crom_examples add_two_ints_server_ada`.
+--  The ROS 2 demo service server, in CROM: `ros2 run crom_examples add_two_ints_server_ada`.
 --
---  Serves example_interfaces/srv/AddTwoInts on /add_two_ints. There is no callback: a hundred
---  times per second its step answers every request that arrived.
+--  Answers /add_two_ints (example_interfaces/srv/AddTwoInts). Its activity has no clock: it
+--  runs as soon as it is asked (D-161), and its task sleeps in between.
 
+with Ada.Command_Line;
 with Ada.Exceptions;
 with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
-with Crom;
+with Crom.Activities;
 with Example_Interfaces.AddTwoInts_Request;
 with Example_Interfaces.AddTwoInts_Response;
 with Example_Interfaces.AddTwoInts_Service;
@@ -31,39 +32,68 @@ procedure Add_Two_Ints_Server is
 
    package Request renames Example_Interfaces.AddTwoInts_Request;
    package Response renames Example_Interfaces.AddTwoInts_Response;
-
    package Adders renames Example_Interfaces.AddTwoInts_Service;
 
    function To_Unsigned is new Ada.Unchecked_Conversion (Interfaces.Integer_64, Interfaces.Unsigned_64);
    function To_Signed is new Ada.Unchecked_Conversion (Interfaces.Unsigned_64, Interfaces.Integer_64);
 
-   Component : Crom.Component;
-   Service   : Adders.Server;
+   package Servers is
 
-   function Add (R : Request.Message) return Response.Message is
-      use type Interfaces.Unsigned_64;
-   begin
-      Crom.Log_Info
-        (Component, "Incoming request a: " & Interfaces.Integer_64'Image (R.a) & " b: " & Interfaces.Integer_64'Image (R.b));
-      --  The sum of two 64-bit numbers, wrapping as it does everywhere else.
-      return (sum => To_Signed (To_Unsigned (R.a) + To_Unsigned (R.b)));
-   end Add;
+      type Adder;
 
-   procedure Answer is new Adders.Answer_All (Add);
+      type Answer_Step (Node : not null access Adder) is new Crom.Activities.Step_Handler with null record;
+      overriding procedure On_Step (H : in out Answer_Step; C : in out Crom.Cycle);
 
+      type Adder is new Crom.Component with record
+         Service   : Adders.Server;
+         Answering : aliased Answer_Step (Adder'Access);
+         Answer    : Crom.Activities.Activity;
+      end record;
+
+      procedure Create (Node : in out Adder);
+
+   end Servers;
+
+   package body Servers is
+
+      procedure Create (Node : in out Adder) is
+         Ports : Crom.Activities.Port_Set;
+      begin
+         Node.Create ("add_two_ints_server");
+         Adders.Serve (Node.Service, Node, "/add_two_ints");
+         Crom.Activities.Own (Ports, Node.Service);
+         Node.Answer.Create (Node, "answer", Crom.On_Request, Ports, Node.Answering'Access);
+         Node.Log_Info ("Ready to add two ints");
+      end Create;
+
+      overriding procedure On_Step (H : in out Answer_Step; C : in out Crom.Cycle) is
+         pragma Unreferenced (C);
+
+         function Add (R : Request.Message) return Response.Message is
+            use type Interfaces.Unsigned_64;
+         begin
+            H.Node.Log_Info
+              ("Incoming request a: " & Interfaces.Integer_64'Image (R.a) & " b: " & Interfaces.Integer_64'Image (R.b));
+            --  The sum of two 64-bit numbers, wrapping as it does everywhere else.
+            return (sum => To_Signed (To_Unsigned (R.a) + To_Unsigned (R.b)));
+         end Add;
+
+         procedure Answer_All is new Adders.Answer_All (Add);
+      begin
+         Answer_All (H.Node.Service);
+      end On_Step;
+
+   end Servers;
+
+   Node    : Servers.Adder;
+   Reports : Crom.Activities.Report_List (1 .. 1);
 begin
    Crom.Init;
-   Crom.Create (Component, "add_two_ints_server");
-   Adders.Serve (Service, Component, "/add_two_ints");
-   Crom.Log_Info (Component, "Ready to add two ints");
-   while Crom.Ok loop
-      --  Sleeps until it is asked: no rate to choose.
-      if Adders.Wait (Service, 1.0) then
-         Answer (Service);
-      end if;
-   end loop;
+   Servers.Create (Node);
+   Crom.Activities.Run (Node, Reports);
 exception
-   when E : others =>
-      Ada.Text_IO.Put_Line (Ada.Text_IO.Standard_Error, "add_two_ints_server: " & Ada.Exceptions.Exception_Message (E));
-      raise;
+   when Error : others =>
+      Ada.Text_IO.Put_Line
+        (Ada.Text_IO.Standard_Error, "add_two_ints_server: " & Ada.Exceptions.Exception_Message (Error));
+      Ada.Command_Line.Set_Exit_Status (1);
 end Add_Two_Ints_Server;

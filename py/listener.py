@@ -13,27 +13,31 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""The ROS 2 demo listener, as a CROM component in Python.
+"""The ROS 2 demo listener, in CROM: ``ros2 run crom_examples listener_py``.
 
-Reads example_interfaces/msg/String from /chatter, whoever writes it: another CROM
-component through shared memory, or a ROS 2 node through cromd.
+Like a callback of ROS 2, its code runs only when a message comes on /chatter, and the rest
+of the time its thread sleeps; but it is a step of CROM: it sees every message that came
+since its last run, with nothing else running in it, and ``crom ps`` shows its runs.
 """
 
 import crom
 
+String = crom.message('example_interfaces/msg/String')
 
-def main():
-    String = crom.message('example_interfaces/msg/String')
-    component = crom.Component('listener')
-    chatter = component.connect_in(String, '/chatter')
-    while crom.ok():
-        # Sleeps until something is written: no rate to choose.
-        if chatter.wait(1.0):
-            # Every writer of the topic is heard, even when several publish at once.
-            for message, _info in chatter.drain():
-                print(f'I heard: [{message.data}]', flush=True)
+
+class Listener(crom.Component):
+
+    def __init__(self):
+        super().__init__('listener')
+        self.chatter = self.connect_in(String, '/chatter')
+        # No clock: it runs when /chatter has new data.
+        self.activity('listen', self.listen, on_new_data=[self.chatter])
+
+    def listen(self, cycle):
+        for message, _info in self.chatter.drain():
+            print(f'I heard: [{message.data}]', flush=True)
 
 
 if __name__ == '__main__':
     crom.init()
-    main()
+    crom.run(Listener())

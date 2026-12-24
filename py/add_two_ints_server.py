@@ -12,15 +12,18 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""The ROS 2 demo service, served by a CROM component.
+
+"""The ROS 2 demo service server, in CROM.
 
 ``ros2 run crom_examples add_two_ints_server_py``
 
-Serves example_interfaces/srv/AddTwoInts on /add_two_ints. There is no callback:
-it sleeps until a request arrives (wait) and answers it at once.
+Answers /add_two_ints (example_interfaces/srv/AddTwoInts). Its activity has no clock: it
+runs as soon as it is asked (D-161), and its thread sleeps in between.
 """
 
 import crom
+
+AddTwoInts = crom.service('example_interfaces/srv/AddTwoInts')
 
 
 def wrapped(value):
@@ -28,20 +31,24 @@ def wrapped(value):
     return (value + 2**63) % 2**64 - 2**63
 
 
-def main():
-    AddTwoInts = crom.service('example_interfaces/srv/AddTwoInts')
-    component = crom.Component('add_two_ints_server')
-    service = component.serve(AddTwoInts, '/add_two_ints')
-    component.info('Ready to add two ints')
+class Adder(crom.Component):
 
-    def answer(request):
-        component.info(f'Incoming request a: {request.a} b: {request.b}')
+    def __init__(self):
+        super().__init__('add_two_ints_server')
+        self.service = self.serve(AddTwoInts, '/add_two_ints')
+        self.activity('answer', self.answer, on_request=[self.service])
+        self.info('Ready to add two ints')
+
+    def answer(self, cycle):
+        self.service.serve(self.add)
+
+    def add(self, request):
+        self.info(f'Incoming request a: {request.a} b: {request.b}')
         return AddTwoInts.Response(sum=wrapped(request.a + request.b))
 
-    while crom.ok():
-        # Sleeps until it is asked: no rate to choose.
-        if service.wait(1.0):
-            service.serve(answer)
+
+def main():
+    crom.run(Adder())
 
 
 if __name__ == '__main__':

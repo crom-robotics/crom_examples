@@ -13,14 +13,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""A component that hands its loop to CROM: ``ros2 run crom_examples relay_py``.
+"""Reads and publishes in the same step: ``ros2 run crom_examples relay_py``.
 
-Twice per second it reads /chatter and writes what it heard on /relay. It asks for data
-at most 2.5 s old: start it with a talker, stop the talker, and the step stops running
-(the cycles are held) until a talker is back. Ctrl-C ends it in order.
+Twice per second it reads /chatter and writes what it heard on /relay. It asks for data at
+most 2.5 s old: start it with a talker, stop the talker, and the step stops running (the
+cycles are held) until a talker is back. Ctrl-C ends it in order.
 
-``crom ps`` shows what its cycles are doing while it runs. With a number of milliseconds
-as argument, every step takes that long: ``relay_py 700`` is always late.
+``crom ps`` shows what its cycles are doing while it runs. With a number of milliseconds as
+argument, every step takes that long: ``relay_py 700`` is always late.
 """
 
 import sys
@@ -28,42 +28,40 @@ import time
 
 import crom
 
+String = crom.message('example_interfaces/msg/String')
 
-def main():
-    String = crom.message('example_interfaces/msg/String')
-    # Pretended work per step, to see what a step that takes too long looks like.
-    work = float(sys.argv[1]) / 1000.0 if len(sys.argv) > 1 else 0.0
-    component = crom.Component('relay')
-    chatter = component.connect_in(String, '/chatter')
-    relay = component.connect_out(String, '/relay')
-    # The contract: the step only runs on data this recent.
-    chatter.max_age = 2.5
-    previous = 0
 
-    def step(cycle):
-        nonlocal previous
-        held = cycle.number - previous - 1
-        previous = cycle.number
+class Relay(crom.Component):
+
+    def __init__(self, work):
+        super().__init__('relay')
+        self.work = work
+        self.previous = 0
+        self.chatter = self.connect_in(String, '/chatter')
+        self.relayed = self.connect_out(String, '/relay')
+        # The contract: the step only runs on data this recent.
+        self.chatter.max_age = 2.5
+        self.activity('relay', self.relay, hz=2.0, inputs=[self.chatter], outputs=[self.relayed])
+
+    def relay(self, cycle):
+        held = cycle.number - self.previous - 1
+        self.previous = cycle.number
         if held > 0:
             print(f'Cycle {cycle.number}: fresh data after {held} held cycles', flush=True)
-        news = chatter.updated()
-        # Whatever is published from here on is for the next cycle.
-        message = chatter.get()
+        news = self.chatter.updated()
+        message = self.chatter.get()
         if message is not None:
-            kind = 'new' if news else 'again'
-            print(f"Cycle {cycle.number}: heard '{message.data}' ({kind})", flush=True)
-            relay.set(String(data=f'Relayed: {message.data}'))
-        if work > 0:
-            # A stretch with a name: `crom trace` shows it under `/relay:work`.
+            print(f"Cycle {cycle.number}: heard '{message.data}' ({'new' if news else 'again'})", flush=True)
+            self.relayed.set(String(data=f'Relayed: {message.data}'))
+        if self.work > 0:
+            # A stretch with a name: ``crom trace`` shows it under ``/relay:work``.
             with cycle.span('work'):
-                time.sleep(work)
-
-    report = component.run(step, hz=2.0, inputs=[chatter])
-    print(
-        f'Stopped: {report.steps} steps, {report.held} held cycles, '
-        f'{report.deadline_misses} late', flush=True)
+                time.sleep(self.work)
 
 
 if __name__ == '__main__':
     crom.init()
-    main()
+    # Pretended work per step, to see what a step that takes too long looks like.
+    work = int(sys.argv[1]) / 1000.0 if len(sys.argv) > 1 and sys.argv[1].isdigit() else 0.0
+    report = crom.run(Relay(work)).activities[0]
+    print(f'Stopped: {report.steps} steps, {report.held} held cycles, {report.deadline_misses} late', flush=True)

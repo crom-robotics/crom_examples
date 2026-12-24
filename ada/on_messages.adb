@@ -13,40 +13,50 @@
 --  limitations under the License.
 
 
---  The ROS 2 demo listener, as a type derived from Crom.Component, woken by its data.
+--  Code that runs when a message comes on either of two topics: `ros2 run crom_examples on_messages_ada`.
 --
---  Reads example_interfaces/msg/String from /chatter_1 and /chatter_2, whoever writes them:
---  other CROM components through shared memory, or ROS 2 nodes through cromd. Its activity
---  has no clock: it runs as soon as a message comes on either topic (D-156, D-161), and its
---  task sleeps in between.
+--  Like two callbacks of ROS 2, but one step of CROM: it runs as soon as /left or /right has
+--  new data, and sees what came on each since its last run. The two never run at the same
+--  time, so what they share needs no lock.
 --
---      listener_class_trigger_ada        until Ctrl-C
---      listener_class_trigger_ada 4      stop after 4 runs
+--      on_messages_ada        until Ctrl-C
+--      on_messages_ada 4      stop after 4 runs
 
 with Ada.Command_Line;
 with Ada.Exceptions;
+with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Crom.Activities;
 with Example_Interfaces.String_Msg;
 with Example_Interfaces.String_Msg.Topics;
 
-procedure Listener_Class_Trigger is
+procedure On_Messages is
 
    package Strings renames Example_Interfaces.String_Msg.Topics;
+
+   --  How many messages it heard: only its step touches it.
+   Count_So_Far : Natural := 0;
+
+   procedure Heard (Topic : String; Message : Example_Interfaces.String_Msg.Message) is
+   begin
+      Count_So_Far := Count_So_Far + 1;
+      Ada.Text_IO.Put_Line
+        ("I heard on " & Topic & ": [" & Ada.Strings.Unbounded.To_String (Message.data) & "] ("
+         & Ada.Strings.Fixed.Trim (Natural'Image (Count_So_Far), Ada.Strings.Left) & " so far)");
+      Ada.Text_IO.Flush;
+   end Heard;
 
    procedure Print_1 (Message : Example_Interfaces.String_Msg.Message; Info : Crom.Sample_Info) is
       pragma Unreferenced (Info);
    begin
-      Ada.Text_IO.Put_Line ("I heard on /chatter_1: [" & Ada.Strings.Unbounded.To_String (Message.data) & "]");
-      Ada.Text_IO.Flush;
+      Heard ("/left", Message);
    end Print_1;
 
    procedure Print_2 (Message : Example_Interfaces.String_Msg.Message; Info : Crom.Sample_Info) is
       pragma Unreferenced (Info);
    begin
-      Ada.Text_IO.Put_Line ("I heard on /chatter_2: [" & Ada.Strings.Unbounded.To_String (Message.data) & "]");
-      Ada.Text_IO.Flush;
+      Heard ("/right", Message);
    end Print_2;
 
    procedure Drain_1 is new Strings.Drain (Print_1);
@@ -60,7 +70,7 @@ procedure Listener_Class_Trigger is
       overriding procedure On_Step (H : in out Listen_Step; C : in out Crom.Cycle);
 
       type Listener is new Crom.Component with record
-         Chatter_1, Chatter_2 : Strings.Input;
+         Left, Right : Strings.Input;
          Listening            : aliased Listen_Step (Listener'Access);
          Listen               : Crom.Activities.Activity;
       end record;
@@ -75,22 +85,22 @@ procedure Listener_Class_Trigger is
          Inputs   : Crom.Activities.Port_Set;
          Schedule : Crom.Schedule := Crom.On_New_Data;
       begin
-         Node.Create ("listener");
-         Strings.Connect (Node.Chatter_1, Node, "/chatter_1");
-         Strings.Connect (Node.Chatter_2, Node, "/chatter_2");
-         Crom.Activities.Own (Inputs, Node.Chatter_1);
-         Crom.Activities.Own (Inputs, Node.Chatter_2);
+         Node.Create ("on_messages");
+         Strings.Connect (Node.Left, Node, "/left");
+         Strings.Connect (Node.Right, Node, "/right");
+         Crom.Activities.Own (Inputs, Node.Left);
+         Crom.Activities.Own (Inputs, Node.Right);
          Schedule.Max_Cycles := Runs;
          Node.Listen.Create (Node, "listen", Schedule, Inputs, Node.Listening'Access);
       end Create;
 
-      --  Every message that came on both topics since its last run.
+      --  Only the one that has news gives something.
       overriding procedure On_Step (H : in out Listen_Step; C : in out Crom.Cycle) is
          pragma Unreferenced (C);
          Count : Natural;
       begin
-         Drain_1 (H.Node.Chatter_1, Count);
-         Drain_2 (H.Node.Chatter_2, Count);
+         Drain_1 (H.Node.Left, Count);
+         Drain_2 (H.Node.Right, Count);
       end On_Step;
 
    end Listeners;
@@ -112,6 +122,6 @@ begin
 exception
    when Error : others =>
       Ada.Text_IO.Put_Line
-        (Ada.Text_IO.Standard_Error, "listener_class_trigger: " & Ada.Exceptions.Exception_Message (Error));
+        (Ada.Text_IO.Standard_Error, "on_messages: " & Ada.Exceptions.Exception_Message (Error));
       Ada.Command_Line.Set_Exit_Status (1);
-end Listener_Class_Trigger;
+end On_Messages;

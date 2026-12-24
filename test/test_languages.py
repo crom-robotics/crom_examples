@@ -354,6 +354,10 @@ def test_a_relay_in_every_language_runs_only_on_fresh_data_and_stops_in_order(pr
                 f'the {language} relay to run on the data of the talker', [log])
         # What every relay executes is traced without asking, and can be looked at.
         for language in logs:
+            # The step of the relay is its activity "relay"; in TypeScript, without activities
+            # yet, its main cycles.
+            step = '/relay' if language == 'typescript' else '/relay:relay'
+
             def stats(language=language):
                 done = subprocess.run(
                     [required('bin', 'crom'), 'trace', 'stats'], env=envs[language],
@@ -362,13 +366,13 @@ def test_a_relay_in_every_language_runs_only_on_fresh_data_and_stops_in_order(pr
                 return done, {line.split()[0]: line.split() for line in done.stdout.splitlines()[1:]}
             # A step is in the trace once it has ended.
             wait_until(
-                lambda: int(stats()[1].get('/relay', [0, 0])[1]) >= 3,
+                lambda: int(stats()[1].get(step, [0, 0])[1]) >= 3,
                 f'three steps of the {language} relay in its trace', [logs[language]])
             done, rows = stats()
             # Two steps per second.
-            assert 1.8 <= float(rows['/relay'][2]) <= 2.2, f'{language}:\n{done.stdout}'
+            assert 1.8 <= float(rows[step][2]) <= 2.2, f'{language}:\n{done.stdout}'
             # And the stretch the step marked: once per step, about 30 ms each.
-            work = rows.get('/relay:work')
+            work = rows.get(step + ':work')
             assert work and int(work[1]) >= 3, f'{language}:\n{done.stdout}'
             assert work[4] == 'ms' and 29.0 <= float(work[3]) <= 60.0, f'{language}:\n{done.stdout}'
         # The talker dies. Once its last message is too old, the step stops running.
@@ -2493,7 +2497,7 @@ def test_every_example_describes_itself_the_same_in_every_language(tmp_path):
     assert list(relay['outputs']) == ['/relay']
     assert sorted(descriptions[('group', 'rust')]) == ['/arm', '/base', '/robot', 'crom__describe']
     assert list(descriptions[('talker', 'rust')]['/talker']['crom']['outputs']) == ['/chatter']
-    assert 'cycle' not in descriptions[('talker', 'rust')]['/talker']['crom']
+    assert list(descriptions[('talker', 'rust')]['/talker']['crom']['cycles']) == ['talk']
     server = descriptions[('add_two_ints_server', 'rust')]['/add_two_ints_server']['crom']
     assert server['services']['/add_two_ints']['type'] == 'example_interfaces/srv/AddTwoInts'
     action = descriptions[('fibonacci_action_server', 'rust')]['/fibonacci_action_server']['crom']
@@ -3183,36 +3187,35 @@ def test_one_activity_runs_in_the_main_thread_and_the_other_in_a_thread_of_crom(
             shutil.rmtree(shm, ignore_errors=True)
 
 
-def test_classes_of_the_demos_talk_listen_and_serve(processes):
-    # The talker, the listener woken by its data and the server woken by its requests,
-    # written as classes (D-161), with the plain ones of Rust on the other side.
+def test_the_demos_talk_listen_on_messages_and_serve(processes):
+    # The talker, the listener and the code on two topics woken by their data, and the server
+    # woken by its requests (D-161), with the plain programs of Rust on the other side.
     for language, suffix in D161_LANGUAGES.items():
-        shm = pathlib.Path(f'/dev/shm/crom-classes-{os.getpid()}-{language}')
+        shm = pathlib.Path(f'/dev/shm/crom-demos-{os.getpid()}-{language}')
         shutil.rmtree(shm, ignore_errors=True)
         env = domain_env(shm, 45)
         try:
             heard = processes.start(f'listener-{language}', [required('crom_examples', 'listener')], env)
-            processes.start(f'talker-class-{language}', [required('crom_examples', 'talker_class' + suffix)], env)
-            wait_until(lambda: lines_with(heard, 'Hello World: 2'), f'the {language} talker class', [heard])
-            # The listener whose step runs at 10 Hz, its input connected in its constructor (D-160).
-            stepped = processes.start(
-                f'listener-class-{language}', [required('crom_examples', 'listener_class' + suffix)], env)
-            wait_until(lambda: lines_with(stepped, 'I heard: [Hello World'), f'the {language} listener class', [stepped])
-            # Two talkers on the two topics of the listener woken by data.
+            processes.start(f'talker-{language}', [required('crom_examples', 'talker' + suffix)], env)
+            wait_until(lambda: lines_with(heard, 'Hello World: 2'), f'the {language} talker', [heard])
+            # The listener woken by its data.
             woken = processes.start(
-                f'listener-trigger-{language}',
-                [required('crom_examples', 'listener_class_trigger' + suffix), '4'], env)
-            for topic in ('chatter_1', 'chatter_2'):
+                f'listener-own-{language}', [required('crom_examples', 'listener' + suffix)], env)
+            wait_until(lambda: lines_with(woken, 'I heard: [Hello World'), f'the {language} listener', [woken])
+            # Two talkers on the two topics of the code woken by either.
+            both = processes.start(
+                f'on-messages-{language}', [required('crom_examples', 'on_messages' + suffix), '4'], env)
+            for topic in ('left', 'right'):
                 processes.start(
                     f'talker-{topic}-{language}',
                     [required('crom_examples', 'talker'), '--ros-args', '-r', f'/chatter:=/{topic}', '-r',
                      f'__node:=talker_{topic}'], env)
             wait_until(
-                lambda: lines_with(woken, 'I heard on /chatter_1') and lines_with(woken, 'I heard on /chatter_2'),
-                f'the {language} listener woken by data', [woken])
+                lambda: lines_with(both, 'I heard on /left') and lines_with(both, 'I heard on /right'),
+                f'the {language} code on two topics', [both])
             # The server woken by its requests.
             processes.start(
-                f'server-class-{language}', [required('crom_examples', 'add_two_ints_server_class' + suffix)], env)
+                f'server-{language}', [required('crom_examples', 'add_two_ints_server' + suffix)], env)
             done = subprocess.run(
                 [required('crom_examples', 'add_two_ints_client'), '2', '3'], env=env, capture_output=True,
                 text=True, timeout=TIMEOUT)

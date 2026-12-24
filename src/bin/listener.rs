@@ -12,25 +12,23 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! The ROS 2 demo listener, as a CROM component.
+//! The ROS 2 demo listener, in CROM: `ros2 run crom_examples listener`.
 //!
-//! Reads `example_interfaces/msg/String` from `/chatter`, whoever writes it:
-//! another CROM component through shared memory, or a ROS 2 node through `cromd`.
+//! Like a callback of ROS 2, its code runs only when a message comes on `/chatter`, and the
+//! rest of the time its thread sleeps; but it is a step of CROM: it sees every message that
+//! came since its last run, with nothing else running in it, and `crom ps` shows its runs.
 
-use crom::Component;
+use crom::{Component, Schedule};
 use example_interfaces::msg;
-use std::time::Duration;
 
 fn main() -> Result<(), crom::Error> {
     crom::init();
-    let mut component = Component::new("listener")?;
-    let mut chatter = component.connect_in::<msg::String>("/chatter")?;
-    while crom::ok() {
-        // Sleeps until something is written: no rate to choose.
-        if chatter.wait(Duration::from_secs(1))? {
-            // Every writer of the topic is heard, even when several publish at once.
-            chatter.drain(|message, _| println!("I heard: [{}]", message.data))?;
-        }
-    }
+    let mut listener = Component::new("listener")?;
+    let chatter = listener.connect_in::<msg::String>("/chatter")?;
+    // No clock: it runs when its input has new data.
+    let mut listen = listener.activity("listen", Schedule::on_data())?;
+    listen
+        .step(chatter, |_, chatter| chatter.drain(|message, _| println!("I heard: [{}]", message.data)).map(|_| ()))?;
+    crom::run(&[&listener], vec![listen], vec![])?;
     Ok(())
 }

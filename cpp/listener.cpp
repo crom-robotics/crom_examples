@@ -12,30 +12,46 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// The ROS 2 demo listener, as a CROM component in C++.
+// The ROS 2 demo listener, in CROM: `ros2 run crom_examples listener_cpp`.
 //
-// Reads example_interfaces/msg/String from /chatter, whoever writes it: another CROM
-// component through shared memory, or a ROS 2 node through cromd.
+// Like a callback of ROS 2, its code runs only when a message comes on /chatter, and the rest
+// of the time its thread sleeps; but it is a step of CROM: it sees every message that came
+// since its last run, with nothing else running in it, and `crom ps` shows its runs.
 
-#include <chrono>
 #include <iostream>
 
 #include "crom/crom.hpp"
 #include "crom/example_interfaces/msg/string.hpp"
 
+using crom::example_interfaces::msg::String;
+
+class Listener : public crom::Component
+{
+public:
+  Listener()
+  : crom::Component("listener")
+  {
+    chatter_ = connect_in<String>("/chatter");
+    // No clock: it runs when /chatter has new data.
+    activity("listen", crom::on_new_data(chatter_), &Listener::listen);
+  }
+
+private:
+  void listen(crom::Cycle &)
+  {
+    chatter_.drain(
+      [](const String & message, const crom::SampleInfo &) {
+        std::cout << "I heard: [" << message.data << "]" << std::endl;
+      });
+  }
+
+  crom::In<String> chatter_;
+};
+
 int main(int argc, char ** argv)
 {
   crom::init(argc, argv);
-  crom::Component component("listener");
-  auto chatter = component.connect_in<crom::example_interfaces::msg::String>("/chatter");
-  while (crom::ok()) {
-    // Sleeps until something is written: no rate to choose.
-    if (chatter.wait(std::chrono::seconds(1))) {
-      // Every writer of the topic is heard, even when several publish at once.
-      chatter.drain(
-        [](const crom::example_interfaces::msg::String & message, const crom::SampleInfo &) {
-          std::cout << "I heard: [" << message.data << "]" << std::endl;
-        });
-    }
-  }
+  Listener listener;
+  crom::run(listener);
+  return 0;
 }

@@ -12,7 +12,7 @@
 --  See the License for the specific language governing permissions and
 --  limitations under the License.
 
---  A component that hands its loop to CROM: `ros2 run crom_examples relay_ada`.
+--  Reads and publishes in the same step: `ros2 run crom_examples relay_ada`.
 --
 --  Twice per second it reads /chatter and writes what it heard on /relay. It asks for
 --  data at most 2.5 s old: start it with a talker, stop the talker, and the step stops
@@ -26,7 +26,7 @@ with Ada.Exceptions;
 with Ada.Strings.Fixed;
 with Ada.Strings.Unbounded;
 with Ada.Text_IO;
-with Crom;
+with Crom.Activities;
 with Example_Interfaces.String_Msg;
 with Example_Interfaces.String_Msg.Topics;
 with Interfaces;
@@ -47,61 +47,88 @@ procedure Relay is
       Ada.Text_IO.Flush;
    end Say;
 
-   Component : Crom.Component;
-   Chatter   : Strings.Input;
-   Relayed   : Strings.Output;
-   Inputs    : Crom.Input_Set;
-   Report    : Crom.Run_Report;
-   Previous  : Interfaces.Unsigned_64 := 0;
-   --  Pretended work per step, to see what a step that takes too long looks like.
-   Work      : Duration := 0.0;
+   package Relays is
 
-   procedure Step (Cycle : in out Crom.Cycle) is
-      Held    : constant Interfaces.Unsigned_64 := Cycle.Number - Previous - 1;
-      News    : constant Boolean := Strings.Updated (Chatter);
-      Message : Example_Interfaces.String_Msg.Message;
-      Found   : Boolean;
-   begin
-      Previous := Cycle.Number;
-      if Held > 0 then
-         Say ("Cycle " & Image (Cycle.Number) & ": fresh data after " & Image (Held) & " held cycles");
-      end if;
-      --  Whatever is published from here on is for the next cycle.
-      Strings.Get (Chatter, Message, Found);
-      if Found then
-         Say
-           ("Cycle " & Image (Cycle.Number) & ": heard '" & To_String (Message.data) & "' ("
-            & (if News then "new" else "again") & ")");
-         Strings.Set (Relayed, (data => "Relayed: " & Message.data));
-      end if;
-      if Work > 0.0 then
-         --  A stretch with a name: `crom trace` shows it under `/relay:work`.
-         declare
-            Working : Crom.Span;
-         begin
-            Crom.Start (Working, Cycle, "work");
-            delay Work;
-         end;
-      end if;
-   end Step;
+      type Relay;
 
-   procedure Run is new Crom.Run (Step);
+      type Relay_Step (Node : not null access Relay) is new Crom.Activities.Step_Handler with null record;
+      overriding procedure On_Step (H : in out Relay_Step; C : in out Crom.Cycle);
 
+      type Relay is new Crom.Component with record
+         Chatter  : Strings.Input;
+         Relayed  : Strings.Output;
+         Previous : Interfaces.Unsigned_64 := 0;
+         --  Pretended work per step, to see what a step that takes too long looks like.
+         Work     : Duration := 0.0;
+         Relaying : aliased Relay_Step (Relay'Access);
+         Activity : Crom.Activities.Activity;
+      end record;
+
+      procedure Create (Node : in out Relay; Work : Duration);
+
+   end Relays;
+
+   package body Relays is
+
+      procedure Create (Node : in out Relay; Work : Duration) is
+         Ports : Crom.Activities.Port_Set;
+      begin
+         Node.Create ("relay");
+         Node.Work := Work;
+         Strings.Connect (Node.Chatter, Node, "/chatter");
+         Strings.Connect (Node.Relayed, Node, "/relay");
+         --  The contract: the step only runs on data this recent.
+         Crom.Set_Max_Age (Node.Chatter, 2.5);
+         --  Its ports: the input it reads and the output it writes.
+         Crom.Activities.Own (Ports, Node.Chatter);
+         Crom.Activities.Own (Ports, Node.Relayed);
+         Node.Activity.Create (Node, "relay", Crom.Hz (2.0), Ports, Node.Relaying'Access);
+      end Create;
+
+      overriding procedure On_Step (H : in out Relay_Step; C : in out Crom.Cycle) is
+         Node    : Relay renames H.Node.all;
+         Held    : constant Interfaces.Unsigned_64 := Crom.Number (C) - Node.Previous - 1;
+         News    : constant Boolean := Strings.Updated (Node.Chatter);
+         Message : Example_Interfaces.String_Msg.Message;
+         Found   : Boolean;
+      begin
+         Node.Previous := Crom.Number (C);
+         if Held > 0 then
+            Say ("Cycle " & Image (Crom.Number (C)) & ": fresh data after " & Image (Held) & " held cycles");
+         end if;
+         Strings.Get (Node.Chatter, Message, Found);
+         if Found then
+            Say
+              ("Cycle " & Image (Crom.Number (C)) & ": heard '" & To_String (Message.data) & "' ("
+               & (if News then "new" else "again") & ")");
+            Strings.Set (Node.Relayed, (data => "Relayed: " & Message.data));
+         end if;
+         if Node.Work > 0.0 then
+            --  A stretch with a name: `crom trace` shows it under `/relay:work`.
+            declare
+               Working : Crom.Span;
+            begin
+               Crom.Start (Working, C, "work");
+               delay Node.Work;
+            end;
+         end if;
+      end On_Step;
+
+   end Relays;
+
+   Node    : Relays.Relay;
+   Work    : Duration := 0.0;
+   Reports : Crom.Activities.Report_List (1 .. 1);
 begin
    Crom.Init;
    if Ada.Command_Line.Argument_Count >= 1 then
       Work := Duration (Natural'Value (Ada.Command_Line.Argument (1))) / 1000.0;
    end if;
-   Crom.Create (Component, "relay");
-   Strings.Connect (Chatter, Component, "/chatter");
-   Strings.Connect (Relayed, Component, "/relay");
-   --  The contract: the step only runs on data this recent.
-   Crom.Set_Max_Age (Chatter, 2.5);
-   Crom.Watch (Inputs, Chatter);
-   Run (Component, Crom.Hz (2.0), Inputs, Report);
+   Relays.Create (Node, Work);
+   Crom.Activities.Run (Node, Reports);
    Say
-     ("Stopped: " & Image (Report.Steps) & " steps, " & Image (Report.Held) & " held cycles, "
-      & Image (Report.Deadline_Misses) & " late");
+     ("Stopped: " & Image (Reports (1).Steps) & " steps, " & Image (Reports (1).Held) & " held cycles, "
+      & Image (Reports (1).Deadline_Misses) & " late");
 exception
    when Error : others =>
       Ada.Text_IO.Put_Line
