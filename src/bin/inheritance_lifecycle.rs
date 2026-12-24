@@ -26,7 +26,8 @@
 //!
 //! The transitions run in the thread of the steps, between two of them: x needs no lock.
 
-use crom::{Component, Ctx, Error, Event, Logger, RunReport, Schedule, Transition};
+use crom::{Component, Ctx, Error, Logger, RunReport, Schedule, Transition};
+use std::sync::{Arc, Mutex};
 
 // What the steps and the transitions work on, apart from the component that runs them.
 struct Counter {
@@ -54,22 +55,22 @@ impl Counter {
 
 struct MyCromNode {
     component: Component,
-    counter: Counter,
+    // Its step and its code for the transitions share it, one at a time.
+    counter: Arc<Mutex<Counter>>,
 }
 
 impl MyCromNode {
     fn new() -> Result<Self, Error> {
         let mut component = Component::new("my_crom_node")?;
         let log = component.logger();
-        Ok(MyCromNode { component, counter: Counter { log, x: 1.0 } })
+        Ok(MyCromNode { component, counter: Arc::new(Mutex::new(Counter { log, x: 1.0 })) })
     }
 
     fn run(&mut self, schedule: Schedule) -> Result<RunReport, Error> {
-        let MyCromNode { component, counter } = self;
-        component.run_managed(schedule, (), |event, _| match event {
-            Event::Step(ctx) => counter.step(ctx),
-            Event::Transition(transition) => counter.on_transition(transition),
-        })
+        let counter = self.counter.clone();
+        self.component.on_transition(move |transition| counter.lock().unwrap().on_transition(transition));
+        let counter = self.counter.clone();
+        self.component.run(schedule, (), move |ctx, _| counter.lock().unwrap().step(ctx))
     }
 }
 

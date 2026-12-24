@@ -35,18 +35,13 @@ int main(int argc, char ** argv)
 {
   crom::init(argc, argv);
   crom::Component component("heater");
-  auto schedule = crom::Schedule::hz(2.0);
-  schedule.start_in(crom::State::Unconfigured);
   double temperature = 20.0;
   double target = 0.0;
   char text[64];
-  component.info("Waiting to be configured (crom lifecycle set /heater configure)");
-  const auto report = component.run(
-    schedule, [&](crom::Cycle & cycle) {
-      temperature += (target - temperature) * 0.25;
-      std::snprintf(text, sizeof(text), "%.1f", temperature);
-      std::cout << "Cycle " << cycle.number() << ": " << text << " degrees" << std::endl;
-    },
+  // It waits, unconfigured, to be taken further from outside.
+  component.start_in(crom::State::Unconfigured);
+  // Its code for the transitions of its life cycle, called with no step in progress.
+  component.set_on_transition(
     [&](crom::Transition transition) {
       switch (transition) {
         case crom::Transition::Configure:
@@ -78,6 +73,13 @@ int main(int argc, char ** argv)
           return true;
       }
       return false;
+    });
+  component.info("Waiting to be configured (crom lifecycle set /heater configure)");
+  const auto report = component.run(
+    crom::hz(2.0), [&](crom::Cycle & cycle) {
+      temperature += (target - temperature) * 0.25;
+      std::snprintf(text, sizeof(text), "%.1f", temperature);
+      std::cout << "Cycle " << cycle.number() << ": " << text << " degrees" << std::endl;
     });
   component.info("Stopped: " + std::to_string(report.steps) + " steps");
   return 0;

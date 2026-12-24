@@ -24,7 +24,7 @@
 //!     crom lifecycle set /robot activate
 //!     crom lifecycle set /robot shutdown
 
-use crom::{Component, Error, Event, Schedule, State, Transition};
+use crom::{Component, Error, Schedule, State, Transition};
 
 // The code of a member: it says what it is asked, and accepts.
 fn member(who: &'static str) -> impl FnMut(Transition) -> Result<(), Error> + Send + 'static {
@@ -54,13 +54,9 @@ fn main() -> Result<(), Error> {
     // Configured by hand; the cycles of the robot try to activate it, and the arm says no.
     robot.transition_with(Transition::Configure, member("robot"))?;
     println!("Waiting to be activated: crom lifecycle set /robot activate");
-    let mut code = member("robot");
-    let schedule = Schedule::hz(2.0);
-    let report = robot.run_managed(schedule, (), |event, _| {
-        match event {
-            Event::Transition(transition) => code(transition)?,
-            Event::Step(ctx) => println!("robot: cycle {}", ctx.number()),
-        }
+    robot.on_transition(member("robot"));
+    let report = robot.run(Schedule::hz(2.0), (), |ctx, _| {
+        println!("robot: cycle {}", ctx.number());
         Ok(())
     })?;
     // Ended another way (Ctrl-C): the group is shut down all the same, in order.

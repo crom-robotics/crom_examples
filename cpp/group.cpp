@@ -78,10 +78,9 @@ int main(int argc, char ** argv)
   // Configured by hand; the cycles of the robot try to activate it, and the arm says no.
   robot.transition(crom::Transition::Configure, member("robot"));
   std::cout << "Waiting to be activated: crom lifecycle set /robot activate" << std::endl;
+  robot.set_on_transition(member("robot"));
   const auto report = robot.run(
-    crom::Schedule::hz(2.0),
-    [](crom::Cycle & cycle) {std::cout << "robot: cycle " << cycle.number() << std::endl;},
-    member("robot"));
+    crom::hz(2.0), [](crom::Cycle & cycle) {std::cout << "robot: cycle " << cycle.number() << std::endl;});
   // Ended another way (Ctrl-C): the group is shut down all the same, in order.
   if (robot.state() != crom::State::Finalized) {
     robot.transition(crom::Transition::Shutdown, member("robot"));

@@ -61,7 +61,10 @@ def main():
         print(f"Cycle {cycle.number}: {state['temperature']:.1f} degrees", flush=True)
 
     component.info('Waiting to be configured (crom lifecycle set /heater configure)')
-    report = component.run(step, hz=2.0, on_transition=on_transition, start='unconfigured')
+    # It waits, unconfigured, to be taken further from outside; its code for the transitions.
+    component.start_in('unconfigured')
+    component.on_transition = on_transition
+    report = component.run(step, hz=2.0)
     component.info(f'Stopped: {report.steps} steps')
 
 

@@ -56,9 +56,8 @@ def main():
     # Configured by hand; the cycles of the robot try to activate it, and the arm says no.
     robot.transition('configure', member('robot'))
     print('Waiting to be activated: crom lifecycle set /robot activate', flush=True)
-    report = robot.run(
-        lambda cycle: print(f'robot: cycle {cycle.number}', flush=True), hz=2,
-        on_transition=member('robot'))
+    robot.on_transition = member('robot')
+    report = robot.run(lambda cycle: print(f'robot: cycle {cycle.number}', flush=True), hz=2)
     # Ended another way (Ctrl-C): the group is shut down all the same, in order.
     if robot.state != 'finalized':
         robot.transition('shutdown', member('robot'))

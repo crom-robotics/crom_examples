@@ -25,55 +25,63 @@
 //! While it is active it heats, twice per second. It refuses to be cleaned up while it
 //! is still hot: the code of a transition can say no.
 
-use crom::{Component, Error, Event, Schedule, State, Transition};
+use crom::{Component, Error, Schedule, State, Transition};
+use std::sync::{Arc, Mutex};
+
+// What its steps and its code for the transitions share: one at a time, never both.
+struct Heater {
+    temperature: f64,
+    target: f64,
+}
 
 fn main() -> Result<(), Error> {
     crom::init();
     let mut component = Component::new("heater")?;
     // What it has to say goes to the console and to /rosout.
     let mut log = component.logger();
-    let schedule = Schedule::hz(2.0).start_in(State::Unconfigured);
-    let mut temperature = 20.0_f64;
-    let mut target = 0.0;
+    let heater = Arc::new(Mutex::new(Heater { temperature: 20.0, target: 0.0 }));
+    // It waits, unconfigured, to be taken further from outside.
+    component.start_in(State::Unconfigured);
+    // Its code for the transitions of its life cycle, called with no step in progress.
+    let (mut told, state) = (component.logger(), heater.clone());
+    component.on_transition(move |transition| {
+        let mut heater = state.lock().unwrap();
+        match transition {
+            Transition::Configure => {
+                heater.target = 23.0;
+                told.info(&format!("Configured: the target is {:.1} degrees", heater.target));
+            }
+            Transition::Activate => {
+                told.info("Activated: heating");
+            }
+            Transition::Deactivate => {
+                told.info("Deactivated: not heating");
+            }
+            Transition::Cleanup if heater.temperature > 21.0 => {
+                told.warn(&format!("Refusing to clean up: still at {:.1} degrees", heater.temperature));
+                return Err(crom::refuse("still hot"));
+            }
+            Transition::Cleanup => {
+                heater.target = 0.0;
+                told.info("Cleaned up");
+            }
+            Transition::Shutdown => {
+                told.info("Shutting down");
+            }
+            // After a fault (see the `watchdog` example): safe again, it may be configured anew.
+            Transition::Error => {
+                heater.target = 0.0;
+                told.error("Fault: not heating");
+            }
+        }
+        Ok(())
+    });
     log.info("Waiting to be configured (crom lifecycle set /heater configure)");
-    let report = component.run_managed(schedule, (), |event, _| match event {
-        Event::Transition(Transition::Configure) => {
-            target = 23.0;
-            log.info(&format!("Configured: the target is {target:.1} degrees"));
-            Ok(())
-        }
-        Event::Transition(Transition::Activate) => {
-            log.info("Activated: heating");
-            Ok(())
-        }
-        Event::Transition(Transition::Deactivate) => {
-            log.info("Deactivated: not heating");
-            Ok(())
-        }
-        Event::Transition(Transition::Cleanup) if temperature > 21.0 => {
-            log.warn(&format!("Refusing to clean up: still at {temperature:.1} degrees"));
-            Err(crom::refuse("still hot"))
-        }
-        Event::Transition(Transition::Cleanup) => {
-            target = 0.0;
-            log.info("Cleaned up");
-            Ok(())
-        }
-        Event::Transition(Transition::Shutdown) => {
-            log.info("Shutting down");
-            Ok(())
-        }
-        // After a fault (see the `watchdog` example): safe again, it may be configured anew.
-        Event::Transition(Transition::Error) => {
-            target = 0.0;
-            log.error("Fault: not heating");
-            Ok(())
-        }
-        Event::Step(ctx) => {
-            temperature += (target - temperature) * 0.25;
-            println!("Cycle {}: {temperature:.1} degrees", ctx.number());
-            Ok(())
-        }
+    let report = component.run(Schedule::hz(2.0), (), move |ctx, _| {
+        let mut heater = heater.lock().unwrap();
+        heater.temperature += (heater.target - heater.temperature) * 0.25;
+        println!("Cycle {}: {:.1} degrees", ctx.number(), heater.temperature);
+        Ok(())
     })?;
     log.info(&format!("Stopped: {} steps", report.steps));
     Ok(())
