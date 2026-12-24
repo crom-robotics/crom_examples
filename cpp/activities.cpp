@@ -78,10 +78,10 @@ int main(int argc, char ** argv)
   auto receiver = notices.receiver();
   std::atomic<std::uint64_t> commands{0};
 
-  auto control = base.activity("control", crom::Schedule::every(std::chrono::milliseconds(2)));
-  // What goes with the step is this activity's from now on.
-  control.step(
-    crom::Ports(motors, speed_reader, receiver), [&](crom::Cycle & cycle) {
+  // The ports its schedule names are this activity's from now on.
+  base.activity(
+    "control", crom::every(std::chrono::milliseconds(2)).outputs(motors).inputs(speed_reader, receiver),
+    [&](crom::Cycle & cycle) {
       receiver.drain(
         [&](const String & notice) {
           say("Control: " + notice.data + " at command " + std::to_string(cycle.number()));
@@ -92,9 +92,8 @@ int main(int argc, char ** argv)
       ++commands;
     });
 
-  auto plan = base.activity("plan", crom::Schedule::hz(10.0));
-  plan.step(
-    crom::Ports(speed_writer, sender), [&](crom::Cycle & cycle) {
+  base.activity(
+    "plan", crom::hz(10.0).outputs(speed_writer, sender), [&](crom::Cycle & cycle) {
       char decided[32];
       std::snprintf(decided, sizeof(decided), "%.1f", static_cast<double>(cycle.number()) / 10.0);
       speed_writer.write().data = decided;
@@ -108,8 +107,8 @@ int main(int argc, char ** argv)
       }
     });
 
-  // Both run until one ends (here, plan): the other ends with it.
-  const auto reports = crom::run(base, {&control, &plan});
+  // Every activity of the base runs until one ends (here, plan): the other ends with it.
+  const auto reports = crom::run(base);
   say(
     "Stopped: " + std::to_string(reports.activities[1].steps) + " plans, " +
     std::to_string(reports.activities[0].steps) + " commands");

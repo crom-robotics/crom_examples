@@ -49,16 +49,14 @@ int main(int argc, char ** argv)
   constexpr std::size_t side = 200;
   const std::uint64_t rows = argc > 1 && std::atoll(argv[1]) > 0 ? static_cast<std::uint64_t>(std::atoll(argv[1])) : 0;
   crom::Component base("base");
-  auto map = base.activity("map", crom::Schedule::hz(5.0));
-  auto control = base.activity("control", crom::Schedule::hz(100.0).realtime(crom::Realtime::IfPermitted));
-  // All its memory now; map and control use it, nobody else while they run.
-  crom::Guarded<std::vector<std::uint8_t>> costmap("costmap", std::vector<std::uint8_t>(side * side, 0), {&map, &control});
+  // All its memory now; the activities of the base use it, nobody else while they run.
+  auto costmap = base.guarded("costmap", std::vector<std::uint8_t>(side * side, 0));
   // Painting a row never takes 1 ms: a longer hold is counted and said.
   costmap.max_hold(std::chrono::milliseconds(1));
   std::atomic<std::uint64_t> checks{0};
 
-  map.step(
-    [&](crom::Cycle & cycle) {
+  base.activity(
+    "map", crom::hz(5.0), [&](crom::Cycle & cycle) {
       const std::size_t row = (cycle.number() - 1) % side;
       // Inside, only the painting: anything slow goes before or after.
       costmap.with([&](std::vector<std::uint8_t> & cells) {
@@ -71,8 +69,8 @@ int main(int argc, char ** argv)
       }
     });
 
-  control.step(
-    [&](crom::Cycle & cycle) {
+  base.activity(
+    "control", crom::hz(100.0).realtime(crom::Realtime::IfPermitted), [&](crom::Cycle & cycle) {
       const std::size_t row = (cycle.number() / 20) % side;
       // Inside, only what is needed: the cost of one cell, copied out.
       const std::uint8_t cost = costmap.with([&](const std::vector<std::uint8_t> & cells) {return cells[row * side + side / 2];});
@@ -83,7 +81,7 @@ int main(int argc, char ** argv)
     });
 
   // Both run until one ends (here, map): the other ends with it.
-  const auto reports = crom::run(base, {&map, &control});
+  const auto reports = crom::run(base);
   const auto stats = costmap.stats();
   std::cout << "Stopped: " << reports.activities[0].steps << " rows, " << reports.activities[1].steps <<
     " checks; the costmap was used " << stats.uses << " times, waited for " << stats.waits << " times (longest " <<

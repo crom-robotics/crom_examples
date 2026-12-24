@@ -96,9 +96,9 @@ int main(int argc, char ** argv)
     const double period = 0.002;
 
     crom::Activity control(
-      "control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
-    control.step(
-      crom::Ports(order_reader, state_writer), [&](crom::Cycle & cycle) {
+      "control",
+      crom::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted).inputs(order_reader).outputs(state_writer),
+      [&](crom::Cycle & cycle) {
         const crom::Time now = cycle.now();
         const crom::geometry_msgs::msg::TwistStamped * asked = order_reader.get();
         const bool fresh = asked && now - crom::Time::from_msg(asked->header.stamp) < too_old;
@@ -118,12 +118,10 @@ int main(int argc, char ** argv)
     // ROS 2 itself, scheduled by CROM: its callbacks run in this activity's steps.
     rclcpp::executors::SingleThreadedExecutor executor;
     executor.add_node(node);
-    crom::Activity ros("ros", crom::Schedule::hz(100.0));
-    ros.step(crom::Ports(order_writer), [&](crom::Cycle &) {executor.spin_some(0ms);});
+    crom::Activity ros("ros", crom::hz(100.0).outputs(order_writer), [&] {executor.spin_some(0ms);});
 
-    crom::Activity report("report", crom::Schedule::hz(10.0));
-    report.step(
-      crom::Ports(state_reader), [&](crom::Cycle & cycle) {
+    crom::Activity report(
+      "report", crom::hz(10.0).inputs(state_reader), [&](crom::Cycle & cycle) {
         if (const crom::geometry_msgs::msg::TwistStamped * now_state = state_reader.get()) {
           velocity->publish(crom::to_ros(*now_state));
           char line[96];
@@ -139,13 +137,14 @@ int main(int argc, char ** argv)
       });
 
     // The life cycle of the process (`crom lifecycle set /ros2_with_crom ...`): out of work, braked.
-    const auto reports_of = crom::run(
-      {&control, &ros, &report}, crom::State::Active, [&](crom::Transition t) {
+    crom::set_on_transition(
+      [&](crom::Transition t) {
         if (t == crom::Transition::Deactivate || t == crom::Transition::Shutdown) {
           speed = 0.0;
         }
         return true;
       });
+    const auto reports_of = crom::run(control, ros, report);
     std::cout << "Stopped: " + std::to_string(reports_of.activities[0].steps) + " control steps, " +
       std::to_string(reports_of.activities[0].deadline_misses) + " late, " + std::to_string(brakes.load()) +
       " brakes\n" << std::flush;

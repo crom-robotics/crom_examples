@@ -57,7 +57,8 @@ int main(int argc, char ** argv)
   if (cycles > 0) {
     schedule.max_cycles(cycles);
   }
-  crom::Loop rt("rt", schedule);
+  // A chain: steps of the robot, in order, in one thread.
+  crom::Activity rt("rt", schedule);
   rt.add(
     robot, [&](crom::Cycle & cycle) {
       if (cycle.number() == 100) {
@@ -69,8 +70,8 @@ int main(int argc, char ** argv)
   rt.add(robot, [&](crom::Cycle &) {++(changed ? after : before);})
   .cycle("plan").hz([&] {return rate.get();});
 
-  const auto report = crom::run(robot, {}, {&rt});
-  std::cout << "Stopped: " << report.loops[0].whole.steps << " cycles, " << before << " plans before and " << after <<
+  const auto report = crom::run(robot, rt);
+  std::cout << "Stopped: " << report.chains[0].whole.steps << " cycles, " << before << " plans before and " << after <<
     " after" << std::endl;
   return 0;
 }

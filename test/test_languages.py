@@ -3137,3 +3137,85 @@ def test_a_relay_of_bytes_carries_any_type_as_it_came(processes):
         finally:
             processes.stop()
             shutil.rmtree(shm, ignore_errors=True)
+
+
+# ---- One execution model (D-161): the examples of it, in the languages that have them ----
+
+D161_LANGUAGES = {'cpp': '_cpp'}
+
+
+def test_an_activity_woken_by_a_trigger_of_its_component(processes):
+    for language, suffix in D161_LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-trigger-between-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'trigger_between' + suffix), '8'], env=domain_env(shm, 43),
+                capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            assert [line for line in done.stdout.splitlines() if line.startswith('Plan ')] == [
+                f'Plan {n}: a new path' for n in (2, 4, 6, 8)], what
+            # Once for each raise, the last one maybe not yet when the planner ends the run.
+            followed = [line for line in done.stdout.splitlines() if line.startswith('Follow: path ')]
+            assert 3 <= len(followed) <= 4, what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_one_activity_runs_in_the_main_thread_and_the_other_in_a_thread_of_crom(processes):
+    for language, suffix in D161_LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-calling-thread-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'calling_thread' + suffix), '30'], env=domain_env(shm, 44),
+                capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            draws = [line for line in done.stdout.splitlines() if line.startswith('Draw ')]
+            assert draws == [f'Draw {n} in the main thread' for n in (10, 20, 30)], what
+            records = [line for line in done.stdout.splitlines() if line.startswith('Record ')]
+            assert records and all(line.endswith('in a thread of CROM') for line in records), what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_classes_of_the_demos_talk_listen_and_serve(processes):
+    # The talker, the listener woken by its data and the server woken by its requests,
+    # written as classes (D-161), with the plain ones of Rust on the other side.
+    for language, suffix in D161_LANGUAGES.items():
+        shm = pathlib.Path(f'/dev/shm/crom-classes-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 45)
+        try:
+            heard = processes.start(f'listener-{language}', [required('crom_examples', 'listener')], env)
+            processes.start(f'talker-class-{language}', [required('crom_examples', 'talker_class' + suffix)], env)
+            wait_until(lambda: lines_with(heard, 'Hello World: 2'), f'the {language} talker class', [heard])
+            # The listener whose step runs at 10 Hz, its input connected in its constructor (D-160).
+            stepped = processes.start(
+                f'listener-class-{language}', [required('crom_examples', 'listener_class' + suffix)], env)
+            wait_until(lambda: lines_with(stepped, 'I heard: [Hello World'), f'the {language} listener class', [stepped])
+            # Two talkers on the two topics of the listener woken by data.
+            woken = processes.start(
+                f'listener-trigger-{language}',
+                [required('crom_examples', 'listener_class_trigger' + suffix), '4'], env)
+            for topic in ('chatter_1', 'chatter_2'):
+                processes.start(
+                    f'talker-{topic}-{language}',
+                    [required('crom_examples', 'talker'), '--ros-args', '-r', f'/chatter:=/{topic}', '-r',
+                     f'__node:=talker_{topic}'], env)
+            wait_until(
+                lambda: lines_with(woken, 'I heard on /chatter_1') and lines_with(woken, 'I heard on /chatter_2'),
+                f'the {language} listener woken by data', [woken])
+            # The server woken by its requests.
+            processes.start(
+                f'server-class-{language}', [required('crom_examples', 'add_two_ints_server_class' + suffix)], env)
+            done = subprocess.run(
+                [required('crom_examples', 'add_two_ints_client'), '2', '3'], env=env, capture_output=True,
+                text=True, timeout=TIMEOUT)
+            assert done.returncode == 0 and done.stdout.strip() == 'Result of add_two_ints: 5', \
+                f'{language}: {done.stdout}{done.stderr}'
+        finally:
+            processes.stop()
+            shutil.rmtree(shm, ignore_errors=True)

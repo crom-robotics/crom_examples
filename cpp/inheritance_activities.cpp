@@ -41,18 +41,12 @@ class MyCromNode : public crom::Component
 {
 public:
   explicit MyCromNode(std::uint64_t reports = 0)
-  : crom::Component("my_crom_node"),
-    reports_(reports),
-    count_(activity("count", crom::Schedule::hz(10.0))),
-    report_(activity("report", crom::Schedule::hz(1.0)))
+  : crom::Component("my_crom_node"), reports_(reports)
   {
-    // The step of each activity is a method of this object.
-    count_.step(this, &MyCromNode::count);
-    report_.step(this, &MyCromNode::report);
+    // Each activity: a method of this object and when it runs. The component keeps them.
+    activity("count", crom::hz(10.0), &MyCromNode::count);
+    activity("report", crom::hz(1.0), &MyCromNode::report);
   }
-
-  // What crom::run() runs.
-  std::vector<crom::Activity *> activities() {return {&count_, &report_};}
 
 private:
   void count(crom::Cycle &)
@@ -72,8 +66,6 @@ private:
   // Written by count and read by report, each in its thread.
   std::atomic<double> x{1.0};
   std::uint64_t reports_;
-  crom::Activity count_;
-  crom::Activity report_;
 };
 
 int main(int argc, char * argv[])
@@ -84,7 +76,7 @@ int main(int argc, char * argv[])
   MyCromNode node(reports);
 
   // Both run until one ends (here, report): the other ends with it.
-  const auto result = crom::run(node, node.activities());
+  const auto result = crom::run(node);
   std::cout << result << std::endl;
   return 0;
 }

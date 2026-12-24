@@ -44,16 +44,15 @@ int main(int argc, char ** argv)
   crom::Component controller("controller");
   std::atomic<std::uint64_t> readings{0}, commands{0};
 
-  // The fast loop: the sensor reads, then the controller commands on what it read.
-  crom::Loop fast("fast", crom::Schedule::hz(100.0));
+  // The fast chain: the sensor reads, then the controller commands on what it read.
+  crom::Activity fast("fast", crom::hz(100.0));
   fast.add(sensor, [&](crom::Cycle &) {++readings;});
   // The controller in other cycles than its main ones: half as often as the sensor.
   fast.add(controller, [&](crom::Cycle &) {++commands;}).cycle("fast").hz(50.0);
 
   // The slow part: an activity of the controller.
-  auto plan = controller.activity("plan", crom::Schedule::hz(5.0));
-  plan.step(
-    [&](crom::Cycle & cycle) {
+  controller.activity(
+    "plan", crom::hz(5.0), [&](crom::Cycle & cycle) {
       std::cout << "Plan " + std::to_string(cycle.number()) + ": " + std::to_string(commands.load()) +
         " commands on " + std::to_string(readings.load()) + " readings so far\n" << std::flush;
       if (plans > 0 && cycle.number() >= plans) {
@@ -62,8 +61,8 @@ int main(int argc, char ** argv)
     });
 
   // Both run until one ends (here, plan): the other ends with it.
-  const auto reports = crom::run(controller, {&plan}, {&fast});
-  std::cout << "Stopped: " << reports.activities[0].steps << " plans, " << reports.loops[0].stages[1].steps <<
-    " commands on " << reports.loops[0].stages[0].steps << " readings" << std::endl;
+  const auto reports = crom::run(controller, fast);
+  std::cout << "Stopped: " << reports.activities[0].steps << " plans, " << reports.chains[0].stages[1].steps <<
+    " commands on " << reports.chains[0].stages[0].steps << " readings" << std::endl;
   return 0;
 }

@@ -86,13 +86,13 @@ int main(int argc, char ** argv)
     double speed = 0.0;
 
     // The control loop: every 2 ms, done within 1 ms, in real time where it is allowed.
-    crom::Activity control(
-      "control", crom::Schedule::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted));
     const crom::Duration too_old = 200ms;
     double wanted = 0.0;
     std::optional<crom::Time> asked_at;
-    control.step(
-      crom::Ports(receiver, state_writer), [&](crom::Cycle & cycle) {
+    crom::Activity control(
+      "control",
+      crom::every(2ms).deadline(1ms).realtime(crom::Realtime::IfPermitted).inputs(receiver).outputs(state_writer),
+      [&](crom::Cycle & cycle) {
         // The same instant for the whole step.
         const crom::Time now = cycle.now();
         receiver.drain(
@@ -112,18 +112,16 @@ int main(int argc, char ** argv)
       });
 
     // Whoever gives the orders: here, a teleop that dies after two seconds.
-    crom::Activity teleop("teleop", crom::Schedule::hz(10.0));
-    teleop.step(
-      crom::Ports(sender), [&](crom::Cycle & cycle) {
+    crom::Activity teleop(
+      "teleop", crom::hz(10.0).outputs(sender), [&](crom::Cycle & cycle) {
         if (cycle.number() <= 20 && !sender.send(text("0.50"))) {
           say("Teleop: no room for the order");
         }
       });
 
     // What the motor really does, ten times per second.
-    crom::Activity report("report", crom::Schedule::hz(10.0));
-    report.step(
-      crom::Ports(state_reader), [&](crom::Cycle & cycle) {
+    crom::Activity report(
+      "report", crom::hz(10.0).inputs(state_reader), [&](crom::Cycle & cycle) {
         if (const String * now_state = state_reader.get()) {
           say("Report " + std::to_string(cycle.number()) + ": speed " + now_state->data + " m/s");
         }
@@ -133,13 +131,14 @@ int main(int argc, char ** argv)
       });
 
     // The life cycle of the process (`crom lifecycle set /motor_cpp ...`): out of work, braked.
-    const auto done = crom::run(
-      {&control, &teleop, &report}, crom::State::Active, [&](crom::Transition transition) {
+    crom::set_on_transition(
+      [&](crom::Transition transition) {
         if (transition == crom::Transition::Deactivate || transition == crom::Transition::Shutdown) {
           speed = 0.0;
         }
         return true;
       });
+    const auto done = crom::run(control, teleop, report);
     say(
       "Stopped: " + std::to_string(done.activities[0].steps) + " control steps, " +
       std::to_string(done.activities[0].deadline_misses) + " late");

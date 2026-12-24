@@ -86,7 +86,8 @@ install(PROGRAMS
 
 # The same programs in C++: `ros2 run crom_examples talker_cpp`, `listener_cpp`...
 foreach(program talker local_talker checked_talker guarded_listener listener relay metronome pipeline ordered heater cruise
-    memory activities rover motor deadman inheritance inheritance_lifecycle inheritance_activities on_data)
+    memory activities rover motor deadman inheritance inheritance_lifecycle inheritance_activities on_data
+    listener_class listener_class_trigger talker_class trigger_between calling_thread)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -95,7 +96,7 @@ endforeach()
 crom_watch_allocations(metronome_cpp)
 
 # A service has a type of its own: its request and its response come with it.
-foreach(program add_two_ints_server add_two_ints_client)
+foreach(program add_two_ints_server add_two_ints_client add_two_ints_server_class)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
