@@ -17,7 +17,7 @@
 // its value, takes it through a transition if asked, and says what the audit trail wrote:
 // the change, in the name of whoever the console acts for (CROM_ACTOR).
 //
-//     ros2 run crom_examples reconfigure &
+//     ros2 run crom_examples run_reconfigure &
 //     CROM_ACTOR=console:alice ros2 run crom_examples console_ts /robot deactivate
 //
 // Each answer is printed as JSON, as a console passes it to its page.

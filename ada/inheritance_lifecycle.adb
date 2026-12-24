@@ -16,7 +16,7 @@
 --  A component written as a type derived from Crom.Component, with code for its life
 --  cycle: `ros2 run crom_examples inheritance_lifecycle_ada`.
 --
---  The same as inheritance_ada, and its handler of transitions starts x again from 0.0
+--  The same as run_timer_ada, and its handler of transitions starts x again from 0.0
 --  each time the component becomes active. In Ada the code of the transitions goes with
 --  a run of activities: the step is the activity `main` (/my_crom_node:main in crom ps).
 --  It starts active; to see it again:

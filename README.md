@@ -10,6 +10,7 @@ walks through them.
 | Program | What it shows |
 | --- | --- |
 | `talker`, `listener` | Publishing and reading a topic, also with ROS 2 nodes |
+| `on_messages` | Code that runs only when a message comes, on two topics, as callbacks of ROS 2 but as a step of CROM |
 | `local_talker` | A topic that never leaves this machine (`Options::local`) |
 | `checked_talker`, `guarded_listener` | Checked messages (`Options::integrity`): the listener takes what carries its check and refuses the rest, such as what `talker` says, as if it had not come |
 | `deadman teleop`, `deadman driver` | Messages that expire (`Options::valid_for`): the teleop's orders are good for 300 ms; when its operator lets go, the driver stops, without declaring anything |
@@ -17,12 +18,19 @@ walks through them.
 | `memory` | How much memory a topic takes: it grows when a message does not fit, or is fixed for real time |
 | `relay` | A component that runs at a rate: cycles, deadlines, `crom ps` |
 | `metronome` | Real time: `metronome rt`. In Rust, C++ and Ada its allocations are watched (`crom::rt::Watching`, `crom_watch_allocations`, `WATCH_ALLOCATIONS`): in real time it says how many its steps made, none; `metronome rt allocate` makes every step allocate, and each one is counted and said |
-| `pipeline` | Components that run in a declared order in one process |
+| `chain_pipeline` | Components that run in a declared order in one process |
 | `ordered` | Three processes in three languages in an order declared in `ordered.system.yaml`, not in their code (`crom schedule set ordered.system.yaml`) |
 | `two_rates` | A fast loop and a slow activity, in threads CROM makes |
-| `on_new_data` | A stage that also runs in the very cycle another one has new data (a trigger), at most as often as it says (not in TypeScript) |
-| `reconfigure` | A robot that configures itself again without ending its run: work with no step in progress, and a rate that is part of the configuration (not in TypeScript) |
+| `chain_triggers` | A stage that also runs in the very cycle another one has new data (a trigger), at most as often as it says (not in TypeScript) |
+| `chain_on_data` | A chain that wakes as soon as data comes on some topics, between its cycles, and runs only the steps that listen (not in TypeScript) |
+| `run_reconfigure` | A robot that configures itself again without ending its run: work with no step in progress, and a rate that is part of the configuration (not in TypeScript) |
 | `activities` | A component with two activities, each in a thread CROM makes |
+| `run_activities` | A component written as a class whose two activities are its own methods, run with `crom::run` (the preferred way) |
+| `run_components` | Several components in one process, each with its activity, given to one `crom::run`; each keeps its own life cycle |
+| `run_trigger_between` | Two activities of one component, the second woken by a trigger the first raises |
+| `run_calling_thread` | One activity in the main thread (`in_calling_thread`), another in a thread of CROM (not in TypeScript) |
+| `run_timer` | A component written as a class whose step runs at a rate (`run`), the shortest form for one periodic step |
+| `run_own_loop` | A program with a loop of its own that waits for a topic: no schedule of CROM, the alternative to an activity on data |
 | `supervisor` | Looks at another component and its topic without touching them, and asks it a transition without waiting |
 | `look_around` | Sees the domain as `crom topic list` and `crom ps` do, through the core (`--json`), in every language: what a tool outside CROM needs |
 | `lookout` | Keeps an eye on the domain from its step: asks for the view of the system in one cycle and takes it in a later one, never waiting |
@@ -43,7 +51,7 @@ walks through them.
 | `crom-hello` | An extension of `crom`: installed by this package, it makes `crom hello`, which reads `crom ps --json` and greets each component |
 | `crom-topics` | `crom topic list` written again as an extension, with the public API only (`crom.system_view`, no component): `crom topics`, and a test that the two say the same |
 | `lockstep` | A simulator that waits for the cycles: Gazebo driven by CROM in lockstep ([below](#a-simulator-in-lockstep)) |
-| `motor` | A program that is not a component: a 500 Hz loop with a deadline, orders through a mailbox and its state in a shared value, as activities of the process |
+| `run_process` | A program that is not a component: a 500 Hz loop with a deadline, orders through a mailbox and its state in a shared value, as activities of the process |
 | `ros2_with_crom` | C++ and Python: an `rclcpp` (or `rclpy`) node with a 500 Hz activity of CROM in the same program, in real time in C++ |
 | `ros_types` | C++: topics with the message types of ROS 2 (`geometry_msgs::msg::TwistStamped` of `rosidl`), converted at the port: a speed limiter |
 

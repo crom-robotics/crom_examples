@@ -45,15 +45,17 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/listener
   ${CROM_EXAMPLES_OUT}/relay
   ${CROM_EXAMPLES_OUT}/metronome
-  ${CROM_EXAMPLES_OUT}/pipeline
+  ${CROM_EXAMPLES_OUT}/chain_pipeline
   ${CROM_EXAMPLES_OUT}/ordered
   ${CROM_EXAMPLES_OUT}/two_rates
-  ${CROM_EXAMPLES_OUT}/trigger_between
-  ${CROM_EXAMPLES_OUT}/calling_thread
+  ${CROM_EXAMPLES_OUT}/run_trigger_between
+  ${CROM_EXAMPLES_OUT}/run_calling_thread
+  ${CROM_EXAMPLES_OUT}/run_own_loop
+  ${CROM_EXAMPLES_OUT}/run_components
   ${CROM_EXAMPLES_OUT}/on_messages
-  ${CROM_EXAMPLES_OUT}/on_new_data
-  ${CROM_EXAMPLES_OUT}/on_data
-  ${CROM_EXAMPLES_OUT}/reconfigure
+  ${CROM_EXAMPLES_OUT}/chain_triggers
+  ${CROM_EXAMPLES_OUT}/chain_on_data
+  ${CROM_EXAMPLES_OUT}/run_reconfigure
   ${CROM_EXAMPLES_OUT}/lookout
   ${CROM_EXAMPLES_OUT}/activities
   ${CROM_EXAMPLES_OUT}/heater
@@ -79,18 +81,18 @@ install(PROGRAMS
   ${CROM_EXAMPLES_OUT}/look_around
   ${CROM_EXAMPLES_OUT}/type_info
   ${CROM_EXAMPLES_OUT}/clock_pin
-  ${CROM_EXAMPLES_OUT}/motor
+  ${CROM_EXAMPLES_OUT}/run_process
   ${CROM_EXAMPLES_OUT}/deadman
-  ${CROM_EXAMPLES_OUT}/inheritance
+  ${CROM_EXAMPLES_OUT}/run_timer
   ${CROM_EXAMPLES_OUT}/inheritance_lifecycle
-  ${CROM_EXAMPLES_OUT}/inheritance_activities
+  ${CROM_EXAMPLES_OUT}/run_activities
   DESTINATION lib/${PROJECT_NAME}
 )
 
 # The same programs in C++: `ros2 run crom_examples talker_cpp`, `listener_cpp`...
-foreach(program talker local_talker checked_talker guarded_listener listener relay metronome pipeline ordered heater cruise
-    memory activities rover motor deadman inheritance inheritance_lifecycle inheritance_activities on_data
-    on_messages trigger_between calling_thread)
+foreach(program talker local_talker checked_talker guarded_listener listener relay metronome chain_pipeline ordered heater cruise
+    memory activities rover run_process deadman run_timer inheritance_lifecycle run_activities chain_on_data
+    on_messages run_trigger_between run_calling_thread run_own_loop run_components)
   add_executable(${program}_cpp cpp/${program}.cpp)
   target_link_libraries(${program}_cpp crom::crom crom::example_interfaces)
   install(TARGETS ${program}_cpp DESTINATION lib/${PROJECT_NAME})
@@ -113,7 +115,7 @@ foreach(program fibonacci_action_server fibonacci_action_client)
 endforeach()
 
 # Transforms need no message type of their own, and neither does a program that only counts.
-foreach(program tf_broadcaster tf_listener two_rates on_new_data reconfigure lookout group switchboard console usage_watch watchdog lockstep costmap_guard
+foreach(program tf_broadcaster tf_listener two_rates chain_triggers run_reconfigure lookout group switchboard console usage_watch watchdog lockstep costmap_guard
     supervisor
     look_around type_info clock_pin)
   add_executable(${program}_cpp cpp/${program}.cpp)
@@ -148,12 +150,13 @@ target_link_libraries(ros_types_cpp crom::crom crom::geometry_msgs ${geometry_ms
 install(TARGETS ros_types_cpp DESTINATION lib/${PROJECT_NAME})
 
 # And in Python: `ros2 run crom_examples talker_py`, `listener_py`...
-foreach(program talker local_talker checked_talker guarded_listener listener relay metronome pipeline ordered heater
+foreach(program talker local_talker checked_talker guarded_listener listener relay metronome chain_pipeline ordered heater
     add_two_ints_server add_two_ints_client
     cruise fibonacci_action_server fibonacci_action_client tf_broadcaster tf_listener two_rates group switchboard
-    watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom motor look_around raw_relay
-    type_info clock_pin deadman on_new_data on_data reconfigure lookout console usage_watch inheritance
-    inheritance_lifecycle inheritance_activities on_messages trigger_between calling_thread)
+    watchdog memory activities lockstep rover mode_manager supervisor ros2_with_crom run_process look_around raw_relay
+    type_info clock_pin deadman chain_triggers chain_on_data run_reconfigure lookout console usage_watch run_timer
+    inheritance_lifecycle run_activities on_messages run_trigger_between run_calling_thread run_own_loop
+    run_components)
   install(PROGRAMS py/${program}.py DESTINATION lib/${PROJECT_NAME} RENAME ${program}_py)
 endforeach()
 
@@ -179,11 +182,13 @@ if(crom_ts_AVAILABLE)
   set(types_ordered example_interfaces/msg/String)
   set(types_rover example_interfaces/msg/String)
   set(types_camera sensor_msgs/msg/Image)
+  set(types_run_own_loop example_interfaces/msg/String)
+  set(types_run_components example_interfaces/msg/String)
   foreach(program talker listener add_two_ints_server add_two_ints_client
       fibonacci_action_server fibonacci_action_client cruise tf_broadcaster tf_listener switchboard mode_manager
-      activities group supervisor motor look_around type_info clock_pin deadman checked_talker guarded_listener watchdog
+      activities group supervisor run_process look_around type_info clock_pin deadman checked_talker guarded_listener watchdog
       local_talker memory metronome heater relay raw_relay camera lockstep ordered rover two_rates lookout console usage_watch
-      inheritance inheritance_lifecycle inheritance_activities)
+      run_timer inheritance_lifecycle run_activities run_own_loop run_components)
     if(types_${program})
       crom_ts_add_program(${program}_ts ts/${program}.ts TYPES ${types_${program}})
     else()
@@ -213,8 +218,8 @@ find_package(crom_ada QUIET)
 set(test_languages "rust:cpp:python")
 if(crom_ada_AVAILABLE)
   foreach(program talker local_talker checked_talker guarded_listener listener relay memory activities ordered
-      pipeline rover motor deadman on_data on_messages trigger_between
-      calling_thread)
+      chain_pipeline rover run_process deadman chain_on_data on_messages run_trigger_between
+      run_calling_thread run_own_loop run_components)
     crom_ada_add_executable(${program}_ada ada/${program}.adb TYPES example_interfaces/msg/String)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()
@@ -244,12 +249,12 @@ if(crom_ada_AVAILABLE)
   crom_ada_add_executable(two_rates_ada ada/two_rates.adb)
   install(PROGRAMS ${two_rates_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   # Without messages either: components written as types derived from Crom.Component.
-  foreach(program inheritance inheritance_lifecycle inheritance_activities)
+  foreach(program run_timer inheritance_lifecycle run_activities)
     crom_ada_add_executable(${program}_ada ada/${program}.adb)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()
   # Without messages either: a trigger, a robot that configures itself again, a view asked in a step.
-  foreach(program on_new_data reconfigure lookout)
+  foreach(program chain_triggers run_reconfigure lookout)
     crom_ada_add_executable(${program}_ada ada/${program}.adb)
     install(PROGRAMS ${${program}_ada_PROGRAM} DESTINATION lib/${PROJECT_NAME})
   endforeach()

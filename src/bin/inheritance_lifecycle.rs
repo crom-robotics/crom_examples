@@ -15,7 +15,7 @@
 //! A component written as a type with code for its life cycle:
 //! `ros2 run crom_examples inheritance_lifecycle`.
 //!
-//! The same as `inheritance`, and `on_transition` starts x again from 0.0 each time the
+//! The same as `run_timer`, and `on_transition` starts x again from 0.0 each time the
 //! component becomes active. It starts active; to see it again:
 //!
 //!     crom lifecycle set /my_crom_node deactivate

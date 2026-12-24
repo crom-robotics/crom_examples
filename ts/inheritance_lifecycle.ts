@@ -15,7 +15,7 @@
 // A component written as a class with code for its life cycle:
 // `ros2 run crom_examples inheritance_lifecycle_ts`.
 //
-// The same as inheritance_ts, and onTransition starts x again from 0.0 each time the
+// The same as run_timer_ts, and onTransition starts x again from 0.0 each time the
 // component becomes active. It starts active; to see it again:
 //
 //     crom lifecycle set /my_crom_node deactivate

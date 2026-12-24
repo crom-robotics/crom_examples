@@ -897,7 +897,7 @@ def test_a_pipeline_in_one_process_runs_in_the_order_it_was_given():
             shutil.rmtree(shm, ignore_errors=True)
             try:
                 done = subprocess.run(
-                    [required('crom_examples', 'pipeline' + suffix)] + arguments,
+                    [required('crom_examples', 'chain_pipeline' + suffix)] + arguments,
                     env=domain_env(shm, 30), capture_output=True, text=True, timeout=TIMEOUT)
                 what = f'{language} {arguments}:\n{done.stdout}{done.stderr}'
                 assert done.returncode == 0, what
@@ -1017,7 +1017,7 @@ def test_a_stage_runs_at_once_when_another_one_has_new_data():
         shutil.rmtree(shm, ignore_errors=True)
         try:
             done = subprocess.run(
-                [required('crom_examples', 'on_new_data' + suffix), '100'],
+                [required('crom_examples', 'chain_triggers' + suffix), '100'],
                 env=domain_env(shm, 37), capture_output=True, text=True, timeout=TIMEOUT)
             what = f'{language}:\n{done.stdout}{done.stderr}'
             assert done.returncode == 0, what
@@ -1049,7 +1049,7 @@ def test_a_stage_on_data_sees_each_scan_soon_after_it_is_published():
         shutil.rmtree(shm, ignore_errors=True)
         try:
             done = subprocess.run(
-                [required('crom_examples', 'on_data' + suffix), '10'],
+                [required('crom_examples', 'chain_on_data' + suffix), '10'],
                 env=domain_env(shm, 38), capture_output=True, text=True, timeout=TIMEOUT)
             what = f'{language}:\n{done.stdout}{done.stderr}'
             assert done.returncode == 0, what
@@ -1073,7 +1073,7 @@ def test_a_robot_configures_itself_again_without_ending_its_run():
         shutil.rmtree(shm, ignore_errors=True)
         try:
             done = subprocess.run(
-                [required('crom_examples', 'reconfigure' + suffix), '200'],
+                [required('crom_examples', 'run_reconfigure' + suffix), '200'],
                 env=domain_env(shm, 37), capture_output=True, text=True, timeout=TIMEOUT)
             what = f'{language}:\n{done.stdout}{done.stderr}'
             assert done.returncode == 0, what
@@ -1118,7 +1118,7 @@ def test_a_component_written_as_a_class_in_every_language():
         shutil.rmtree(shm, ignore_errors=True)
         try:
             done = subprocess.run(
-                [required('crom_examples', 'inheritance' + suffix), '11'],
+                [required('crom_examples', 'run_timer' + suffix), '11'],
                 env=domain_env(shm, 40), capture_output=True, text=True, timeout=TIMEOUT)
             what = f'{language}:\n{done.stdout}{done.stderr}'
             assert done.returncode == 0, what
@@ -1129,6 +1129,46 @@ def test_a_component_written_as_a_class_in_every_language():
             shutil.rmtree(shm, ignore_errors=True)
 
 
+def test_several_components_run_together_in_every_language():
+    # Two components given to one run: the camera stops after 20 images, and the run ends.
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+        shm = pathlib.Path(f'/dev/shm/crom-run-components-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'run_components' + suffix), '20'],
+                env=domain_env(shm, 45), capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            looked = [line for line in done.stdout.splitlines() if line.startswith('Detector: looked at image ')]
+            assert len(looked) >= 15, what
+            assert 'Stopped: 20 images, ' in done.stdout, what
+        finally:
+            shutil.rmtree(shm, ignore_errors=True)
+
+
+def test_a_program_with_a_loop_of_its_own_in_every_language():
+    # The alternative to an activity: its own loop waits for /chatter and drains it.
+    for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
+        shm = pathlib.Path(f'/dev/shm/crom-own-loop-{os.getpid()}-{language}')
+        shutil.rmtree(shm, ignore_errors=True)
+        env = domain_env(shm, 46)
+        talker = subprocess.Popen(
+            [required('crom_examples', 'talker')], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            done = subprocess.run(
+                [required('crom_examples', 'run_own_loop' + suffix), '3'],
+                env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            what = f'{language}:\n{done.stdout}{done.stderr}'
+            assert done.returncode == 0, what
+            heard = [line for line in done.stdout.splitlines() if line.startswith('I heard: [Hello World: ')]
+            assert len(heard) >= 3, what
+        finally:
+            talker.terminate()
+            talker.wait(timeout=10)
+            shutil.rmtree(shm, ignore_errors=True)
+
+
 def test_a_class_whose_activities_are_its_methods_in_every_language():
     # D-157: two activities of one component, each step a method of it.
     for language, suffix in {**LANGUAGES, **TYPESCRIPT}.items():
@@ -1136,7 +1176,7 @@ def test_a_class_whose_activities_are_its_methods_in_every_language():
         shutil.rmtree(shm, ignore_errors=True)
         try:
             done = subprocess.run(
-                [required('crom_examples', 'inheritance_activities' + suffix), '2'],
+                [required('crom_examples', 'run_activities' + suffix), '2'],
                 env=domain_env(shm, 41), capture_output=True, text=True, timeout=TIMEOUT)
             what = f'{language}:\n{done.stdout}{done.stderr}'
             assert done.returncode == 0, what
@@ -2419,7 +2459,7 @@ def test_the_clock_of_ros_2_is_the_clock_of_the_components(processes):
 
 DESCRIBED = [
     'talker', 'listener', 'local_talker', 'checked_talker', 'guarded_listener', 'memory', 'relay', 'metronome', 'heater', 'group', 'cruise',
-    'pipeline', 'two_rates', 'on_new_data', 'reconfigure', 'lookout', 'add_two_ints_server', 'add_two_ints_client',
+    'chain_pipeline', 'two_rates', 'chain_triggers', 'run_reconfigure', 'lookout', 'add_two_ints_server', 'add_two_ints_client',
     'fibonacci_action_server', 'fibonacci_action_client', 'tf_broadcaster', 'tf_listener', 'lockstep']
 
 
@@ -2704,7 +2744,7 @@ def test_a_console_in_every_language_manages_a_component_without_being_one(proce
     shutil.rmtree(shm, ignore_errors=True)
     env = domain_env(shm, 159)
     try:
-        robot = processes.start('robot', [required('crom_examples', 'reconfigure')], env)
+        robot = processes.start('robot', [required('crom_examples', 'run_reconfigure')], env)
         ready = lambda: subprocess.run([required('crom_examples', 'console'), '/robot'], env=env,  # noqa: E731
                                        capture_output=True, text=True, timeout=TIMEOUT).returncode == 0
         wait_until(ready, 'the robot to answer', [robot])
@@ -2940,7 +2980,7 @@ def test_a_motor_loop_on_a_schedule_in_a_program_that_is_not_a_component():
         shutil.rmtree(shm, ignore_errors=True)
         try:
             done = subprocess.run(
-                [required('crom_examples', 'motor' + suffix), '30'],
+                [required('crom_examples', 'run_process' + suffix), '30'],
                 env=domain_env(shm, 38), capture_output=True, text=True, timeout=TIMEOUT)
             what = f'{language}:\n{done.stdout}{done.stderr}'
             assert done.returncode == 0, what
@@ -3157,7 +3197,7 @@ def test_an_activity_woken_by_a_trigger_of_its_component(processes):
         shutil.rmtree(shm, ignore_errors=True)
         try:
             done = subprocess.run(
-                [required('crom_examples', 'trigger_between' + suffix), '8'], env=domain_env(shm, 43),
+                [required('crom_examples', 'run_trigger_between' + suffix), '8'], env=domain_env(shm, 43),
                 capture_output=True, text=True, timeout=TIMEOUT)
             what = f'{language}:\n{done.stdout}{done.stderr}'
             assert done.returncode == 0, what
@@ -3176,7 +3216,7 @@ def test_one_activity_runs_in_the_main_thread_and_the_other_in_a_thread_of_crom(
         shutil.rmtree(shm, ignore_errors=True)
         try:
             done = subprocess.run(
-                [required('crom_examples', 'calling_thread' + suffix), '30'], env=domain_env(shm, 44),
+                [required('crom_examples', 'run_calling_thread' + suffix), '30'], env=domain_env(shm, 44),
                 capture_output=True, text=True, timeout=TIMEOUT)
             what = f'{language}:\n{done.stdout}{done.stderr}'
             assert done.returncode == 0, what
