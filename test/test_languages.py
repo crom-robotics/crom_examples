@@ -1578,8 +1578,12 @@ def test_transforms_are_told_and_asked(processes, teller):
             for x, y, _ in seen:
                 assert 1.4 < (x * x + y * y) ** 0.5 < 2.6, seen
             assert len({(x, y) for x, y, _ in seen}) == len(seen), seen
-            # "Now" is ahead of the last transform told: the answer says that it is a guess.
-            assert any(ahead for _, _, ahead in seen), log.read_text()
+            # "Now" is ahead of the last transform told: an answer says that it is a guess.
+            # When it is depends on how the two processes' cycles fall (under load the first
+            # answers may come just in time): waited for, not demanded of the first ones.
+            wait_until(
+                lambda: any(ahead for _, _, ahead in where(log)),
+                f'the {language} listener to say an answer is a guess', [log, told])
             # Frames that are not there: said, cycle after cycle, without waiting.
             other = processes.start(f'nowhere_{language}', [listener, 'world', 'nowhere'], env)
             wait_until(
